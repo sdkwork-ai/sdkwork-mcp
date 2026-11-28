@@ -41,7 +41,7 @@ test('service ops return typed page and resource payloads', () => {
   assert.match(serviceOps, /SdkWorkPageData/);
   assert.match(serviceOps, /SdkWorkResourceData/);
   assert.match(serviceOps, /paginate_items\(/);
-  assert.match(serviceOps, /page_data\(/);
+  assert.match(serviceOps, /page_data_from_total\(/);
   assert.match(serviceOps, /SdkWorkListQuery/);
   assert.match(serviceOps, /\.tags/);
 });

@@ -3,7 +3,7 @@
 -- Application is in initialization state: full DDL lives here; migrations/ is reserved for post-GA changes.
 
 -- baseline source: ddl/baseline/postgres/0001_mcp_baseline.sql
--- MCP module baseline DDL (postgres) — contract v1.1.0
+-- MCP module baseline DDL (postgres) — contract v1.2.0
 
 CREATE TABLE IF NOT EXISTS ai_mcp_server_category (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS ai_mcp_server_category (
     parent_id BIGINT NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
     icon_ref VARCHAR(512),
+    tags_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    attributes_json JSONB NOT NULL DEFAULT '{}'::jsonb,
     lifecycle_status SMALLINT NOT NULL DEFAULT 1,
     version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -24,7 +26,9 @@ CREATE TABLE IF NOT EXISTS ai_mcp_server_category (
     updated_by BIGINT NOT NULL DEFAULT 0,
     deleted_at TIMESTAMPTZ,
     UNIQUE (uuid),
-    UNIQUE (tenant_id, category_code)
+    UNIQUE (tenant_id, category_code),
+    CONSTRAINT ck_ai_mcp_server_category_tags CHECK (jsonb_typeof(tags_json) = 'array'),
+    CONSTRAINT ck_ai_mcp_server_category_attributes CHECK (jsonb_typeof(attributes_json) = 'object')
 );
 
 CREATE TABLE IF NOT EXISTS ai_mcp_server (
@@ -202,6 +206,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_invocation_log_idempotency
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_category_tenant
     ON ai_mcp_server_category (tenant_id, lifecycle_status, sort_order);
 
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_category_tree
+    ON ai_mcp_server_category (tenant_id, parent_id, sort_order)
+    WHERE deleted_at IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_tenant_lifecycle
     ON ai_mcp_server (tenant_id, lifecycle_status, updated_at DESC);
 
@@ -230,6 +238,115 @@ CREATE INDEX IF NOT EXISTS idx_ai_mcp_invocation_log_tenant_time
 
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_invocation_log_server_time
     ON ai_mcp_invocation_log (tenant_id, server_id, invoked_at DESC);
+
+-- Connector marketplace catalog: connector descriptors, their MCP server
+-- endpoints, and their prompt templates. This module's baseline declares no
+-- foreign keys, so ai_mcp_catalog_server.entry_id and
+-- ai_mcp_catalog_prompt.entry_id reference ai_mcp_catalog_entry.id by value;
+-- row ownership is enforced by the application.
+
+CREATE TABLE IF NOT EXISTS ai_mcp_catalog_entry (
+    id BIGINT NOT NULL PRIMARY KEY,
+    uuid VARCHAR(64) NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    entry_key VARCHAR(128) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    vendor VARCHAR(255) NOT NULL DEFAULT '',
+    category_code VARCHAR(128),
+    icon_ref VARCHAR(512),
+    homepage VARCHAR(512),
+    summary TEXT,
+    description TEXT,
+    tags_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    auth_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    prompt_variables_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    featured BOOLEAN NOT NULL DEFAULT FALSE,
+    published BOOLEAN NOT NULL DEFAULT TRUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    lifecycle_status SMALLINT NOT NULL DEFAULT 1,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT NOT NULL DEFAULT 0,
+    updated_by BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    UNIQUE (uuid),
+    UNIQUE (tenant_id, entry_key),
+    CONSTRAINT ck_ai_mcp_catalog_entry_tags CHECK (jsonb_typeof(tags_json) = 'array'),
+    CONSTRAINT ck_ai_mcp_catalog_entry_auth CHECK (jsonb_typeof(auth_json) = 'object'),
+    CONSTRAINT ck_ai_mcp_catalog_entry_variables CHECK (jsonb_typeof(prompt_variables_json) = 'array')
+);
+
+CREATE TABLE IF NOT EXISTS ai_mcp_catalog_server (
+    id BIGINT NOT NULL PRIMARY KEY,
+    uuid VARCHAR(64) NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    entry_id BIGINT NOT NULL,
+    server_key VARCHAR(128) NOT NULL,
+    server_name VARCHAR(255) NOT NULL,
+    url TEXT,
+    command_ref VARCHAR(255),
+    args_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    transport VARCHAR(64) NOT NULL DEFAULT 'streamable-http',
+    headers_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    env_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    oauth_resource VARCHAR(512),
+    oauth_token_env VARCHAR(128),
+    credential_bindings_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    header_credential_bindings_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    lifecycle_status SMALLINT NOT NULL DEFAULT 1,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT NOT NULL DEFAULT 0,
+    updated_by BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    UNIQUE (uuid),
+    UNIQUE (tenant_id, entry_id, server_key),
+    CONSTRAINT ck_ai_mcp_catalog_server_headers CHECK (jsonb_typeof(headers_json) = 'object'),
+    CONSTRAINT ck_ai_mcp_catalog_server_env CHECK (jsonb_typeof(env_json) = 'object'),
+    CONSTRAINT ck_ai_mcp_catalog_server_args CHECK (jsonb_typeof(args_json) = 'array'),
+    CONSTRAINT ck_ai_mcp_catalog_server_bindings CHECK (jsonb_typeof(credential_bindings_json) = 'object'),
+    CONSTRAINT ck_ai_mcp_catalog_server_header_bindings CHECK (jsonb_typeof(header_credential_bindings_json) = 'object')
+);
+
+CREATE TABLE IF NOT EXISTS ai_mcp_catalog_prompt (
+    id BIGINT NOT NULL PRIMARY KEY,
+    uuid VARCHAR(64) NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    entry_id BIGINT NOT NULL,
+    prompt_key VARCHAR(128) NOT NULL,
+    server_key VARCHAR(128),
+    title VARCHAR(255) NOT NULL,
+    text TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    lifecycle_status SMALLINT NOT NULL DEFAULT 1,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT NOT NULL DEFAULT 0,
+    updated_by BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    UNIQUE (uuid),
+    UNIQUE (tenant_id, entry_id, prompt_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_entry_tenant_list
+    ON ai_mcp_catalog_entry (tenant_id, published, sort_order);
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_entry_category
+    ON ai_mcp_catalog_entry (tenant_id, category_code)
+    WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_server_entry
+    ON ai_mcp_catalog_server (tenant_id, entry_id, sort_order);
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_prompt_entry
+    ON ai_mcp_catalog_prompt (tenant_id, entry_id, sort_order);
 
 -- folded migration: migrations/postgres/0001_organization_id_not_null.up.sql
 -- sdkwork:migration
@@ -330,6 +447,62 @@ WHERE allowed_role_codes IS NULL OR jsonb_typeof(allowed_role_codes) <> 'array';
 
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_allowed_roles
     ON ai_mcp_server USING GIN (allowed_role_codes)
+    WHERE deleted_at IS NULL;
+
+COMMIT;
+
+-- folded migration: migrations/postgres/0003_mcp_category_taxonomy.up.sql
+-- sdkwork:migration
+-- id: 0003_mcp_category_taxonomy
+-- engine: postgres
+-- module: sdkwork-mcp
+-- purpose: Give MCP server categories the shared taxonomy fields used by every
+--   AI-foundation category admin surface: tags and free-form attributes.
+
+BEGIN;
+
+ALTER TABLE ai_mcp_server_category
+    ADD COLUMN IF NOT EXISTS tags_json JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+ALTER TABLE ai_mcp_server_category
+    ADD COLUMN IF NOT EXISTS attributes_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'ck_ai_mcp_server_category_tags'
+          AND conrelid = 'ai_mcp_server_category'::regclass
+    ) THEN
+        ALTER TABLE ai_mcp_server_category
+            ADD CONSTRAINT ck_ai_mcp_server_category_tags
+            CHECK (jsonb_typeof(tags_json) = 'array');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'ck_ai_mcp_server_category_attributes'
+          AND conrelid = 'ai_mcp_server_category'::regclass
+    ) THEN
+        ALTER TABLE ai_mcp_server_category
+            ADD CONSTRAINT ck_ai_mcp_server_category_attributes
+            CHECK (jsonb_typeof(attributes_json) = 'object');
+    END IF;
+END
+$$;
+
+UPDATE ai_mcp_server_category
+SET tags_json = '[]'::jsonb
+WHERE tags_json IS NULL OR jsonb_typeof(tags_json) <> 'array';
+
+UPDATE ai_mcp_server_category
+SET attributes_json = '{}'::jsonb
+WHERE attributes_json IS NULL OR jsonb_typeof(attributes_json) <> 'object';
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_category_tree
+    ON ai_mcp_server_category (tenant_id, parent_id, sort_order)
     WHERE deleted_at IS NULL;
 
 COMMIT;

@@ -70,6 +70,8 @@ pub fn category_record(
     parent_id: u64,
     sort_order: i32,
     icon_ref: Option<String>,
+    tags: Vec<String>,
+    attributes: std::collections::BTreeMap<String, String>,
 ) -> McpServerCategoryRecord {
     McpServerCategoryRecord {
         id: 0,
@@ -82,6 +84,8 @@ pub fn category_record(
         parent_id,
         sort_order,
         icon_ref,
+        tags,
+        attributes,
         lifecycle_status: McpLifecycleStatus::Active,
         version: 0,
         created_at: String::new(),

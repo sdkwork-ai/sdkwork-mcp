@@ -58,6 +58,8 @@ export {
 export {
   listAdminCategories,
   upsertAdminCategory,
+  updateAdminCategory,
+  moveAdminCategory,
   listAdminServers,
   createAdminServer,
   updateAdminServer,

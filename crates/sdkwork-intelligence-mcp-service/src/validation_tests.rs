@@ -1,10 +1,14 @@
 use sdkwork_mcp_contract::{
-    McpAuthKind, McpHealthStatus, McpLifecycleStatus, McpPublishStatus, McpServerRecord,
-    McpTransportKind, McpVisibility,
+    McpAuthKind, McpHealthStatus, McpLifecycleStatus, McpPublishStatus, McpServerCategoryRecord,
+    McpServerRecord, McpTransportKind, McpVisibility,
 };
 
+use std::collections::BTreeMap;
+
 use crate::validation::{
-    validate_connector_record, validate_icon_ref, validate_server_key, validate_server_record,
+    descendant_category_ids, normalize_category_attributes, normalize_category_tags,
+    validate_category_placement, validate_category_record, validate_connector_record,
+    validate_icon_ref, validate_server_key, validate_server_record, MAX_CATEGORY_DEPTH,
 };
 
 #[test]
@@ -180,4 +184,117 @@ fn connector_requires_command_for_stdio() {
         deleted_at: None,
     };
     assert!(validate_connector_record(&record).is_err());
+}
+
+fn category(id: u64, code: &str, parent_id: u64) -> McpServerCategoryRecord {
+    McpServerCategoryRecord {
+        id,
+        uuid: format!("01940000-0000-7000-8000-{id:012}"),
+        tenant_id: 100_001,
+        organization_id: 0,
+        category_code: code.to_string(),
+        name: code.to_string(),
+        description: None,
+        parent_id,
+        sort_order: 0,
+        icon_ref: None,
+        tags: Vec::new(),
+        attributes: BTreeMap::new(),
+        lifecycle_status: McpLifecycleStatus::Active,
+        version: 1,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+        created_by: 0,
+        updated_by: 0,
+        deleted_at: None,
+    }
+}
+
+#[test]
+fn category_tags_are_trimmed_and_deduplicated_case_insensitively() {
+    let tags = vec![
+        " Tools ".to_string(),
+        "tools".to_string(),
+        "".to_string(),
+        "Data".to_string(),
+    ];
+    assert_eq!(
+        vec!["Tools".to_string(), "Data".to_string()],
+        normalize_category_tags(&tags)
+    );
+}
+
+#[test]
+fn category_attributes_drop_empty_keys_and_trim_values() {
+    let mut attributes = BTreeMap::new();
+    attributes.insert("  ".to_string(), "ignored".to_string());
+    attributes.insert(" Owner ".to_string(), " Platform ".to_string());
+    let normalized = normalize_category_attributes(attributes);
+    assert_eq!(
+        Some("Platform"),
+        normalized.get("Owner").map(String::as_str)
+    );
+    assert_eq!(1, normalized.len());
+}
+
+#[test]
+fn category_record_rejects_invalid_tags_and_attributes() {
+    let mut record = category(1, "developer-tools", 0);
+    record.tags = (0..21).map(|index| format!("tag-{index}")).collect();
+    assert!(validate_category_record(&record).is_err());
+
+    let mut record = category(1, "developer-tools", 0);
+    record.tags = vec!["x".repeat(65)];
+    assert!(validate_category_record(&record).is_err());
+
+    let mut record = category(1, "developer-tools", 0);
+    let mut attributes = BTreeMap::new();
+    attributes.insert("k".repeat(65), "value".to_string());
+    record.attributes = attributes;
+    assert!(validate_category_record(&record).is_err());
+}
+
+#[test]
+fn category_placement_rejects_self_parenting_and_cycles() {
+    let categories = vec![
+        category(1, "root", 0),
+        category(2, "child", 1),
+        category(3, "grandchild", 2),
+    ];
+    assert!(validate_category_placement(&categories, "child", 2, 2).is_err());
+    // Moving the root under its own grandchild would create a cycle.
+    assert!(validate_category_placement(&categories, "root", 1, 3).is_err());
+    assert!(validate_category_placement(&categories, "child", 2, 9).is_err());
+    assert!(validate_category_placement(&categories, "grandchild", 3, 1).is_ok());
+}
+
+#[test]
+fn category_placement_rejects_more_than_the_depth_limit() {
+    let mut categories = Vec::new();
+    for depth in 0..MAX_CATEGORY_DEPTH {
+        categories.push(category(
+            depth as u64 + 1,
+            &format!("level-{depth}"),
+            if depth == 0 { 0 } else { depth as u64 },
+        ));
+    }
+    let last_id = MAX_CATEGORY_DEPTH as u64;
+    // A child under the deepest allowed level would be one level too deep.
+    assert!(validate_category_placement(&categories, "new-level", 0, last_id).is_err());
+
+    let root_id = 1;
+    assert!(validate_category_placement(&categories, "new-level", 0, root_id).is_ok());
+}
+
+#[test]
+fn descendant_category_ids_cover_the_whole_subtree() {
+    let categories = vec![
+        category(1, "root", 0),
+        category(2, "child", 1),
+        category(3, "grandchild", 2),
+        category(4, "sibling", 1),
+    ];
+    let mut descendants = descendant_category_ids(&categories, 1);
+    descendants.sort_unstable();
+    assert_eq!(vec![2, 3, 4], descendants);
 }

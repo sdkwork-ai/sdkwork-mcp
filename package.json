@@ -28,6 +28,8 @@
     "sdk:generate:check": "node tools/mcp_sdk_generate.mjs --check",
     "db:validate": "node ../sdkwork-specs/tools/check-database-framework-standard.mjs --root .",
     "db:materialize:contract": "node ../sdkwork-specs/tools/materialize-database-contract-from-baseline.mjs --root . --baseline database/ddl/baseline/postgres/0001_mcp_baseline.sql --module-id mcp --owner mcp-platform --prefixes ai_mcp_ --engines postgres",
+    "db:catalog-seed": "node tools/mcp_catalog_seed.mjs",
+    "db:catalog-seed:check": "node tools/mcp_catalog_seed.mjs --check",
     "db:plan": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . plan",
     "db:init": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . init",
     "db:migrate": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . migrate",

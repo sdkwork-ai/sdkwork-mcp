@@ -2,7 +2,7 @@ schema_version: 1
 kind: sdkwork.database.schema
 database_role: authoritative-server
 module_id: mcp
-contract_version: 1.1.0
+contract_version: 1.2.0
 owner_team: mcp-platform
 compliance_level: L2
 engines:
@@ -37,3 +37,15 @@ tables:
     lifecycle_status: active
     owner: mcp-platform
     module: observability
+  - name: ai_mcp_catalog_entry
+    lifecycle_status: active
+    owner: mcp-platform
+    module: catalog
+  - name: ai_mcp_catalog_server
+    lifecycle_status: active
+    owner: mcp-platform
+    module: catalog
+  - name: ai_mcp_catalog_prompt
+    lifecycle_status: active
+    owner: mcp-platform
+    module: catalog

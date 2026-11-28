@@ -19,14 +19,34 @@ const domainSchemas = {
     additionalProperties: true,
     required: ["id", "uuid", "category_code", "name", "lifecycle_status"],
     properties: {
-      id: { type: "integer", format: "int64" },
+      id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
       uuid: { type: "string" },
       category_code: { type: "string" },
       name: { type: "string" },
       description: { type: "string", nullable: true },
-      parent_id: { type: "integer", format: "int64" },
+      parent_id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
       sort_order: { type: "integer" },
       icon_ref: { type: "string", nullable: true },
+      tags: {
+        type: "array",
+        items: { type: "string" },
+        description: "Free-form taxonomy tags used for filtering and display.",
+      },
+      attributes: {
+        type: "object",
+        additionalProperties: { type: "string" },
+        description: "Free-form category attributes keyed by operator-defined names.",
+      },
       lifecycle_status: { type: "string" },
     },
   },
@@ -174,6 +194,194 @@ const domainSchemas = {
       lifecycle_status: { type: "string" },
     },
   },
+  McpCatalogEntryRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: [
+      "id",
+      "uuid",
+      "entry_key",
+      "name",
+      "published",
+      "lifecycle_status",
+      "servers",
+      "prompts",
+    ],
+    properties: {
+      id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      uuid: { type: "string" },
+      tenant_id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      organization_id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      entry_key: {
+        type: "string",
+        description: "Stable marketplace key, unique inside the tenant.",
+      },
+      name: { type: "string" },
+      vendor: {
+        type: "string",
+        description: "Connector vendor; empty when the entry is first-party.",
+      },
+      category_code: {
+        type: "string",
+        nullable: true,
+        description: "Shared category code from the `ai_mcp_server_category` registry.",
+      },
+      category_name: {
+        type: "string",
+        nullable: true,
+        description: "Display name of `category_code` resolved from that registry.",
+      },
+      icon_ref: {
+        type: "string",
+        nullable: true,
+        description: "Canonical sdkwork-drive node reference.",
+      },
+      homepage: { type: "string", nullable: true },
+      summary: { type: "string", nullable: true },
+      description: { type: "string", nullable: true },
+      tags: { type: "array", items: { type: "string" } },
+      auth: {
+        type: "object",
+        additionalProperties: true,
+        description:
+          "Auth requirements passed through verbatim from `auth_json`; the client validates the shape it knows.",
+      },
+      prompt_variables: {
+        type: "array",
+        items: { type: "object", additionalProperties: true },
+        description:
+          "Prompt variable definitions passed through verbatim from `prompt_variables_json`.",
+      },
+      featured: { type: "boolean" },
+      published: {
+        type: "boolean",
+        description: "Whether the entry is part of the published marketplace catalog.",
+      },
+      sort_order: { type: "integer" },
+      lifecycle_status: { type: "string" },
+      version: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      created_at: { type: "string", format: "date-time" },
+      updated_at: { type: "string", format: "date-time" },
+      created_by: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      updated_by: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      servers: {
+        type: "array",
+        items: { $ref: "#/components/schemas/McpCatalogServerRecord" },
+        description: "MCP server mounts of this entry, ordered by `sort_order, server_key`.",
+      },
+      prompts: {
+        type: "array",
+        items: { $ref: "#/components/schemas/McpCatalogPromptRecord" },
+        description: "Guided prompts of this entry, ordered by `sort_order, prompt_key`.",
+      },
+    },
+  },
+  McpCatalogServerRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: [
+      "server_key",
+      "server_name",
+      "transport",
+      "headers",
+      "env",
+      "credential_bindings",
+      "header_credential_bindings",
+      "sort_order",
+    ],
+    properties: {
+      server_key: { type: "string" },
+      server_name: { type: "string" },
+      url: {
+        type: "string",
+        nullable: true,
+        description: "Remote endpoint; absent for a `stdio` mount.",
+      },
+      transport: { type: "string" },
+      command: {
+        type: "string",
+        nullable: true,
+        description: "Launch command of a `stdio` mount, from `command_ref`; absent for a remote mount.",
+      },
+      args: {
+        type: "array",
+        items: {},
+        description:
+          "Launch arguments of a `stdio` mount passed through verbatim from `args_json`; an empty array for a remote mount.",
+      },
+      headers: {
+        type: "object",
+        additionalProperties: true,
+        description: "Static headers passed through verbatim from `headers_json`.",
+      },
+      env: {
+        type: "object",
+        additionalProperties: true,
+        description: "Static environment passed through verbatim from `env_json`.",
+      },
+      oauth_resource: { type: "string", nullable: true },
+      oauth_token_env: { type: "string", nullable: true },
+      credential_bindings: {
+        type: "object",
+        additionalProperties: true,
+        description:
+          "Credential bindings passed through verbatim from `credential_bindings_json`.",
+      },
+      header_credential_bindings: {
+        type: "object",
+        additionalProperties: true,
+        description:
+          "Header credential bindings passed through verbatim from `header_credential_bindings_json`.",
+      },
+      sort_order: { type: "integer" },
+    },
+  },
+  McpCatalogPromptRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: ["prompt_key", "title", "text", "sort_order"],
+    properties: {
+      prompt_key: { type: "string" },
+      server_key: {
+        type: "string",
+        nullable: true,
+        description: "Server mount the prompt targets; absent when it targets the entry itself.",
+      },
+      title: { type: "string" },
+      text: { type: "string" },
+      sort_order: { type: "integer" },
+    },
+  },
   McpInvocationRecord: {
     type: "object",
     additionalProperties: true,
@@ -262,9 +470,48 @@ const domainSchemas = {
       category_code: { type: "string" },
       name: { type: "string" },
       description: { type: "string" },
-      parent_id: { type: "integer", format: "int64" },
+      parent_id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
       sort_order: { type: "integer" },
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      tags: { type: "array", items: { type: "string" } },
+      attributes: { type: "object", additionalProperties: { type: "string" } },
+      lifecycle_status: { type: "string" },
+    },
+  },
+  UpdateMcpServerCategoryCommand: {
+    type: "object",
+    additionalProperties: true,
+    properties: {
+      name: { type: "string" },
+      description: { type: ["string", "null"] },
+      parent_id: {
+        type: "string",
+        format: "int64",
+        pattern: "^[0-9]+$",
+        "x-sdkwork-int64-string": true,
+      },
+      sort_order: { type: "integer" },
+      icon_ref: { type: ["string", "null"], pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      tags: { type: "array", items: { type: "string" } },
+      attributes: { type: "object", additionalProperties: { type: "string" } },
+      lifecycle_status: { type: "string" },
+    },
+  },
+  MoveMcpServerCategoryCommand: {
+    type: "object",
+    additionalProperties: true,
+    required: ["direction"],
+    properties: {
+      direction: {
+        type: "string",
+        enum: ["up", "down"],
+        description: "Sibling the category swaps places with.",
+      },
     },
   },
   UpsertMcpConnectorCommand: {
@@ -413,6 +660,21 @@ function resourceResponse(itemRef) {
   return typedSdkWorkResourceResponse(itemRef);
 }
 
+function commandResponse() {
+  return {
+    allOf: [
+      { $ref: "#/components/schemas/SdkWorkApiResponse" },
+      {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/SdkWorkCommandData" },
+        },
+      },
+    ],
+  };
+}
+
 function listQueryParameters() {
   return [
     {
@@ -480,8 +742,24 @@ function invocationListParameters() {
   ];
 }
 
+function catalogEntryListParameters() {
+  return [
+    ...listQueryParameters(),
+    {
+      name: "category_code",
+      in: "query",
+      required: false,
+      description:
+        "One MCP server category code from the category registry. Omit it, or send `all`, to keep every category.",
+      schema: { type: "string", maxLength: 128 },
+    },
+  ];
+}
+
 const appRoutes = [
   route("get", "/app/v3/api/mcp/categories", "mcp.listCategories", listResponse("#/components/schemas/McpServerCategoryRecord"), listQueryParameters(), null, "mcp.marketplace.read"),
+  route("get", "/app/v3/api/mcp/catalog/entries", "mcp.listCatalogEntries", listResponse("#/components/schemas/McpCatalogEntryRecord"), catalogEntryListParameters(), null, "mcp.marketplace.read"),
+  route("get", "/app/v3/api/mcp/catalog/entries/{entryKey}", "mcp.getCatalogEntry", resourceResponse("#/components/schemas/McpCatalogEntryRecord"), [pathParam("entryKey")], null, "mcp.marketplace.read"),
   route("get", "/app/v3/api/mcp/servers", "mcp.listServers", listResponse("#/components/schemas/McpServerRecord"), catalogListParameters(), null, "mcp.marketplace.read"),
   route("post", "/app/v3/api/mcp/servers", "mcp.createOwnServer", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateOwnMcpServerCommand", "mcp.servers.create"),
   route("get", "/app/v3/api/mcp/servers/owned", "mcp.listOwnedServers", listResponse("#/components/schemas/McpServerRecord"), listQueryParameters(), null, "mcp.marketplace.read"),
@@ -503,6 +781,8 @@ const backendRoutes = [
   route("get", "/backend/v3/api/mcp/categories", "mcpAdmin.listCategories", listResponse("#/components/schemas/McpServerCategoryRecord"), listQueryParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/categories", "mcpAdmin.upsertCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [], "UpsertMcpServerCategoryCommand", "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.getCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.marketplace.read"),
+  route("patch", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.updateCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], "UpdateMcpServerCategoryCommand", "mcp.admin.category.manage"),
+  route("post", "/backend/v3/api/mcp/categories/{categoryCode}/move", "mcpAdmin.moveCategory", commandResponse(), [pathParam("categoryCode")], "MoveMcpServerCategoryCommand", "mcp.admin.category.manage"),
   route("delete", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.deleteCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/servers", "mcpAdmin.listServers", listResponse("#/components/schemas/McpServerRecord"), catalogListParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers", "mcpAdmin.createServer", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateMcpServerCommand", "mcp.admin.server.manage"),

@@ -14,6 +14,9 @@ const ACTIVE_TABLES = [
   'ai_mcp_resource',
   'ai_mcp_prompt',
   'ai_mcp_invocation_log',
+  'ai_mcp_catalog_entry',
+  'ai_mcp_catalog_server',
+  'ai_mcp_catalog_prompt',
 ];
 
 function readText(relativePath) {
@@ -24,7 +27,7 @@ function readJson(relativePath) {
   return JSON.parse(readText(relativePath).replace(/^\uFEFF/, ''));
 }
 
-test('baseline DDL declares exactly seven active ai_mcp_ tables', () => {
+test('baseline DDL declares exactly ten active ai_mcp_ tables', () => {
   const ddl = readText('database/ddl/baseline/postgres/0001_mcp_baseline.sql');
   const matches = [...ddl.matchAll(/CREATE TABLE IF NOT EXISTS (ai_mcp_\w+)/g)].map((match) => match[1]);
   assert.deepEqual(matches.sort(), [...ACTIVE_TABLES].sort());

@@ -5,4 +5,7 @@ export interface UpsertMcpServerCategoryCommand {
   parent_id?: string;
   sort_order?: number;
   icon_ref?: string;
+  tags?: string[];
+  attributes?: Record<string, string>;
+  lifecycle_status?: string;
 }

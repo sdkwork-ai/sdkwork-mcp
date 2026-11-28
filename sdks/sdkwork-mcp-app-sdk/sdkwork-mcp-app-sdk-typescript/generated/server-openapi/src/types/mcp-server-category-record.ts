@@ -7,5 +7,9 @@ export interface McpServerCategoryRecord {
   parent_id?: string;
   sort_order?: number;
   icon_ref?: string | null;
+  /** Free-form taxonomy tags used for filtering and display. */
+  tags?: string[];
+  /** Free-form category attributes keyed by operator-defined names. */
+  attributes?: Record<string, string>;
   lifecycle_status: string;
 }

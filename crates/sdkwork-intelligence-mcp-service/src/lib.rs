@@ -3,13 +3,49 @@ mod validation;
 #[cfg(test)]
 mod validation_tests;
 
+use std::collections::BTreeMap;
+
 use async_trait::async_trait;
 use sdkwork_mcp_contract::{
-    McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord,
-    McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
 };
-use sdkwork_utils_rust::CatalogViewFilter;
+use sdkwork_utils_rust::{trim, CatalogViewFilter};
 use thiserror::Error;
+
+/// Empty input clears a nullable field; non-empty input is trimmed and stored.
+fn clearable(value: String) -> Option<String> {
+    let normalized = trim(value.as_str());
+    if normalized.is_empty() {
+        None
+    } else {
+        Some(normalized)
+    }
+}
+
+/// Partial update of one category (`PATCH .../categories/{categoryCode}`).
+///
+/// `None` keeps the stored value; `Some(None)` on the nullable fields clears it,
+/// so "clear the description" and "leave the description alone" stay distinct
+/// on the wire.
+#[derive(Debug, Clone, Default)]
+pub struct McpCategoryUpdate {
+    pub name: Option<String>,
+    pub description: Option<Option<String>>,
+    pub parent_id: Option<u64>,
+    pub sort_order: Option<i32>,
+    pub icon_ref: Option<Option<String>>,
+    pub tags: Option<Vec<String>>,
+    pub attributes: Option<BTreeMap<String, String>>,
+    pub lifecycle_status: Option<McpLifecycleStatus>,
+}
+
+/// Which sibling a registry move swaps the category with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum McpCategoryMoveDirection {
+    Up,
+    Down,
+}
 
 #[derive(Debug, Error)]
 pub enum McpServiceError {
@@ -145,6 +181,38 @@ pub trait McpRepository: Send + Sync {
         tenant_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord>;
+    /// Rewrites `(ids, sort_order)` rows of one sibling group in a single
+    /// statement. The caller has already computed the complete new order.
+    async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()>;
+
+    /// Published marketplace catalog entry page for the application surface.
+    ///
+    /// The store returns the page rows already nested with their server mounts
+    /// and prompts, ordered by `sort_order, entry_key`. `keyword` matches
+    /// `entry_key`, `name`, `vendor`, `summary`, `description` and the tag
+    /// list case-insensitively; `category_code` keeps one registry category;
+    /// the returned total is the filtered row count, not the page size.
+    async fn list_catalog_entries(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        keyword: Option<&str>,
+        category_code: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)>;
+    /// One catalog entry by `entry_key`, nested with its server mounts and
+    /// prompts.
+    ///
+    /// Unlike [`McpRepository::list_catalog_entries`] this read is not limited
+    /// to published rows, so an operator can open a draft; `None` reports a key
+    /// the tenant does not hold instead of inventing an empty entry.
+    async fn get_catalog_entry(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        entry_key: &str,
+    ) -> McpResult<Option<McpCatalogEntryRecord>>;
 
     async fn list_connectors(
         &self,
@@ -373,6 +441,42 @@ impl<R: McpRepository> McpService<R> {
         self.repository.list_categories(tenant_id).await
     }
 
+    /// Published catalog entry page for the marketplace surface: the store
+    /// applies the keyword, the category filter and the page window, and
+    /// returns each page row already nested with its servers and prompts.
+    pub async fn list_catalog_entries(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        keyword: Option<&str>,
+        category_code: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)> {
+        self.repository
+            .list_catalog_entries(
+                tenant_id,
+                organization_id,
+                keyword,
+                category_code,
+                limit,
+                offset,
+            )
+            .await
+    }
+
+    /// One catalog entry by key, nested with its servers and prompts.
+    pub async fn get_catalog_entry(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        entry_key: &str,
+    ) -> McpResult<Option<McpCatalogEntryRecord>> {
+        self.repository
+            .get_catalog_entry(tenant_id, organization_id, entry_key)
+            .await
+    }
+
     /// Admin category page: the store applies the category selector, the
     /// keyword and the page window, and returns the filtered total.
     pub async fn list_categories_page(
@@ -419,14 +523,100 @@ impl<R: McpRepository> McpService<R> {
         self.repository.get_category(tenant_id, category_code).await
     }
 
+    /// Create-or-update used by the POST compatibility endpoint.
+    ///
+    /// Identity is the code inside the caller's visible scope (tenant row or
+    /// the platform row at tenant `0`), so an existing platform category is
+    /// updated in place instead of gaining a shadow row.
     pub async fn upsert_category(
         &self,
         record: McpServerCategoryRecord,
     ) -> McpResult<McpServerCategoryRecord> {
+        self.save_category(record).await
+    }
+
+    /// Explicit partial update for `PATCH .../categories/{categoryCode}`.
+    pub async fn update_category(
+        &self,
+        tenant_id: u64,
+        category_code: &str,
+        command: McpCategoryUpdate,
+    ) -> McpResult<McpServerCategoryRecord> {
+        validation::validate_category_code(category_code)?;
+        let existing = self
+            .repository
+            .get_category(tenant_id, category_code)
+            .await?;
+        let mut record = existing;
+        if let Some(name) = command.name.as_deref() {
+            record.name = trim(name);
+        }
+        if let Some(description) = command.description {
+            record.description = description.and_then(clearable);
+        }
+        if let Some(parent_id) = command.parent_id {
+            record.parent_id = parent_id;
+        }
+        if let Some(sort_order) = command.sort_order {
+            record.sort_order = sort_order;
+        }
+        if let Some(icon_ref) = command.icon_ref {
+            record.icon_ref = icon_ref.and_then(clearable);
+        }
+        if let Some(tags) = command.tags {
+            record.tags = tags;
+        }
+        if let Some(attributes) = command.attributes {
+            record.attributes = attributes;
+        }
+        if let Some(status) = command.lifecycle_status {
+            record.lifecycle_status = status;
+        }
+        self.save_category(record).await
+    }
+
+    /// Shared create/update path: normalizes, resolves the stored row and
+    /// validates the placement before the store writes it.
+    async fn save_category(
+        &self,
+        record: McpServerCategoryRecord,
+    ) -> McpResult<McpServerCategoryRecord> {
+        let mut record = record;
+        if record.lifecycle_status == McpLifecycleStatus::Deleted {
+            return Err(McpServiceError::InvalidArgument(
+                "lifecycle_status cannot be set to deleted through the write API".to_string(),
+            ));
+        }
+        record.tags = validation::normalize_category_tags(&record.tags);
+        record.attributes = validation::normalize_category_attributes(record.attributes);
         validation::validate_category_record(&record)?;
+
+        let categories = self.repository.list_categories(record.tenant_id).await?;
+        let mut existing_id = 0;
+        if let Some(existing) = categories
+            .iter()
+            .find(|category| category.category_code == record.category_code)
+        {
+            existing_id = existing.id;
+            // Target the row that actually exists (including the platform row
+            // at tenant 0) and let the unique key do the update; a fresh id is
+            // generated for the ignored insert half.
+            record.tenant_id = existing.tenant_id;
+            record.id = 0;
+            record.uuid = String::new();
+            record.created_by = existing.created_by;
+        }
+        validation::validate_category_placement(
+            &categories,
+            record.category_code.as_str(),
+            existing_id,
+            record.parent_id,
+        )?;
         self.repository.upsert_category(record).await
     }
 
+    /// Soft-deletes one category after refusing to orphan a subtree or the
+    /// servers filed under it.
     pub async fn delete_category(
         &self,
         tenant_id: u64,
@@ -439,21 +629,95 @@ impl<R: McpRepository> McpService<R> {
             .await?;
         let servers = self.repository.list_servers(tenant_id).await?;
         let categories = self.repository.list_categories(tenant_id).await?;
+        let descendant_ids = validation::descendant_category_ids(&categories, category.id);
+        let descendant_codes = categories
+            .iter()
+            .filter(|candidate| descendant_ids.contains(&candidate.id))
+            .map(|candidate| candidate.category_code.as_str())
+            .collect::<std::collections::HashSet<_>>();
         let server_refs = servers
             .iter()
-            .filter(|server| server.category_code.as_deref() == Some(category_code))
+            .filter(|server| {
+                server.category_code.as_deref() == Some(category_code)
+                    || server
+                        .category_code
+                        .as_deref()
+                        .is_some_and(|code| descendant_codes.contains(code))
+            })
             .count();
-        let child_refs = categories
-            .iter()
-            .filter(|child| child.parent_id == category.id)
-            .count();
-        if server_refs > 0 || child_refs > 0 {
+        if server_refs > 0 || !descendant_ids.is_empty() {
             return Err(McpServiceError::InvalidArgument(format!(
-                "category {category_code} is still referenced by {server_refs} server(s) and {child_refs} child categor(ies)"
+                "category {category_code} is still referenced by {server_refs} server(s) and {} descendant categor(ies)",
+                descendant_ids.len()
             )));
         }
         self.repository
-            .delete_category(tenant_id, category_code)
+            .delete_category(category.tenant_id, category_code)
+            .await
+    }
+
+    /// Moves one category one position up or down among its siblings.
+    ///
+    /// Only the sibling group is renumbered, so moving a child never disturbs
+    /// the order of another parent's children.
+    pub async fn move_category(
+        &self,
+        tenant_id: u64,
+        category_code: &str,
+        direction: McpCategoryMoveDirection,
+    ) -> McpResult<()> {
+        validation::validate_category_code(category_code)?;
+        let category = self
+            .repository
+            .get_category(tenant_id, category_code)
+            .await?;
+        let categories = self.repository.list_categories(tenant_id).await?;
+        let mut siblings = categories
+            .iter()
+            .filter(|candidate| {
+                candidate.tenant_id == category.tenant_id
+                    && candidate.parent_id == category.parent_id
+            })
+            .collect::<Vec<_>>();
+        siblings.sort_by(|left, right| {
+            left.sort_order
+                .cmp(&right.sort_order)
+                .then_with(|| left.category_code.cmp(&right.category_code))
+        });
+        let index = siblings
+            .iter()
+            .position(|candidate| candidate.id == category.id)
+            .ok_or_else(|| McpServiceError::NotFound(category_code.to_string()))?;
+        let target = match direction {
+            McpCategoryMoveDirection::Up => index.checked_sub(1).ok_or_else(|| {
+                McpServiceError::InvalidArgument(format!(
+                    "category {category_code} is already first among its siblings"
+                ))
+            })?,
+            McpCategoryMoveDirection::Down => {
+                if index + 1 >= siblings.len() {
+                    return Err(McpServiceError::InvalidArgument(format!(
+                        "category {category_code} is already last among its siblings"
+                    )));
+                }
+                index + 1
+            }
+        };
+        siblings.swap(index, target);
+        let orders = siblings
+            .iter()
+            .enumerate()
+            .map(|(position, sibling)| {
+                (
+                    sibling.id,
+                    i32::try_from(position)
+                        .unwrap_or(i32::MAX)
+                        .saturating_mul(10),
+                )
+            })
+            .collect::<Vec<_>>();
+        self.repository
+            .apply_category_order(category.tenant_id, &orders)
             .await
     }
 

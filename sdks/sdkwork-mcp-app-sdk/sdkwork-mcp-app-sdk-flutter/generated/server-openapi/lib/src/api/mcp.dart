@@ -26,6 +26,31 @@ class McpApi {
     })();
   }
 
+  /// MCP mcp.listCatalogEntries
+  Future<McpListCatalogEntriesResponse?> listCatalogEntries([int? page, int? pageSize, String? cursor, String? q, String? categoryCode]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('cursor', cursor, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('category_code', categoryCode, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/catalog/entries'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : McpListCatalogEntriesResponse.fromJson(map);
+    })();
+  }
+
+  /// MCP mcp.getCatalogEntry
+  Future<McpGetCatalogEntryResponse?> getCatalogEntry(String entryKey) async {
+    final response = await _client.get(ApiPaths.appPath('/mcp/catalog/entries/${serializePathParameter(entryKey, const PathParameterSpec('entryKey', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : McpGetCatalogEntryResponse.fromJson(map);
+    })();
+  }
+
   /// MCP mcp.listServers
   Future<McpListServersResponse?> listServers([int? page, int? pageSize, String? cursor, String? q, String? categoryCode, String? roleCodes]) async {
     final query = buildQueryString([

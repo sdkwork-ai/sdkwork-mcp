@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 23,
+  "ownerOnlyOperationCount": 25,
   "operations": [
     {
       "method": "POST",
@@ -106,6 +106,16 @@
       "method": "GET",
       "operationId": "mcpAdmin.listServers",
       "path": "/backend/v3/api/mcp/servers"
+    },
+    {
+      "method": "POST",
+      "operationId": "mcpAdmin.moveCategory",
+      "path": "/backend/v3/api/mcp/categories/{categoryCode}/move"
+    },
+    {
+      "method": "PATCH",
+      "operationId": "mcpAdmin.updateCategory",
+      "path": "/backend/v3/api/mcp/categories/{categoryCode}"
     },
     {
       "method": "PUT",

@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+
 use sdkwork_intelligence_mcp_service::{McpResult, McpServiceError};
 use sdkwork_mcp_contract::{
-    McpAuthKind, McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind,
-    McpInvocationRecord, McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
+    McpAuthKind, McpCatalogEntryRecord, McpCatalogPromptRecord, McpCatalogServerRecord,
+    McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind, McpInvocationRecord,
+    McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
     McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind, McpVisibility,
 };
 use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
@@ -10,7 +13,7 @@ use sqlx::{PgPool, Row};
 use crate::entity_ids::{new_mcp_snowflake_id, new_mcp_uuid};
 use crate::json_util::{
     json_value_to_string, parse_json_value, string_list_from_json, string_list_to_json,
-    timestamp_to_rfc3339,
+    string_map_from_json, string_map_to_json, timestamp_to_rfc3339,
 };
 
 const ACTIVE_ENTITY_FILTER: &str = "deleted_at IS NULL AND lifecycle_status <> 4";
@@ -22,8 +25,8 @@ const CATALOG_VISIBLE_FILTER: &str = "deleted_at IS NULL AND lifecycle_status = 
 
 const CATEGORY_SELECT: &str = r#"
     id, uuid, tenant_id, organization_id, category_code, name, description, parent_id,
-    sort_order, icon_ref, lifecycle_status, version, created_at, updated_at, created_by,
-    updated_by, deleted_at
+    sort_order, icon_ref, tags_json, attributes_json, lifecycle_status, version, created_at,
+    updated_at, created_by, updated_by, deleted_at
 "#;
 
 const SERVER_SELECT: &str = r#"
@@ -165,8 +168,8 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
 const CATEGORY_PAGE_SQL: &str = r#"
     SELECT
         id, uuid, tenant_id, organization_id, category_code, name, description, parent_id,
-        sort_order, icon_ref, lifecycle_status, version, created_at, updated_at, created_by,
-        updated_by, deleted_at,
+        sort_order, icon_ref, tags_json, attributes_json, lifecycle_status, version, created_at,
+        updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
     WHERE tenant_id IN (0, $1) AND deleted_at IS NULL AND lifecycle_status <> 4
@@ -184,8 +187,8 @@ const CATEGORY_PAGE_SQL: &str = r#"
 const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
     SELECT
         id, uuid, tenant_id, organization_id, category_code, name, description, parent_id,
-        sort_order, icon_ref, lifecycle_status, version, created_at, updated_at, created_by,
-        updated_by, deleted_at,
+        sort_order, icon_ref, tags_json, attributes_json, lifecycle_status, version, created_at,
+        updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
     WHERE tenant_id IN (0, $1) AND deleted_at IS NULL AND lifecycle_status = 1
@@ -197,6 +200,116 @@ const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
     ORDER BY sort_order ASC, category_code ASC
     LIMIT $4 OFFSET $5
 "#;
+
+/// Selected columns of one marketplace catalog entry, alias `entry`.
+///
+/// The category display name is resolved with a correlated lookup instead of a
+/// join: the category registry holds a platform row (`tenant_id = 0`) plus
+/// optional tenant overrides, and a plain join on `category_code` would emit the
+/// entry once per matching row. `ORDER BY category.tenant_id DESC` keeps the
+/// tenant's own category label ahead of the platform fallback.
+const CATALOG_ENTRY_SELECT: &str = r#"
+    entry.id, entry.uuid, entry.tenant_id, entry.organization_id, entry.entry_key,
+    entry.name, entry.vendor, entry.category_code,
+    (
+        SELECT category.name
+        FROM ai_mcp_server_category AS category
+        WHERE category.category_code = entry.category_code
+          AND category.tenant_id IN (0, entry.tenant_id)
+          AND category.deleted_at IS NULL
+        ORDER BY category.tenant_id DESC
+        LIMIT 1
+    ) AS category_name,
+    entry.icon_ref, entry.homepage, entry.summary, entry.description, entry.tags_json,
+    entry.auth_json, entry.prompt_variables_json, entry.featured, entry.published,
+    entry.sort_order, entry.lifecycle_status, entry.version, entry.created_at,
+    entry.updated_at, entry.created_by, entry.updated_by
+"#;
+
+/// Server mounts of a catalog entry page.
+///
+/// One statement covers every entry id of the page (`$2` is the id array), so
+/// nesting never runs a query per entry. `$1` is the tenant.
+const CATALOG_ENTRY_SERVERS_SQL: &str = r#"
+    SELECT
+        entry_id, server_key, server_name, url, transport, command_ref, args_json,
+        headers_json, env_json, oauth_resource, oauth_token_env, credential_bindings_json,
+        header_credential_bindings_json, sort_order
+    FROM ai_mcp_catalog_server
+    WHERE tenant_id = $1
+      AND entry_id = ANY($2::bigint[])
+      AND deleted_at IS NULL
+      AND lifecycle_status <> 4
+    ORDER BY entry_id ASC, sort_order ASC, server_key ASC
+"#;
+
+/// Guided prompts of a catalog entry page, batched exactly like
+/// [`CATALOG_ENTRY_SERVERS_SQL`].
+const CATALOG_ENTRY_PROMPTS_SQL: &str = r#"
+    SELECT entry_id, prompt_key, server_key, title, "text", sort_order
+    FROM ai_mcp_catalog_prompt
+    WHERE tenant_id = $1
+      AND entry_id = ANY($2::bigint[])
+      AND deleted_at IS NULL
+      AND lifecycle_status <> 4
+    ORDER BY entry_id ASC, sort_order ASC, prompt_key ASC
+"#;
+
+/// Published catalog entry page for the application marketplace.
+///
+/// `$1` is the tenant, `$2` the caller's organization id, `$3` the normalized
+/// category code, `$4` the lowercased keyword pattern and `$5`/`$6` the page
+/// window. `COUNT(*) OVER()` runs after the predicates, so the window total is
+/// the filtered count while `LIMIT`/`OFFSET` return one page.
+///
+/// The list serves what the market publishes: catalog-visible
+/// (`lifecycle_status = 1`), not soft-deleted and `published`. The organization
+/// predicate keeps tenant-level entries (`organization_id = 0`) plus the
+/// caller's own organization.
+fn catalog_entry_page_sql() -> String {
+    format!(
+        r#"
+        SELECT {CATALOG_ENTRY_SELECT}, COUNT(*) OVER() AS __list_total
+        FROM ai_mcp_catalog_entry AS entry
+        WHERE entry.tenant_id = $1
+          AND entry.deleted_at IS NULL
+          AND entry.lifecycle_status = 1
+          AND entry.published = TRUE
+          AND (entry.organization_id = 0 OR entry.organization_id = $2)
+          AND ($3::text IS NULL OR LOWER(entry.category_code) = $3)
+          AND ($4::text IS NULL
+               OR LOWER(entry.entry_key) LIKE $4
+               OR LOWER(entry.name) LIKE $4
+               OR LOWER(COALESCE(entry.vendor, '')) LIKE $4
+               OR LOWER(COALESCE(entry.summary, '')) LIKE $4
+               OR LOWER(COALESCE(entry.description, '')) LIKE $4
+               OR LOWER(COALESCE(entry.tags_json::text, '')) LIKE $4)
+        ORDER BY entry.sort_order ASC, entry.entry_key ASC
+        LIMIT $5 OFFSET $6
+        "#
+    )
+}
+
+/// One catalog entry by key, nested with its server mounts and prompts.
+///
+/// `$1` is the tenant, `$2` the caller's organization id and `$3` the entry
+/// key. Unlike the list this read keeps unpublished drafts (`published` is not
+/// filtered) so an operator can open what the market does not list yet; only
+/// soft-deleted rows stay hidden.
+fn catalog_entry_get_sql() -> String {
+    format!(
+        r#"
+        SELECT {CATALOG_ENTRY_SELECT}
+        FROM ai_mcp_catalog_entry AS entry
+        WHERE entry.tenant_id = $1
+          AND (entry.organization_id = 0 OR entry.organization_id = $2)
+          AND entry.entry_key = $3
+          AND entry.deleted_at IS NULL
+          AND entry.lifecycle_status <> 4
+        LIMIT 1
+        "#
+    )
+}
 
 /// Visibility scope predicate shared by every catalog read of `ai_mcp_server`.
 ///
@@ -401,6 +514,11 @@ fn row_to_category(row: &sqlx::postgres::PgRow) -> McpResult<McpServerCategoryRe
         parent_id: row.try_get::<i64, _>("parent_id").map_err(map_sqlx)? as u64,
         sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
         icon_ref: row.try_get("icon_ref").map_err(map_sqlx)?,
+        tags: string_list_from_json(read_json_string(row, "tags_json")?.as_str(), "tags_json")?,
+        attributes: string_map_from_json(
+            read_json_string(row, "attributes_json")?.as_str(),
+            "attributes_json",
+        )?,
         lifecycle_status: map_lifecycle(row.try_get("lifecycle_status").map_err(map_sqlx)?)?,
         version: row.try_get::<i64, _>("version").map_err(map_sqlx)? as u64,
         created_at: timestamp_to_rfc3339(row.try_get("created_at").map_err(map_sqlx)?),
@@ -664,6 +782,203 @@ fn row_to_invocation(row: &sqlx::postgres::PgRow) -> McpResult<McpInvocationReco
     })
 }
 
+/// Reads a passthrough JSONB column of a catalog row.
+///
+/// A column that fails to decode degrades to `None` (and then to the field's
+/// empty shape) instead of failing the marketplace read: the catalog is display
+/// data, so one malformed JSON payload must not blank the whole market.
+fn read_catalog_json(row: &sqlx::postgres::PgRow, field: &str) -> Option<serde_json::Value> {
+    row.try_get::<Option<serde_json::Value>, _>(field)
+        .ok()
+        .flatten()
+}
+
+/// Free-form JSON object field: an absent or non-object column becomes `{}`.
+fn json_object_or_empty(value: Option<serde_json::Value>) -> serde_json::Value {
+    match value {
+        Some(serde_json::Value::Object(map)) => serde_json::Value::Object(map),
+        _ => serde_json::Value::Object(serde_json::Map::new()),
+    }
+}
+
+/// Free-form JSON array field: an absent or non-array column becomes `[]`.
+fn json_array_or_empty(value: Option<serde_json::Value>) -> serde_json::Value {
+    match value {
+        Some(serde_json::Value::Array(items)) => serde_json::Value::Array(items),
+        _ => serde_json::Value::Array(Vec::new()),
+    }
+}
+
+/// String-list field: non-string items are dropped rather than failing the read.
+fn string_list_or_empty(value: Option<serde_json::Value>) -> Vec<String> {
+    match value {
+        Some(serde_json::Value::Array(items)) => items
+            .into_iter()
+            .filter_map(|item| match item {
+                serde_json::Value::String(text) => Some(text),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Catalog mount transport: an unrecognized stored value falls back to the
+/// default `streamable-http` mount instead of failing the marketplace read.
+fn map_catalog_transport(value: &str) -> McpTransportKind {
+    McpTransportKind::parse(value).unwrap_or(McpTransportKind::StreamableHttp)
+}
+
+/// Maps one `ai_mcp_catalog_entry` row. The nested `servers` and `prompts`
+/// start empty: they are filled by [`assemble_catalog_entries`] from the two
+/// batched child queries of the page.
+fn row_to_catalog_entry(row: &sqlx::postgres::PgRow) -> McpResult<McpCatalogEntryRecord> {
+    Ok(McpCatalogEntryRecord {
+        id: row.try_get::<i64, _>("id").map_err(map_sqlx)? as u64,
+        uuid: row.try_get("uuid").map_err(map_sqlx)?,
+        tenant_id: row.try_get::<i64, _>("tenant_id").map_err(map_sqlx)? as u64,
+        organization_id: row.try_get::<i64, _>("organization_id").map_err(map_sqlx)? as u64,
+        entry_key: row.try_get("entry_key").map_err(map_sqlx)?,
+        name: row.try_get("name").map_err(map_sqlx)?,
+        vendor: row.try_get("vendor").map_err(map_sqlx)?,
+        category_code: row.try_get("category_code").map_err(map_sqlx)?,
+        category_name: row.try_get("category_name").map_err(map_sqlx)?,
+        icon_ref: row.try_get("icon_ref").map_err(map_sqlx)?,
+        homepage: row.try_get("homepage").map_err(map_sqlx)?,
+        summary: row.try_get("summary").map_err(map_sqlx)?,
+        description: row.try_get("description").map_err(map_sqlx)?,
+        tags: string_list_or_empty(read_catalog_json(row, "tags_json")),
+        auth: json_object_or_empty(read_catalog_json(row, "auth_json")),
+        prompt_variables: json_array_or_empty(read_catalog_json(row, "prompt_variables_json")),
+        featured: row.try_get("featured").map_err(map_sqlx)?,
+        published: row.try_get("published").map_err(map_sqlx)?,
+        sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+        lifecycle_status: map_lifecycle(row.try_get("lifecycle_status").map_err(map_sqlx)?)?,
+        version: row.try_get::<i64, _>("version").map_err(map_sqlx)? as u64,
+        created_at: timestamp_to_rfc3339(row.try_get("created_at").map_err(map_sqlx)?),
+        updated_at: timestamp_to_rfc3339(row.try_get("updated_at").map_err(map_sqlx)?),
+        created_by: row.try_get::<i64, _>("created_by").map_err(map_sqlx)? as u64,
+        updated_by: row.try_get::<i64, _>("updated_by").map_err(map_sqlx)? as u64,
+        servers: Vec::new(),
+        prompts: Vec::new(),
+    })
+}
+
+/// Maps one catalog server mount row, keeping its owning entry id for the
+/// in-memory nesting step.
+fn row_to_catalog_server(row: &sqlx::postgres::PgRow) -> McpResult<(u64, McpCatalogServerRecord)> {
+    let entry_id = row.try_get::<i64, _>("entry_id").map_err(map_sqlx)? as u64;
+    let transport = row
+        .try_get::<String, _>("transport")
+        .map_err(map_sqlx)?
+        .to_string();
+    Ok((
+        entry_id,
+        McpCatalogServerRecord {
+            server_key: row.try_get("server_key").map_err(map_sqlx)?,
+            server_name: row.try_get("server_name").map_err(map_sqlx)?,
+            url: row.try_get("url").map_err(map_sqlx)?,
+            transport: map_catalog_transport(transport.as_str()),
+            command: row.try_get("command_ref").map_err(map_sqlx)?,
+            args: json_array_or_empty(read_catalog_json(row, "args_json")),
+            headers: json_object_or_empty(read_catalog_json(row, "headers_json")),
+            env: json_object_or_empty(read_catalog_json(row, "env_json")),
+            oauth_resource: row.try_get("oauth_resource").map_err(map_sqlx)?,
+            oauth_token_env: row.try_get("oauth_token_env").map_err(map_sqlx)?,
+            credential_bindings: json_object_or_empty(read_catalog_json(
+                row,
+                "credential_bindings_json",
+            )),
+            header_credential_bindings: json_object_or_empty(read_catalog_json(
+                row,
+                "header_credential_bindings_json",
+            )),
+            sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+        },
+    ))
+}
+
+/// Maps one guided prompt row, keeping its owning entry id for the in-memory
+/// nesting step.
+fn row_to_catalog_prompt(row: &sqlx::postgres::PgRow) -> McpResult<(u64, McpCatalogPromptRecord)> {
+    let entry_id = row.try_get::<i64, _>("entry_id").map_err(map_sqlx)? as u64;
+    Ok((
+        entry_id,
+        McpCatalogPromptRecord {
+            prompt_key: row.try_get("prompt_key").map_err(map_sqlx)?,
+            server_key: row.try_get("server_key").map_err(map_sqlx)?,
+            title: row.try_get("title").map_err(map_sqlx)?,
+            text: row.try_get("text").map_err(map_sqlx)?,
+            sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+        },
+    ))
+}
+
+/// Nests the page's server mounts and prompts under their entries.
+///
+/// `servers` and `prompts` carry the owning entry id from the two batched child
+/// queries; a child whose entry is not part of the page (a row deleted between
+/// the statements) is dropped instead of inventing an entry. Entry order is the
+/// page order, and each child list keeps the SQL order of its query.
+fn assemble_catalog_entries(
+    entries: Vec<McpCatalogEntryRecord>,
+    servers: Vec<(u64, McpCatalogServerRecord)>,
+    prompts: Vec<(u64, McpCatalogPromptRecord)>,
+) -> Vec<McpCatalogEntryRecord> {
+    let mut servers_by_entry: HashMap<u64, Vec<McpCatalogServerRecord>> = HashMap::new();
+    for (entry_id, server) in servers {
+        servers_by_entry.entry(entry_id).or_default().push(server);
+    }
+    let mut prompts_by_entry: HashMap<u64, Vec<McpCatalogPromptRecord>> = HashMap::new();
+    for (entry_id, prompt) in prompts {
+        prompts_by_entry.entry(entry_id).or_default().push(prompt);
+    }
+    entries
+        .into_iter()
+        .map(|mut entry| {
+            entry.servers = servers_by_entry.remove(&entry.id).unwrap_or_default();
+            entry.prompts = prompts_by_entry.remove(&entry.id).unwrap_or_default();
+            entry
+        })
+        .collect()
+}
+
+/// Loads the server mounts of every entry id of one page in a single statement.
+async fn load_catalog_servers(
+    pool: &PgPool,
+    tenant_id: u64,
+    entry_ids: &[i64],
+) -> McpResult<Vec<(u64, McpCatalogServerRecord)>> {
+    if entry_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows = sqlx::query(CATALOG_ENTRY_SERVERS_SQL)
+        .bind(tenant_id as i64)
+        .bind(entry_ids.to_vec())
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
+    rows.iter().map(row_to_catalog_server).collect()
+}
+
+/// Loads the guided prompts of every entry id of one page in a single statement.
+async fn load_catalog_prompts(
+    pool: &PgPool,
+    tenant_id: u64,
+    entry_ids: &[i64],
+) -> McpResult<Vec<(u64, McpCatalogPromptRecord)>> {
+    if entry_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows = sqlx::query(CATALOG_ENTRY_PROMPTS_SQL)
+        .bind(tenant_id as i64)
+        .bind(entry_ids.to_vec())
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
+    rows.iter().map(row_to_catalog_prompt).collect()
+}
+
 pub async fn list_categories(
     pool: &PgPool,
     tenant_id: u64,
@@ -794,7 +1109,8 @@ pub async fn get_category(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id = $1 AND category_code = $2 AND deleted_at IS NULL
+        WHERE tenant_id IN (0, $1) AND category_code = $2 AND deleted_at IS NULL
+        ORDER BY tenant_id DESC
         LIMIT 1
         "#
     );
@@ -816,13 +1132,19 @@ pub async fn upsert_category(
 ) -> McpResult<McpServerCategoryRecord> {
     let id = resolve_entity_id(record.id);
     let uuid = resolve_entity_uuid(&record.uuid);
+    let tags_json = bind_json_string(&string_list_to_json(&record.tags, "tags")?, "tags_json")?;
+    let attributes_json = bind_json_string(
+        &string_map_to_json(&record.attributes, "attributes")?,
+        "attributes_json",
+    )?;
     let query = format!(
         r#"
         INSERT INTO ai_mcp_server_category (
             id, uuid, tenant_id, organization_id, category_code, name, description, parent_id,
-            sort_order, icon_ref, lifecycle_status, version, created_by, updated_by
+            sort_order, icon_ref, tags_json, attributes_json, lifecycle_status, version,
+            created_by, updated_by
         ) VALUES (
-            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
         )
         ON CONFLICT (tenant_id, category_code) DO UPDATE SET
             organization_id = EXCLUDED.organization_id,
@@ -831,6 +1153,8 @@ pub async fn upsert_category(
             parent_id = EXCLUDED.parent_id,
             sort_order = EXCLUDED.sort_order,
             icon_ref = EXCLUDED.icon_ref,
+            tags_json = EXCLUDED.tags_json,
+            attributes_json = EXCLUDED.attributes_json,
             lifecycle_status = EXCLUDED.lifecycle_status,
             version = ai_mcp_server_category.version + 1,
             updated_by = EXCLUDED.updated_by,
@@ -850,6 +1174,8 @@ pub async fn upsert_category(
         .bind(record.parent_id as i64)
         .bind(record.sort_order)
         .bind(&record.icon_ref)
+        .bind(tags_json)
+        .bind(attributes_json)
         .bind(record.lifecycle_status.as_db_code())
         .bind(record.version as i64)
         .bind(record.created_by as i64)
@@ -868,7 +1194,10 @@ pub async fn delete_category(
     let query = format!(
         r#"
         UPDATE ai_mcp_server_category
-        SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        SET lifecycle_status = 4,
+            deleted_at = CURRENT_TIMESTAMP,
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP
         WHERE tenant_id = $1 AND category_code = $2 AND deleted_at IS NULL
         RETURNING {CATEGORY_SELECT}
         "#
@@ -883,6 +1212,131 @@ pub async fn delete_category(
         .map(row_to_category)
         .transpose()?
         .ok_or_else(|| McpServiceError::NotFound(category_code.to_string()))
+}
+
+/// Renumbers one sibling group in a single statement.
+///
+/// `orders` is the complete `(category_id, sort_order)` set the service already
+/// computed from the moved sibling list, so the store only applies it. A
+/// missing row leaves `rows_affected` short and the move fails instead of
+/// persisting a partial order.
+pub async fn apply_category_order(
+    pool: &PgPool,
+    tenant_id: u64,
+    orders: &[(u64, i32)],
+) -> McpResult<()> {
+    if orders.is_empty() {
+        return Ok(());
+    }
+    let ids = orders.iter().map(|(id, _)| *id as i64).collect::<Vec<_>>();
+    let sort_orders = orders.iter().map(|(_, order)| *order).collect::<Vec<_>>();
+    let result = sqlx::query(
+        r#"
+        WITH ordered AS (
+            SELECT *
+            FROM unnest($2::bigint[], $3::integer[]) AS entries(category_id, sort_order)
+        )
+        UPDATE ai_mcp_server_category AS category
+        SET sort_order = ordered.sort_order,
+            version = category.version + 1,
+            updated_at = CURRENT_TIMESTAMP
+        FROM ordered
+        WHERE category.tenant_id = $1
+          AND category.id = ordered.category_id
+          AND category.deleted_at IS NULL
+        "#,
+    )
+    .bind(tenant_id as i64)
+    .bind(ids)
+    .bind(sort_orders)
+    .execute(pool)
+    .await
+    .map_err(map_sqlx)?;
+    let expected = u64::try_from(orders.len()).unwrap_or(u64::MAX);
+    if result.rows_affected() != expected {
+        return Err(McpServiceError::NotFound(
+            "one or more sibling categories no longer exist".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Published catalog entry page for the application marketplace.
+///
+/// The store applies the keyword, the category filter and the page window and
+/// returns the filtered total with the page rows; the server mounts and prompts
+/// of the whole page are then read with one statement each and nested in
+/// memory, so a page of `n` entries costs three queries instead of `2n + 1`.
+pub async fn list_catalog_entries(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+    keyword: Option<&str>,
+    category_code: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)> {
+    let query = catalog_entry_page_sql();
+    let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+        .bind(tenant_id as i64)
+        .bind(organization_id as i64)
+        .bind(category_code)
+        .bind(keyword_like_pattern(keyword))
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
+    let (items, mut total) = map_page(rows, row_to_catalog_entry)?;
+    if items.is_empty() && offset > 0 {
+        total = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+            .bind(tenant_id as i64)
+            .bind(organization_id as i64)
+            .bind(category_code)
+            .bind(keyword_like_pattern(keyword))
+            .bind(1_i64)
+            .bind(0_i64)
+            .fetch_optional(pool)
+            .await
+            .map_err(map_sqlx)?
+            .map(|row| row.try_get::<i64, _>(LIST_TOTAL_SQL_COLUMN))
+            .transpose()
+            .map_err(map_sqlx)?
+            .unwrap_or(0);
+    }
+    let entry_ids = items.iter().map(|item| item.id as i64).collect::<Vec<_>>();
+    let servers = load_catalog_servers(pool, tenant_id, &entry_ids).await?;
+    let prompts = load_catalog_prompts(pool, tenant_id, &entry_ids).await?;
+    Ok((assemble_catalog_entries(items, servers, prompts), total))
+}
+
+/// One catalog entry by key, nested with its server mounts and prompts.
+///
+/// Unlike [`list_catalog_entries`] this read keeps unpublished drafts so an
+/// operator can open what the market does not list yet; `None` reports a key
+/// the tenant (or the caller's organization lane) does not hold.
+pub async fn get_catalog_entry(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+    entry_key: &str,
+) -> McpResult<Option<McpCatalogEntryRecord>> {
+    let query = catalog_entry_get_sql();
+    let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+        .bind(tenant_id as i64)
+        .bind(organization_id as i64)
+        .bind(entry_key)
+        .fetch_optional(pool)
+        .await
+        .map_err(map_sqlx)?;
+    let Some(entry) = row.as_ref().map(row_to_catalog_entry).transpose()? else {
+        return Ok(None);
+    };
+    let entry_ids = [entry.id as i64];
+    let servers = load_catalog_servers(pool, tenant_id, &entry_ids).await?;
+    let prompts = load_catalog_prompts(pool, tenant_id, &entry_ids).await?;
+    let mut assembled = assemble_catalog_entries(vec![entry], servers, prompts);
+    Ok(assembled.pop())
 }
 
 pub async fn list_servers(pool: &PgPool, tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
@@ -2114,5 +2568,233 @@ mod tests {
             keyword_like_pattern(Some("a\\b")),
             Some("%a\\\\b%".to_string())
         );
+    }
+
+    /// One catalog entry row before nesting: only the fields the assembler
+    /// touches are meaningful here.
+    fn catalog_entry(id: u64, entry_key: &str) -> McpCatalogEntryRecord {
+        McpCatalogEntryRecord {
+            id,
+            uuid: format!("uuid-{id}"),
+            tenant_id: 100_001,
+            organization_id: 0,
+            entry_key: entry_key.to_string(),
+            name: entry_key.to_string(),
+            vendor: String::new(),
+            category_code: None,
+            category_name: None,
+            icon_ref: None,
+            homepage: None,
+            summary: None,
+            description: None,
+            tags: Vec::new(),
+            auth: serde_json::Value::Null,
+            prompt_variables: serde_json::Value::Null,
+            featured: false,
+            published: true,
+            sort_order: 0,
+            lifecycle_status: McpLifecycleStatus::Active,
+            version: 0,
+            created_at: String::new(),
+            updated_at: String::new(),
+            created_by: 0,
+            updated_by: 0,
+            servers: Vec::new(),
+            prompts: Vec::new(),
+        }
+    }
+
+    fn catalog_server(server_key: &str) -> McpCatalogServerRecord {
+        McpCatalogServerRecord {
+            server_key: server_key.to_string(),
+            server_name: server_key.to_string(),
+            url: None,
+            transport: McpTransportKind::StreamableHttp,
+            command: None,
+            args: serde_json::json!([]),
+            headers: serde_json::json!({}),
+            env: serde_json::json!({}),
+            oauth_resource: None,
+            oauth_token_env: None,
+            credential_bindings: serde_json::json!({}),
+            header_credential_bindings: serde_json::json!({}),
+            sort_order: 0,
+        }
+    }
+
+    fn catalog_prompt(prompt_key: &str) -> McpCatalogPromptRecord {
+        McpCatalogPromptRecord {
+            prompt_key: prompt_key.to_string(),
+            server_key: None,
+            title: prompt_key.to_string(),
+            text: String::new(),
+            sort_order: 0,
+        }
+    }
+
+    /// Nesting is a pure in-memory step over the two batched child queries: the
+    /// page order is preserved, and the child lists keep the order the store
+    /// returned (its `ORDER BY` is the sort contract the market renders).
+    #[test]
+    fn catalog_entries_nest_children_in_page_and_store_order() {
+        let entries = vec![catalog_entry(2, "zulu"), catalog_entry(1, "alpha")];
+        let servers = vec![
+            (1, catalog_server("first")),
+            (2, catalog_server("second")),
+            (1, catalog_server("third")),
+        ];
+        let prompts = vec![(2, catalog_prompt("only"))];
+
+        let assembled = assemble_catalog_entries(entries, servers, prompts);
+
+        assert_eq!(
+            assembled
+                .iter()
+                .map(|entry| entry.entry_key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["zulu", "alpha"]
+        );
+        assert_eq!(
+            assembled[0]
+                .servers
+                .iter()
+                .map(|server| server.server_key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["second"]
+        );
+        assert_eq!(assembled[0].prompts.len(), 1);
+        assert_eq!(assembled[0].prompts[0].prompt_key, "only");
+        assert_eq!(
+            assembled[1]
+                .servers
+                .iter()
+                .map(|server| server.server_key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["first", "third"]
+        );
+        assert!(assembled[1].prompts.is_empty());
+    }
+
+    /// A child row whose entry was deleted between the two statements belongs
+    /// to no page entry; it is dropped instead of creating a phantom entry.
+    #[test]
+    fn catalog_children_of_unknown_entries_are_dropped() {
+        let assembled = assemble_catalog_entries(
+            vec![catalog_entry(1, "alpha")],
+            vec![(1, catalog_server("kept")), (9, catalog_server("orphan"))],
+            vec![(9, catalog_prompt("orphan"))],
+        );
+
+        assert_eq!(assembled.len(), 1);
+        assert_eq!(assembled[0].servers.len(), 1);
+        assert_eq!(assembled[0].servers[0].server_key, "kept");
+        assert!(assembled[0].prompts.is_empty());
+    }
+
+    /// The JSON passthrough fields degrade to their empty shape instead of
+    /// failing the marketplace read; a string-list column drops non-string
+    /// items rather than rejecting the whole entry.
+    #[test]
+    fn catalog_json_passthrough_defaults_to_the_empty_shape() {
+        assert_eq!(
+            json_object_or_empty(None),
+            serde_json::json!({}),
+            "an absent object column becomes an empty object"
+        );
+        assert_eq!(
+            json_object_or_empty(Some(serde_json::json!(["not", "an", "object"]))),
+            serde_json::json!({}),
+            "a non-object column becomes an empty object"
+        );
+        assert_eq!(
+            json_array_or_empty(None),
+            serde_json::json!([]),
+            "an absent array column becomes an empty array"
+        );
+        assert_eq!(
+            json_array_or_empty(Some(serde_json::json!({ "not": "an array" }))),
+            serde_json::json!([]),
+            "a non-array column becomes an empty array"
+        );
+        assert_eq!(string_list_or_empty(None), Vec::<String>::new());
+        assert_eq!(
+            string_list_or_empty(Some(serde_json::json!(["legal", 7, null, "search"]))),
+            vec!["legal".to_string(), "search".to_string()],
+            "non-string tag items are dropped"
+        );
+    }
+
+    /// A seeded transport outside the known set must not fail the read: it
+    /// degrades to the default remote mount.
+    #[test]
+    fn catalog_transport_falls_back_to_streamable_http() {
+        assert_eq!(
+            map_catalog_transport("stdio"),
+            McpTransportKind::Stdio,
+            "a known transport is preserved"
+        );
+        assert_eq!(
+            map_catalog_transport("websocket-something"),
+            McpTransportKind::StreamableHttp
+        );
+    }
+
+    /// The list serves what the market publishes (`published`, active, not
+    /// soft-deleted) with the filtered total and the page window in the store;
+    /// the by-key read must keep drafts readable, so it may not repeat the
+    /// `published` predicate.
+    #[test]
+    fn catalog_entry_statements_gate_published_and_scope_tenant() {
+        let page = normalized(&catalog_entry_page_sql());
+        let get = normalized(&catalog_entry_get_sql());
+
+        assert!(page.contains("COUNT(*) OVER()"));
+        assert!(page.contains(LIST_TOTAL_SQL_COLUMN));
+        assert!(page.contains("entry.tenant_id = $1"));
+        assert!(page.contains("entry.deleted_at IS NULL"));
+        assert!(page.contains("entry.lifecycle_status = 1"));
+        assert!(page.contains("entry.published = TRUE"));
+        assert!(page.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"));
+        assert!(page.contains("LOWER(entry.category_code) = $3"));
+        assert!(page.contains("LOWER(entry.entry_key) LIKE $4"));
+        assert!(page.contains("LOWER(entry.name) LIKE $4"));
+        assert!(page.contains("LOWER(COALESCE(entry.vendor, '')) LIKE $4"));
+        assert!(page.contains("LOWER(COALESCE(entry.summary, '')) LIKE $4"));
+        assert!(page.contains("LOWER(COALESCE(entry.description, '')) LIKE $4"));
+        assert!(page.contains("LOWER(COALESCE(entry.tags_json::text, '')) LIKE $4"));
+        assert!(page.contains("ORDER BY entry.sort_order ASC, entry.entry_key ASC"));
+        assert!(page.contains("LIMIT $5 OFFSET $6"));
+        assert!(page.contains("AS category_name"));
+        assert!(page.contains("category.tenant_id IN (0, entry.tenant_id)"));
+
+        assert!(get.contains("entry.tenant_id = $1"));
+        assert!(get.contains("entry.entry_key = $3"));
+        assert!(get.contains("entry.deleted_at IS NULL"));
+        assert!(get.contains("entry.lifecycle_status <> 4"));
+        assert!(
+            !get.contains("entry.published = TRUE"),
+            "the by-key read must keep unpublished drafts readable"
+        );
+        assert!(!get.contains("COUNT(*) OVER()"));
+        assert!(normalized(&catalog_entry_page_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
+        assert!(normalized(&catalog_entry_get_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
+    }
+
+    /// The server mounts and prompts of a page are two batched statements keyed
+    /// by the page's entry ids; a per-row read is the N+1 shape this pins
+    /// against.
+    #[test]
+    fn catalog_child_queries_batch_one_page_of_entry_ids() {
+        for sql in [CATALOG_ENTRY_SERVERS_SQL, CATALOG_ENTRY_PROMPTS_SQL] {
+            assert!(sql.contains("tenant_id = $1"));
+            assert!(sql.contains("entry_id = ANY($2::bigint[])"));
+            assert!(sql.contains("deleted_at IS NULL"));
+            assert!(sql.contains("lifecycle_status <> 4"));
+            assert!(sql.contains("ORDER BY entry_id ASC"));
+        }
+        assert!(CATALOG_ENTRY_SERVERS_SQL.contains("header_credential_bindings_json"));
+        assert!(CATALOG_ENTRY_SERVERS_SQL.contains("command_ref"));
+        assert!(CATALOG_ENTRY_SERVERS_SQL.contains("args_json"));
+        assert!(CATALOG_ENTRY_PROMPTS_SQL.contains("\"text\""));
     }
 }

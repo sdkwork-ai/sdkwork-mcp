@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "84907773ca0f2b8bf80950474331d48772d1dddbdcb82c3898b25d1c7b6eaff3"
+      "sha256": "cc336519a1a35d9392393067d6f7a50647c58bcc8cf43087ec1d092a74d761a8"
     },
     {
       "path": "src/api/paths.ts",
@@ -108,7 +108,19 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "224300e0a782303893072a3970ce7089d203f133fcfa4a26216226a5b156ccc6"
+      "sha256": "e2c37989483e992a98c05d053f85dea4abcc28c654fcdd05b94693e5f7a4535c"
+    },
+    {
+      "path": "src/types/mcp-catalog-entry-record.ts",
+      "sha256": "0e0622dda4151a3c09f7e85367ee866d167644d74a1d953357290bb4cc2110d0"
+    },
+    {
+      "path": "src/types/mcp-catalog-prompt-record.ts",
+      "sha256": "5ea206bc40eee49552d48ec192b5b0668e5b255ba084ae99a8b1b0406a758ac1"
+    },
+    {
+      "path": "src/types/mcp-catalog-server-record.ts",
+      "sha256": "22fdf448974ee024396ad70024448c62a69cd40e5b93e9ea89df53223d2c6129"
     },
     {
       "path": "src/types/mcp-connector-record.ts",
@@ -125,6 +137,10 @@
     {
       "path": "src/types/mcp-delete-own-server-response.ts",
       "sha256": "7def3741218b5c6ddfd8987a73740072a3bac81a6fdf6b0f5f73953accef5043"
+    },
+    {
+      "path": "src/types/mcp-get-catalog-entry-response.ts",
+      "sha256": "c7dc4e5aac49b0703e0581de9a53ac7b1ab495dbff6fc93caf4e3b32446bf3e8"
     },
     {
       "path": "src/types/mcp-get-prompt-response.ts",
@@ -145,6 +161,10 @@
     {
       "path": "src/types/mcp-invocation-record.ts",
       "sha256": "170743dfa84315e3dae4d71e864c8d0afa9def30f40261885a66d8e220c7a688"
+    },
+    {
+      "path": "src/types/mcp-list-catalog-entries-response.ts",
+      "sha256": "b887b23067730ca057a6d1dc019f0c68a3655af0632a25b30b3abd588285187c"
     },
     {
       "path": "src/types/mcp-list-categories-response.ts",
@@ -184,7 +204,7 @@
     },
     {
       "path": "src/types/mcp-server-category-record.ts",
-      "sha256": "261a67c6415a503a1157931b1d0f70662c5227c18f885efde244ee7cdf94f8d4"
+      "sha256": "a6b136c7e78bd82a268282effff7501b39c693203f48e6a8ce999099014702e6"
     },
     {
       "path": "src/types/mcp-server-record.ts",
@@ -201,6 +221,10 @@
     {
       "path": "src/types/mcp-upsert-own-connector-response.ts",
       "sha256": "3566db0327a3381157012800c28b34e18f902a99aab8d0fd19e622273602bbf7"
+    },
+    {
+      "path": "src/types/move-mcp-server-category-command.ts",
+      "sha256": "76eedcd3e478c6b158f92b5e61fc0272df2ef2faf3f3cecd1e7db8b87df1caf1"
     },
     {
       "path": "src/types/page-info.ts",
@@ -243,6 +267,10 @@
       "sha256": "89c05f5549bef773335245f56f61ca1a6959978726799391d584a6bd25d12fdc"
     },
     {
+      "path": "src/types/update-mcp-server-category-command.ts",
+      "sha256": "e37a041a6b2ed8d628c44bc397097c9de701a10028d2f66d94c1e0cd89aa4f44"
+    },
+    {
       "path": "src/types/update-mcp-server-command.ts",
       "sha256": "6d0e8ead9e52919f61b93b1405fbb3377f4453020a4b826f68fd573f33c6f1e2"
     },
@@ -264,7 +292,7 @@
     },
     {
       "path": "src/types/upsert-mcp-server-category-command.ts",
-      "sha256": "af70add7c9d79341eb834ec5464ffb54fa71274ca28a4ce1efeaa96da76d14ac"
+      "sha256": "36216e1066e8be3bf4d56840025405ef4d580933613edcb82c74eb0879ab2b9a"
     },
     {
       "path": "src/types/upsert-mcp-tool-command.ts",

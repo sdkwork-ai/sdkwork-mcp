@@ -22,6 +22,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     mcp_route(
         HttpMethod::Get,
+        "/app/v3/api/mcp/catalog/entries",
+        "mcp.listCatalogEntries",
+        PERM_MARKETPLACE_READ,
+    ),
+    mcp_route(
+        HttpMethod::Get,
+        "/app/v3/api/mcp/catalog/entries/{entryKey}",
+        "mcp.getCatalogEntry",
+        PERM_MARKETPLACE_READ,
+    ),
+    mcp_route(
+        HttpMethod::Get,
         "/app/v3/api/mcp/servers",
         "mcp.listServers",
         PERM_MARKETPLACE_READ,

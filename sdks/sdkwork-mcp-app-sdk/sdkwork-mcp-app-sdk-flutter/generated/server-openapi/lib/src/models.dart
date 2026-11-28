@@ -481,14 +481,16 @@ class SdkWorkCommandResponse {
 }
 
 class McpServerCategoryRecord {
-  final int id;
+  final String id;
   final String uuid;
   final String categoryCode;
   final String name;
   final String? description;
-  final int? parentId;
+  final String? parentId;
   final int? sortOrder;
   final String? iconRef;
+  final List<String>? tags;
+  final Map<String, String>? attributes;
   final String lifecycleStatus;
 
   McpServerCategoryRecord({
@@ -500,14 +502,16 @@ class McpServerCategoryRecord {
     this.parentId,
     this.sortOrder,
     this.iconRef,
+    this.tags,
+    this.attributes,
     required this.lifecycleStatus
   });
 
   factory McpServerCategoryRecord.fromJson(Map<String, dynamic> json) {
     return McpServerCategoryRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpServerCategoryRecord.id is required');
         }
         return value;
@@ -534,9 +538,33 @@ class McpServerCategoryRecord {
         return value;
       })(),
       description: json['description']?.toString(),
-      parentId: json['parent_id'] is int ? json['parent_id'] : null,
+      parentId: json['parent_id']?.toString(),
       sortOrder: json['sort_order'] is int ? json['sort_order'] : null,
       iconRef: json['icon_ref']?.toString(),
+      tags: (() {
+        final list = _sdkworkAsList(json['tags']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      attributes: (() {
+        final map = _sdkworkAsMap(json['attributes']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
       lifecycleStatus: (() {
         final value = json['lifecycle_status']?.toString();
         if (value == null) {
@@ -557,6 +585,8 @@ class McpServerCategoryRecord {
       'parent_id': parentId,
       'sort_order': sortOrder,
       'icon_ref': iconRef,
+      'tags': tags?.map((item) => item).toList(),
+      'attributes': attributes?.map((key, item) => MapEntry(key, item)),
       'lifecycle_status': lifecycleStatus,
     };
   }
@@ -1110,6 +1140,393 @@ class McpPromptRecord {
   }
 }
 
+class McpCatalogEntryRecord {
+  final String id;
+  final String uuid;
+  final String? tenantId;
+  final String? organizationId;
+  final String entryKey;
+  final String name;
+  final String? vendor;
+  final String? categoryCode;
+  final String? categoryName;
+  final String? iconRef;
+  final String? homepage;
+  final String? summary;
+  final String? description;
+  final List<String>? tags;
+  final Map<String, dynamic>? auth;
+  final List<Map<String, dynamic>>? promptVariables;
+  final bool? featured;
+  final bool published;
+  final int? sortOrder;
+  final String lifecycleStatus;
+  final String? version;
+  final String? createdAt;
+  final String? updatedAt;
+  final String? createdBy;
+  final String? updatedBy;
+  final List<McpCatalogServerRecord> servers;
+  final List<McpCatalogPromptRecord> prompts;
+
+  McpCatalogEntryRecord({
+    required this.id,
+    required this.uuid,
+    this.tenantId,
+    this.organizationId,
+    required this.entryKey,
+    required this.name,
+    this.vendor,
+    this.categoryCode,
+    this.categoryName,
+    this.iconRef,
+    this.homepage,
+    this.summary,
+    this.description,
+    this.tags,
+    this.auth,
+    this.promptVariables,
+    this.featured,
+    required this.published,
+    this.sortOrder,
+    required this.lifecycleStatus,
+    this.version,
+    this.createdAt,
+    this.updatedAt,
+    this.createdBy,
+    this.updatedBy,
+    required this.servers,
+    required this.prompts
+  });
+
+  factory McpCatalogEntryRecord.fromJson(Map<String, dynamic> json) {
+    return McpCatalogEntryRecord(
+      id: (() {
+        final value = json['id']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogEntryRecord.id is required');
+        }
+        return value;
+      })(),
+      uuid: (() {
+        final value = json['uuid']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogEntryRecord.uuid is required');
+        }
+        return value;
+      })(),
+      tenantId: json['tenant_id']?.toString(),
+      organizationId: json['organization_id']?.toString(),
+      entryKey: (() {
+        final value = json['entry_key']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogEntryRecord.entry_key is required');
+        }
+        return value;
+      })(),
+      name: (() {
+        final value = json['name']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogEntryRecord.name is required');
+        }
+        return value;
+      })(),
+      vendor: json['vendor']?.toString(),
+      categoryCode: json['category_code']?.toString(),
+      categoryName: json['category_name']?.toString(),
+      iconRef: json['icon_ref']?.toString(),
+      homepage: json['homepage']?.toString(),
+      summary: json['summary']?.toString(),
+      description: json['description']?.toString(),
+      tags: (() {
+        final list = _sdkworkAsList(json['tags']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      auth: _sdkworkAsMap(json['auth']),
+      promptVariables: (() {
+        final list = _sdkworkAsList(json['prompt_variables']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      })(),
+      featured: json['featured'] is bool ? json['featured'] : null,
+      published: (() {
+        final value = json['published'];
+        if (value is! bool) {
+          throw FormatException('McpCatalogEntryRecord.published is required');
+        }
+        return value;
+      })(),
+      sortOrder: json['sort_order'] is int ? json['sort_order'] : null,
+      lifecycleStatus: (() {
+        final value = json['lifecycle_status']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogEntryRecord.lifecycle_status is required');
+        }
+        return value;
+      })(),
+      version: json['version']?.toString(),
+      createdAt: json['created_at']?.toString(),
+      updatedAt: json['updated_at']?.toString(),
+      createdBy: json['created_by']?.toString(),
+      updatedBy: json['updated_by']?.toString(),
+      servers: (() {
+        final list = _sdkworkAsList(json['servers']);
+        if (list == null) {
+          throw FormatException('McpCatalogEntryRecord.servers is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : McpCatalogServerRecord.fromJson(map);
+      })())
+            .whereType<McpCatalogServerRecord>()
+            .toList();
+      })(),
+      prompts: (() {
+        final list = _sdkworkAsList(json['prompts']);
+        if (list == null) {
+          throw FormatException('McpCatalogEntryRecord.prompts is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : McpCatalogPromptRecord.fromJson(map);
+      })())
+            .whereType<McpCatalogPromptRecord>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'uuid': uuid,
+      'tenant_id': tenantId,
+      'organization_id': organizationId,
+      'entry_key': entryKey,
+      'name': name,
+      'vendor': vendor,
+      'category_code': categoryCode,
+      'category_name': categoryName,
+      'icon_ref': iconRef,
+      'homepage': homepage,
+      'summary': summary,
+      'description': description,
+      'tags': tags?.map((item) => item).toList(),
+      'auth': auth,
+      'prompt_variables': promptVariables?.map((item) => item).toList(),
+      'featured': featured,
+      'published': published,
+      'sort_order': sortOrder,
+      'lifecycle_status': lifecycleStatus,
+      'version': version,
+      'created_at': createdAt,
+      'updated_at': updatedAt,
+      'created_by': createdBy,
+      'updated_by': updatedBy,
+      'servers': servers.map((item) => item.toJson()).toList(),
+      'prompts': prompts.map((item) => item.toJson()).toList(),
+    };
+  }
+}
+
+class McpCatalogServerRecord {
+  final String serverKey;
+  final String serverName;
+  final String? url;
+  final String transport;
+  final String? command;
+  final List<dynamic>? args;
+  final Map<String, dynamic> headers;
+  final Map<String, dynamic> env;
+  final String? oauthResource;
+  final String? oauthTokenEnv;
+  final Map<String, dynamic> credentialBindings;
+  final Map<String, dynamic> headerCredentialBindings;
+  final int sortOrder;
+
+  McpCatalogServerRecord({
+    required this.serverKey,
+    required this.serverName,
+    this.url,
+    required this.transport,
+    this.command,
+    this.args,
+    required this.headers,
+    required this.env,
+    this.oauthResource,
+    this.oauthTokenEnv,
+    required this.credentialBindings,
+    required this.headerCredentialBindings,
+    required this.sortOrder
+  });
+
+  factory McpCatalogServerRecord.fromJson(Map<String, dynamic> json) {
+    return McpCatalogServerRecord(
+      serverKey: (() {
+        final value = json['server_key']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogServerRecord.server_key is required');
+        }
+        return value;
+      })(),
+      serverName: (() {
+        final value = json['server_name']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogServerRecord.server_name is required');
+        }
+        return value;
+      })(),
+      url: json['url']?.toString(),
+      transport: (() {
+        final value = json['transport']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogServerRecord.transport is required');
+        }
+        return value;
+      })(),
+      command: json['command']?.toString(),
+      args: (() {
+        final list = _sdkworkAsList(json['args']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item)
+            .whereType<dynamic>()
+            .toList();
+      })(),
+      headers: (() {
+        final map = _sdkworkAsMap(json['headers']);
+        if (map == null) {
+          throw FormatException('McpCatalogServerRecord.headers is required');
+        }
+        return map;
+      })(),
+      env: (() {
+        final map = _sdkworkAsMap(json['env']);
+        if (map == null) {
+          throw FormatException('McpCatalogServerRecord.env is required');
+        }
+        return map;
+      })(),
+      oauthResource: json['oauth_resource']?.toString(),
+      oauthTokenEnv: json['oauth_token_env']?.toString(),
+      credentialBindings: (() {
+        final map = _sdkworkAsMap(json['credential_bindings']);
+        if (map == null) {
+          throw FormatException('McpCatalogServerRecord.credential_bindings is required');
+        }
+        return map;
+      })(),
+      headerCredentialBindings: (() {
+        final map = _sdkworkAsMap(json['header_credential_bindings']);
+        if (map == null) {
+          throw FormatException('McpCatalogServerRecord.header_credential_bindings is required');
+        }
+        return map;
+      })(),
+      sortOrder: (() {
+        final value = json['sort_order'];
+        if (value is! int) {
+          throw FormatException('McpCatalogServerRecord.sort_order is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'server_key': serverKey,
+      'server_name': serverName,
+      'url': url,
+      'transport': transport,
+      'command': command,
+      'args': args?.map((item) => item).toList(),
+      'headers': headers,
+      'env': env,
+      'oauth_resource': oauthResource,
+      'oauth_token_env': oauthTokenEnv,
+      'credential_bindings': credentialBindings,
+      'header_credential_bindings': headerCredentialBindings,
+      'sort_order': sortOrder,
+    };
+  }
+}
+
+class McpCatalogPromptRecord {
+  final String promptKey;
+  final String? serverKey;
+  final String title;
+  final String text;
+  final int sortOrder;
+
+  McpCatalogPromptRecord({
+    required this.promptKey,
+    this.serverKey,
+    required this.title,
+    required this.text,
+    required this.sortOrder
+  });
+
+  factory McpCatalogPromptRecord.fromJson(Map<String, dynamic> json) {
+    return McpCatalogPromptRecord(
+      promptKey: (() {
+        final value = json['prompt_key']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogPromptRecord.prompt_key is required');
+        }
+        return value;
+      })(),
+      serverKey: json['server_key']?.toString(),
+      title: (() {
+        final value = json['title']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogPromptRecord.title is required');
+        }
+        return value;
+      })(),
+      text: (() {
+        final value = json['text']?.toString();
+        if (value == null) {
+          throw FormatException('McpCatalogPromptRecord.text is required');
+        }
+        return value;
+      })(),
+      sortOrder: (() {
+        final value = json['sort_order'];
+        if (value is! int) {
+          throw FormatException('McpCatalogPromptRecord.sort_order is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'prompt_key': promptKey,
+      'server_key': serverKey,
+      'title': title,
+      'text': text,
+      'sort_order': sortOrder,
+    };
+  }
+}
+
 class McpInvocationRecord {
   final int id;
   final String uuid;
@@ -1460,9 +1877,12 @@ class UpsertMcpServerCategoryCommand {
   final String categoryCode;
   final String name;
   final String? description;
-  final int? parentId;
+  final String? parentId;
   final int? sortOrder;
   final String? iconRef;
+  final List<String>? tags;
+  final Map<String, String>? attributes;
+  final String? lifecycleStatus;
 
   UpsertMcpServerCategoryCommand({
     required this.categoryCode,
@@ -1470,7 +1890,10 @@ class UpsertMcpServerCategoryCommand {
     this.description,
     this.parentId,
     this.sortOrder,
-    this.iconRef
+    this.iconRef,
+    this.tags,
+    this.attributes,
+    this.lifecycleStatus
   });
 
   factory UpsertMcpServerCategoryCommand.fromJson(Map<String, dynamic> json) {
@@ -1490,9 +1913,34 @@ class UpsertMcpServerCategoryCommand {
         return value;
       })(),
       description: json['description']?.toString(),
-      parentId: json['parent_id'] is int ? json['parent_id'] : null,
+      parentId: json['parent_id']?.toString(),
       sortOrder: json['sort_order'] is int ? json['sort_order'] : null,
-      iconRef: json['icon_ref']?.toString()
+      iconRef: json['icon_ref']?.toString(),
+      tags: (() {
+        final list = _sdkworkAsList(json['tags']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      attributes: (() {
+        final map = _sdkworkAsMap(json['attributes']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      lifecycleStatus: json['lifecycle_status']?.toString()
     );
   }
 
@@ -1504,6 +1952,105 @@ class UpsertMcpServerCategoryCommand {
       'parent_id': parentId,
       'sort_order': sortOrder,
       'icon_ref': iconRef,
+      'tags': tags?.map((item) => item).toList(),
+      'attributes': attributes?.map((key, item) => MapEntry(key, item)),
+      'lifecycle_status': lifecycleStatus,
+    };
+  }
+}
+
+class UpdateMcpServerCategoryCommand {
+  final String? name;
+  final String? description;
+  final String? parentId;
+  final int? sortOrder;
+  final String? iconRef;
+  final List<String>? tags;
+  final Map<String, String>? attributes;
+  final String? lifecycleStatus;
+
+  UpdateMcpServerCategoryCommand({
+    this.name,
+    this.description,
+    this.parentId,
+    this.sortOrder,
+    this.iconRef,
+    this.tags,
+    this.attributes,
+    this.lifecycleStatus
+  });
+
+  factory UpdateMcpServerCategoryCommand.fromJson(Map<String, dynamic> json) {
+    return UpdateMcpServerCategoryCommand(
+      name: json['name']?.toString(),
+      description: json['description']?.toString(),
+      parentId: json['parent_id']?.toString(),
+      sortOrder: json['sort_order'] is int ? json['sort_order'] : null,
+      iconRef: json['icon_ref']?.toString(),
+      tags: (() {
+        final list = _sdkworkAsList(json['tags']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      attributes: (() {
+        final map = _sdkworkAsMap(json['attributes']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      lifecycleStatus: json['lifecycle_status']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'name': name,
+      'description': description,
+      'parent_id': parentId,
+      'sort_order': sortOrder,
+      'icon_ref': iconRef,
+      'tags': tags?.map((item) => item).toList(),
+      'attributes': attributes?.map((key, item) => MapEntry(key, item)),
+      'lifecycle_status': lifecycleStatus,
+    };
+  }
+}
+
+class MoveMcpServerCategoryCommand {
+  final String direction;
+
+  MoveMcpServerCategoryCommand({
+    required this.direction
+  });
+
+  factory MoveMcpServerCategoryCommand.fromJson(Map<String, dynamic> json) {
+    return MoveMcpServerCategoryCommand(
+      direction: (() {
+        final value = json['direction']?.toString();
+        if (value == null) {
+          throw FormatException('MoveMcpServerCategoryCommand.direction is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'direction': direction,
     };
   }
 }
@@ -2011,6 +2558,98 @@ class McpListCategoriesResponse {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('McpListCategoriesResponse.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class McpListCatalogEntriesResponse {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  McpListCatalogEntriesResponse({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory McpListCatalogEntriesResponse.fromJson(Map<String, dynamic> json) {
+    return McpListCatalogEntriesResponse(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('McpListCatalogEntriesResponse.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('McpListCatalogEntriesResponse.data is required');
+        }
+        return map;
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('McpListCatalogEntriesResponse.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class McpGetCatalogEntryResponse {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  McpGetCatalogEntryResponse({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory McpGetCatalogEntryResponse.fromJson(Map<String, dynamic> json) {
+    return McpGetCatalogEntryResponse(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('McpGetCatalogEntryResponse.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('McpGetCatalogEntryResponse.data is required');
+        }
+        return map;
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('McpGetCatalogEntryResponse.traceId is required');
         }
         return value;
       })()

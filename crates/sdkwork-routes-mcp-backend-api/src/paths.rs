@@ -5,6 +5,8 @@ pub const HEALTHZ: &str = "/healthz";
 pub const ADMIN_CATEGORIES_LIST: &str = "/backend/v3/api/mcp/categories";
 pub const ADMIN_CATEGORY_UPSERT: &str = "/backend/v3/api/mcp/categories";
 pub const ADMIN_CATEGORY_GET: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
+pub const ADMIN_CATEGORY_UPDATE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
+pub const ADMIN_CATEGORY_MOVE: &str = "/backend/v3/api/mcp/categories/{categoryCode}/move";
 pub const ADMIN_CATEGORY_DELETE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
 
 pub const ADMIN_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers";

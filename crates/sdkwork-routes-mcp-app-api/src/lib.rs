@@ -31,10 +31,10 @@ use serde::Deserialize;
 use sqlx::PgPool;
 
 pub use handlers::{
-    finish_api_json, get_catalog_server, get_prompt, get_resource, get_server, get_tool,
-    list_catalog_categories, list_catalog_servers, list_categories, list_invocations, list_prompts,
-    list_resources, list_tools, ok_json, resolve_tenant_id, CatalogScope, McpInvocationListQuery,
-    SdkWorkListQuery, SharedMcpService,
+    finish_api_json, get_catalog_entry, get_catalog_server, get_prompt, get_resource, get_server,
+    get_tool, list_catalog_categories, list_catalog_entries, list_catalog_servers, list_categories,
+    list_invocations, list_prompts, list_resources, list_tools, ok_json, resolve_tenant_id,
+    CatalogScope, McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::app_route_manifest;
@@ -100,6 +100,11 @@ where
 {
     Router::new()
         .route(paths::CATEGORIES_LIST, get(list_categories_handler))
+        .route(
+            paths::CATALOG_ENTRIES_LIST,
+            get(list_catalog_entries_handler),
+        )
+        .route(paths::CATALOG_ENTRY_GET, get(get_catalog_entry_handler))
         .route(
             paths::SERVERS_LIST,
             get(list_servers_handler).post(create_own_server_handler),
@@ -215,6 +220,68 @@ where
             // The marketplace lists the taxonomy a visitor can file against:
             // only active categories, in registry order.
             ok_json(list_catalog_categories(state.service.as_ref(), tenant_id, &query).await?)
+        }
+        .await,
+    )
+}
+
+/// Marketplace connector catalog listing.
+///
+/// Every page row already carries its server mounts and prompts, so the market
+/// renders from one request. The tenant-level `organization_id = 0` entries and
+/// the caller's own organization lane are the only rows the store returns.
+async fn list_catalog_entries_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<AppState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpAppRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let (tenant_id, organization_id, _user_id) =
+                resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                list_catalog_entries(state.service.as_ref(), tenant_id, organization_id, &query)
+                    .await?,
+            )
+        }
+        .await,
+    )
+}
+
+/// One marketplace connector catalog entry by key.
+///
+/// The read is deliberately not limited to published rows so an operator can
+/// open a draft; an unknown key stays a `404`.
+async fn get_catalog_entry_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<AppState<R>>,
+    _headers: HeaderMap,
+    Path(entry_key): Path<String>,
+    context: Option<Extension<McpAppRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let (tenant_id, organization_id, _user_id) =
+                resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                get_catalog_entry(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    entry_key.as_str(),
+                )
+                .await?,
+            )
         }
         .await,
     )

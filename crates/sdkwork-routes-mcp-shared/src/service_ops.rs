@@ -1,9 +1,11 @@
-use sdkwork_intelligence_mcp_service::{McpRepository, McpService, McpServiceError};
-use sdkwork_mcp_contract::{
-    McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus, McpPromptRecord,
-    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+use sdkwork_intelligence_mcp_service::{
+    McpCategoryMoveDirection, McpCategoryUpdate, McpRepository, McpService, McpServiceError,
 };
-use sdkwork_utils_rust::{SdkWorkPageData, SdkWorkResourceData};
+use sdkwork_mcp_contract::{
+    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+};
+use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
 
 use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
 use crate::response::{item_data, page_data_from_total, paginate_items, ApiProblem, ApiResult};
@@ -123,6 +125,53 @@ pub async fn list_catalog_categories<R: McpRepository>(
         .list_catalog_categories_page(tenant_id, &filter, query.search_keyword(), limit, offset)
         .await?;
     Ok(page_data_from_total(items, total, query))
+}
+
+/// Application marketplace entry listing: published catalog entries of the
+/// resolved tenant (plus the caller's organization lane and the tenant-level
+/// `organization_id = 0` entries), ordered by `sort_order, entry_key` in the
+/// store and already nested with each entry's servers and prompts so the market
+/// renders from one request.
+pub async fn list_catalog_entries<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<McpCatalogEntryRecord>> {
+    query.validate()?;
+    let filter = query.catalog_filter();
+    let (limit, offset) = page_bounds(query);
+    let (items, total) = service
+        .list_catalog_entries(
+            tenant_id,
+            organization_id,
+            query.search_keyword(),
+            filter.category_code(),
+            limit,
+            offset,
+        )
+        .await?;
+    Ok(page_data_from_total(items, total, query))
+}
+
+/// Application marketplace entry retrieval by `entry_key`.
+///
+/// The entry may be a draft the market does not list yet, so the store's
+/// by-key read is the authority; a key the tenant does not hold is reported
+/// with the same `404` vocabulary as an unknown server.
+pub async fn get_catalog_entry<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    entry_key: &str,
+) -> ApiResult<SdkWorkResourceData<McpCatalogEntryRecord>> {
+    let record = service
+        .get_catalog_entry(tenant_id, organization_id, entry_key)
+        .await?
+        .ok_or_else(|| {
+            ApiProblem::not_found(format!("MCP catalog entry {entry_key} was not found"))
+        })?;
+    Ok(item_data(record))
 }
 
 fn catalog_server_not_found(server_key: &str) -> ApiProblem {
@@ -457,6 +506,31 @@ pub async fn upsert_category<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
     let saved = service.upsert_category(record).await?;
     Ok(item_data(saved))
+}
+
+pub async fn update_category<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    category_code: &str,
+    command: McpCategoryUpdate,
+) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
+    let saved = service
+        .update_category(tenant_id, category_code, command)
+        .await?;
+    Ok(item_data(saved))
+}
+
+/// Sibling move accepted: the command payload carries no full resource body.
+pub async fn move_category<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    category_code: &str,
+    direction: McpCategoryMoveDirection,
+) -> ApiResult<SdkWorkCommandData> {
+    service
+        .move_category(tenant_id, category_code, direction)
+        .await?;
+    Ok(SdkWorkCommandData::accepted())
 }
 
 pub async fn upsert_server<R: McpRepository>(

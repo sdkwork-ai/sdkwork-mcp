@@ -9,3 +9,6 @@ tables:
   - ai_mcp_resource
   - ai_mcp_prompt
   - ai_mcp_invocation_log
+  - ai_mcp_catalog_entry
+  - ai_mcp_catalog_server
+  - ai_mcp_catalog_prompt

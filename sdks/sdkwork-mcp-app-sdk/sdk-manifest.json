@@ -25,7 +25,7 @@
   "baseUrl": "http://127.0.0.1:18100",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 16,
+  "ownerOnlyOperationCount": 18,
   "operations": [
     {
       "method": "POST",
@@ -41,6 +41,11 @@
       "method": "DELETE",
       "operationId": "mcp.deleteOwnServer",
       "path": "/app/v3/api/mcp/servers/{serverKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcp.getCatalogEntry",
+      "path": "/app/v3/api/mcp/catalog/entries/{entryKey}"
     },
     {
       "method": "GET",
@@ -61,6 +66,11 @@
       "method": "GET",
       "operationId": "mcp.getTool",
       "path": "/app/v3/api/mcp/servers/{serverId}/tools/{toolKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcp.listCatalogEntries",
+      "path": "/app/v3/api/mcp/catalog/entries"
     },
     {
       "method": "GET",

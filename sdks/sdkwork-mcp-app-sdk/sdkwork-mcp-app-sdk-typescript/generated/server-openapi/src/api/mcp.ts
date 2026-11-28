@@ -1,7 +1,7 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { CreateOwnMcpServerCommand, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, PageInfo, UpdateOwnMcpServerCommand, UpsertOwnMcpConnectorCommand } from '../types';
+import type { CreateOwnMcpServerCommand, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, PageInfo, UpdateOwnMcpServerCommand, UpsertOwnMcpConnectorCommand } from '../types';
 
 
 export interface McpListCategoriesParams {
@@ -9,6 +9,14 @@ export interface McpListCategoriesParams {
   pageSize?: number;
   cursor?: string;
   q?: string;
+}
+
+export interface McpListCatalogEntriesParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+  categoryCode?: string;
 }
 
 export interface McpListServersParams {
@@ -73,6 +81,23 @@ export class McpApi {
       { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<{ items: McpServerCategoryRecord[]; pageInfo: PageInfo; }>(appendQueryString(appApiPath(`/mcp/categories`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP mcp.listCatalogEntries */
+  async listCatalogEntries(params?: McpListCatalogEntriesParams, requestOptions?: ApiRequestOptions): Promise<{ items: McpCatalogEntryRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'category_code', value: params?.categoryCode, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: McpCatalogEntryRecord[]; pageInfo: PageInfo; }>(appendQueryString(appApiPath(`/mcp/catalog/entries`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP mcp.getCatalogEntry */
+  async getCatalogEntry(entryKey: string, requestOptions?: ApiRequestOptions): Promise<McpCatalogEntryRecord> {
+    return this.client.request<McpCatalogEntryRecord>(appApiPath(`/mcp/catalog/entries/${serializePathParameter(entryKey, { name: 'entryKey', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
   }
 
 /** MCP mcp.listServers */

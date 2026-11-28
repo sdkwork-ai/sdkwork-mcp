@@ -5,8 +5,8 @@ mod postgres;
 use async_trait::async_trait;
 use sdkwork_intelligence_mcp_service::{McpRepository, McpResult};
 use sdkwork_mcp_contract::{
-    McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord,
-    McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord,
+    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
 };
 use sdkwork_utils_rust::CatalogViewFilter;
 use sqlx::PgPool;
@@ -178,6 +178,40 @@ impl McpRepository for SqlxMcpRepository {
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         postgres::delete_category(&self.pool, tenant_id, category_code).await
+    }
+
+    async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()> {
+        postgres::apply_category_order(&self.pool, tenant_id, orders).await
+    }
+
+    async fn list_catalog_entries(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        keyword: Option<&str>,
+        category_code: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)> {
+        postgres::list_catalog_entries(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            keyword,
+            category_code,
+            limit,
+            offset,
+        )
+        .await
+    }
+
+    async fn get_catalog_entry(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        entry_key: &str,
+    ) -> McpResult<Option<McpCatalogEntryRecord>> {
+        postgres::get_catalog_entry(&self.pool, tenant_id, organization_id, entry_key).await
     }
 
     async fn list_connectors(

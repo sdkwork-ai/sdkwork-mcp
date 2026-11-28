@@ -1,6 +1,6 @@
 {
   "name": "@sdkwork/mcp-app-sdk",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "SDKWork composed consumer facade for @sdkwork/mcp-app-sdk.",
   "type": "module",
   "private": false,
@@ -12,6 +12,11 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./generated": {
+      "types": "./generated/server-openapi/src/index.ts",
+      "import": "./generated/server-openapi/dist/index.js",
+      "default": "./generated/server-openapi/dist/index.js"
     }
   },
   "dependencies": {

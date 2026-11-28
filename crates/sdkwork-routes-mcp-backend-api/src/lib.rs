@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod handlers;
@@ -11,10 +12,10 @@ use axum::{
     extract::{Extension, Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::Response,
-    routing::{delete, get, post, put},
+    routing::{delete, get, patch, post, put},
     Json, Router,
 };
-use sdkwork_intelligence_mcp_service::McpService;
+use sdkwork_intelligence_mcp_service::{McpCategoryMoveDirection, McpCategoryUpdate, McpService};
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpAuthKind, McpInvocationKind, McpLifecycleStatus,
     McpPublishStatus, McpTransportKind, McpVisibility,
@@ -31,9 +32,9 @@ pub use handlers::{
     append_invocation, default_server_record, delete_category, delete_connector, delete_prompt,
     delete_resource, delete_server, delete_tool, finish_api_json, get_category, get_connector,
     get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
-    list_invocations, list_servers, ok_json, resolve_tenant_id, upsert_category, upsert_connector,
-    upsert_prompt, upsert_resource, upsert_server, upsert_tool, McpInvocationListQuery,
-    SdkWorkListQuery, SharedMcpService,
+    list_invocations, list_servers, move_category, ok_json, resolve_tenant_id, update_category,
+    upsert_category, upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
+    McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::backend_route_manifest;
@@ -85,9 +86,80 @@ struct UpsertCategoryRequest {
     category_code: String,
     name: String,
     description: Option<String>,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     parent_id: Option<u64>,
     sort_order: Option<i32>,
     icon_ref: Option<String>,
+    #[serde(default)]
+    tags: Vec<String>,
+    #[serde(default)]
+    attributes: BTreeMap<String, String>,
+    lifecycle_status: Option<McpLifecycleStatus>,
+}
+
+/// Partial category update. `None` keeps the stored value; an explicit `null`
+/// on the nullable fields clears it.
+#[derive(Debug, Deserialize)]
+struct UpdateCategoryRequest {
+    name: Option<String>,
+    description: Option<Option<String>>,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
+    parent_id: Option<u64>,
+    sort_order: Option<i32>,
+    icon_ref: Option<Option<String>>,
+    tags: Option<Vec<String>>,
+    attributes: Option<BTreeMap<String, String>>,
+    lifecycle_status: Option<McpLifecycleStatus>,
+}
+
+/// Accepts both the int64-string wire form (`"123"`) and the legacy numeric
+/// form (`123`) for category references, so old admin clients keep working
+/// while the OpenAPI/SDK contract moves to the platform int64-string shape.
+mod optional_u64_string {
+    use serde::{Deserialize, Deserializer};
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+        match value {
+            None | Some(serde_json::Value::Null) => Ok(None),
+            Some(serde_json::Value::String(text)) => text
+                .trim()
+                .parse::<u64>()
+                .map(Some)
+                .map_err(serde::de::Error::custom),
+            Some(serde_json::Value::Number(number)) => number
+                .as_u64()
+                .map(Some)
+                .ok_or_else(|| serde::de::Error::custom("parent_id must be an unsigned integer")),
+            _ => Err(serde::de::Error::custom(
+                "parent_id must be a decimal string or an unsigned integer",
+            )),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum MoveCategoryDirection {
+    Up,
+    Down,
+}
+
+#[derive(Debug, Deserialize)]
+struct MoveCategoryRequest {
+    direction: MoveCategoryDirection,
+}
+
+impl From<MoveCategoryDirection> for McpCategoryMoveDirection {
+    fn from(value: MoveCategoryDirection) -> Self {
+        match value {
+            MoveCategoryDirection::Up => Self::Up,
+            MoveCategoryDirection::Down => Self::Down,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -165,10 +237,12 @@ where
         .route(paths::ADMIN_CATEGORIES_LIST, get(list_categories_handler))
         .route(paths::ADMIN_CATEGORY_UPSERT, post(upsert_category_handler))
         .route(paths::ADMIN_CATEGORY_GET, get(get_category_handler))
+        .route(paths::ADMIN_CATEGORY_UPDATE, patch(update_category_handler))
         .route(
             paths::ADMIN_CATEGORY_DELETE,
             delete(delete_category_handler),
         )
+        .route(paths::ADMIN_CATEGORY_MOVE, post(move_category_handler))
         .route(paths::ADMIN_SERVERS_LIST, get(list_servers_handler))
         .route(paths::ADMIN_SERVER_CREATE, post(create_server_handler))
         .route(paths::ADMIN_SERVER_UPDATE, put(update_server_handler))
@@ -411,7 +485,7 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
-            let record = category_record(
+            let mut record = category_record(
                 write_ctx,
                 body.category_code,
                 body.name,
@@ -419,8 +493,83 @@ where
                 body.parent_id.unwrap_or(0),
                 body.sort_order.unwrap_or(0),
                 body.icon_ref,
+                body.tags,
+                body.attributes,
             );
+            if let Some(status) = body.lifecycle_status {
+                record.lifecycle_status = status;
+            }
             ok_json(upsert_category(state.service.as_ref(), record).await?)
+        }
+        .await,
+    )
+}
+
+async fn update_category_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(category_code): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<UpdateCategoryRequest>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let command = McpCategoryUpdate {
+                name: body.name,
+                description: body.description,
+                parent_id: body.parent_id,
+                sort_order: body.sort_order,
+                icon_ref: body.icon_ref,
+                tags: body.tags,
+                attributes: body.attributes,
+                lifecycle_status: body.lifecycle_status,
+            };
+            ok_json(
+                update_category(
+                    state.service.as_ref(),
+                    tenant_id,
+                    category_code.as_str(),
+                    command,
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn move_category_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(category_code): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<MoveCategoryRequest>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                move_category(
+                    state.service.as_ref(),
+                    tenant_id,
+                    category_code.as_str(),
+                    body.direction.into(),
+                )
+                .await?,
+            )
         }
         .await,
     )

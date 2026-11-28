@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
+
 use sdkwork_drive_contract::DriveUri;
 use sdkwork_mcp_contract::{
     McpAuthKind, McpConnectorRecord, McpInvocationKind, McpInvocationRecord, McpPromptRecord,
@@ -10,6 +12,14 @@ use crate::{McpResult, McpServiceError};
 const SERVER_KEY_PATTERN: &str = r"^mcp\.[a-z0-9_-]+(\.[a-z0-9_-]+)*$";
 const ENTITY_KEY_PATTERN: &str = r"^[a-z0-9][a-z0-9_-]{1,127}$";
 const ROLE_CODE_PATTERN: &str = r"^[a-z][a-z0-9_.-]{0,127}$";
+
+/// Deepest supported taxonomy level (a root category is level 1).
+pub const MAX_CATEGORY_DEPTH: usize = 5;
+const MAX_CATEGORY_TAGS: usize = 20;
+const MAX_CATEGORY_TAG_LENGTH: usize = 64;
+const MAX_CATEGORY_ATTRIBUTES: usize = 50;
+const MAX_ATTRIBUTE_KEY_LENGTH: usize = 64;
+const MAX_ATTRIBUTE_VALUE_LENGTH: usize = 512;
 
 pub fn validate_category_code(category_code: &str) -> McpResult<()> {
     validate_entity_key(category_code, "category_code")
@@ -25,7 +35,173 @@ pub fn validate_category_record(record: &McpServerCategoryRecord) -> McpResult<(
     if let Some(icon_ref) = record.icon_ref.as_deref() {
         validate_icon_ref(icon_ref)?;
     }
+    validate_category_tags(&record.tags)?;
+    validate_category_attributes(&record.attributes)?;
     Ok(())
+}
+
+/// Trims tags, drops empty entries and removes case-insensitive duplicates
+/// while keeping the operator's original spelling and order.
+pub fn normalize_category_tags(tags: &[String]) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut normalized = Vec::new();
+    for tag in tags {
+        let value = trim(tag.as_str());
+        if value.is_empty() {
+            continue;
+        }
+        if seen.insert(value.to_lowercase()) {
+            normalized.push(value);
+        }
+    }
+    normalized
+}
+
+/// Trims attribute keys and values and drops rows without a key.
+pub fn normalize_category_attributes(
+    attributes: BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    attributes
+        .into_iter()
+        .map(|(key, value)| (trim(key.as_str()), trim(value.as_str())))
+        .filter(|(key, _)| !key.is_empty())
+        .collect()
+}
+
+fn validate_category_tags(tags: &[String]) -> McpResult<()> {
+    if tags.len() > MAX_CATEGORY_TAGS {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "category tags cannot contain more than {MAX_CATEGORY_TAGS} entries"
+        )));
+    }
+    for tag in tags {
+        let normalized = trim(tag.as_str());
+        if normalized.is_empty() {
+            return Err(McpServiceError::InvalidArgument(
+                "category tags must not contain empty entries".to_string(),
+            ));
+        }
+        if normalized.chars().count() > MAX_CATEGORY_TAG_LENGTH {
+            return Err(McpServiceError::InvalidArgument(format!(
+                "category tag must be at most {MAX_CATEGORY_TAG_LENGTH} characters: {tag}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_category_attributes(attributes: &BTreeMap<String, String>) -> McpResult<()> {
+    if attributes.len() > MAX_CATEGORY_ATTRIBUTES {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "category attributes cannot contain more than {MAX_CATEGORY_ATTRIBUTES} entries"
+        )));
+    }
+    for (key, value) in attributes {
+        let normalized_key = trim(key.as_str());
+        if normalized_key.is_empty() {
+            return Err(McpServiceError::InvalidArgument(
+                "category attribute keys must not be empty".to_string(),
+            ));
+        }
+        if normalized_key.chars().count() > MAX_ATTRIBUTE_KEY_LENGTH {
+            return Err(McpServiceError::InvalidArgument(format!(
+                "category attribute key must be at most {MAX_ATTRIBUTE_KEY_LENGTH} characters: {key}"
+            )));
+        }
+        if value.chars().count() > MAX_ATTRIBUTE_VALUE_LENGTH {
+            return Err(McpServiceError::InvalidArgument(format!(
+                "category attribute {key} must be at most {MAX_ATTRIBUTE_VALUE_LENGTH} characters"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Validates one placement decision against the loaded taxonomy.
+///
+/// `category_id` is `0` for a create. The walk rejects self-parenting, unknown
+/// parents, cycles (including moving a node under its own descendant) and any
+/// placement deeper than [`MAX_CATEGORY_DEPTH`].
+pub fn validate_category_placement(
+    categories: &[McpServerCategoryRecord],
+    category_code: &str,
+    category_id: u64,
+    parent_id: u64,
+) -> McpResult<()> {
+    if parent_id == 0 {
+        return Ok(());
+    }
+    if category_id != 0 && parent_id == category_id {
+        return Err(McpServiceError::InvalidArgument(
+            "a category cannot be its own parent".to_string(),
+        ));
+    }
+    let by_id = categories
+        .iter()
+        .map(|record| (record.id, record))
+        .collect::<HashMap<_, _>>();
+    let Some(parent) = by_id.get(&parent_id) else {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "parent category {parent_id} does not exist"
+        )));
+    };
+    if parent.category_code == category_code {
+        return Err(McpServiceError::InvalidArgument(
+            "a category cannot be its own parent".to_string(),
+        ));
+    }
+
+    let mut depth = 1usize;
+    let mut cursor = Some(parent_id);
+    let mut visited = HashSet::new();
+    while let Some(current) = cursor {
+        if !visited.insert(current) {
+            return Err(McpServiceError::InvalidArgument(
+                "the category hierarchy contains a cycle".to_string(),
+            ));
+        }
+        if category_id != 0 && current == category_id {
+            return Err(McpServiceError::InvalidArgument(
+                "a category cannot be moved under its own descendant".to_string(),
+            ));
+        }
+        let node = by_id.get(&current).ok_or_else(|| {
+            McpServiceError::InvalidArgument(format!("parent category {current} does not exist"))
+        })?;
+        if node.parent_id == 0 {
+            break;
+        }
+        depth += 1;
+        if depth + 1 > MAX_CATEGORY_DEPTH {
+            break;
+        }
+        cursor = Some(node.parent_id);
+    }
+    if depth + 1 > MAX_CATEGORY_DEPTH {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "category hierarchy cannot be deeper than {MAX_CATEGORY_DEPTH} levels"
+        )));
+    }
+    Ok(())
+}
+
+/// Returns every descendant id of `category_id`, breadth-first.
+pub fn descendant_category_ids(
+    categories: &[McpServerCategoryRecord],
+    category_id: u64,
+) -> Vec<u64> {
+    let mut descendants = Vec::new();
+    let mut frontier = vec![category_id];
+    while let Some(parent) = frontier.pop() {
+        for record in categories
+            .iter()
+            .filter(|record| record.parent_id == parent)
+        {
+            descendants.push(record.id);
+            frontier.push(record.id);
+        }
+    }
+    descendants
 }
 
 pub fn validate_server_key(server_key: &str) -> McpResult<()> {

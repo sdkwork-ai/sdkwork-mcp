@@ -52,25 +52,25 @@
       "module": "observability"
     },
     {
-      "table_name": "ai_mcp_server_binding",
+      "table_name": "ai_mcp_catalog_entry",
       "owner": "mcp-platform",
       "compliance_level": "L2",
-      "lifecycle_status": "planned",
-      "module": "registry"
+      "lifecycle_status": "active",
+      "module": "catalog"
     },
     {
-      "table_name": "ai_mcp_tool_approval",
+      "table_name": "ai_mcp_catalog_server",
       "owner": "mcp-platform",
       "compliance_level": "L2",
-      "lifecycle_status": "planned",
-      "module": "capability"
+      "lifecycle_status": "active",
+      "module": "catalog"
     },
     {
-      "table_name": "ai_mcp_capability_sync_job",
+      "table_name": "ai_mcp_catalog_prompt",
       "owner": "mcp-platform",
       "compliance_level": "L2",
-      "lifecycle_status": "planned",
-      "module": "capability"
+      "lifecycle_status": "active",
+      "module": "catalog"
     }
   ]
 }

@@ -5,6 +5,8 @@ import type {
   McpInvocationRecord,
   McpServerCategoryRecord,
   McpServerRecord,
+  MoveMcpServerCategoryCommand,
+  UpdateMcpServerCategoryCommand,
   UpdateMcpServerCommand,
   UpsertMcpConnectorCommand,
   UpsertMcpPromptCommand,
@@ -41,9 +43,32 @@ export interface AdminServerListFilters {
   pageSize?: number;
 }
 
+/**
+ * Full admin taxonomy.
+ *
+ * The category tree is small and the admin page filters, nests and reorders it
+ * client-side, so the service walks the backend pages (bounded) and returns
+ * every row instead of a single default page.
+ */
 export async function listAdminCategories(clients: MCPClients) {
-  const response = await clients.backend.mcp.mcpAdmin.listCategories(catalogListParams);
-  return unwrapSdkWorkPage<McpServerCategoryRecord>(response).items;
+  const collected: McpServerCategoryRecord[] = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const response = await clients.backend.mcp.mcpAdmin.listCategories({
+      page,
+      pageSize: 200,
+    });
+    const payload = unwrapSdkWorkPage<McpServerCategoryRecord>(response);
+    collected.push(...payload.items);
+    const total = Number.parseInt(String(payload.pageInfo?.totalItems ?? collected.length), 10);
+    if (
+      payload.items.length === 0 ||
+      !Number.isFinite(total) ||
+      collected.length >= total
+    ) {
+      break;
+    }
+  }
+  return collected;
 }
 
 export async function upsertAdminCategory(
@@ -51,6 +76,23 @@ export async function upsertAdminCategory(
   command: UpsertMcpServerCategoryCommand,
 ) {
   return clients.backend.mcp.mcpAdmin.upsertCategory(command);
+}
+
+export async function updateAdminCategory(
+  clients: MCPClients,
+  categoryCode: string,
+  command: UpdateMcpServerCategoryCommand,
+) {
+  return clients.backend.mcp.mcpAdmin.updateCategory(categoryCode, command);
+}
+
+export async function moveAdminCategory(
+  clients: MCPClients,
+  categoryCode: string,
+  direction: 'up' | 'down',
+) {
+  const command: MoveMcpServerCategoryCommand = { direction };
+  return clients.backend.mcp.mcpAdmin.moveCategory(categoryCode, command);
 }
 
 /**

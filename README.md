@@ -22,9 +22,10 @@ pnpm start:pc    # http://localhost:5175/mcp-hub
 
 ## Backend
 
-- PostgreSQL `ai_mcp_*` tables (contract v1.1.0)
+- PostgreSQL `ai_mcp_*` tables (contract v1.2.0)
 - Admin API: `/backend/v3/api/mcp/*`
 - App read API: `/app/v3/api/mcp/*`
+- Marketplace connector catalog: `GET /app/v3/api/mcp/catalog/entries` (`page`, `page_size`, `q`, `category_code`; published entries with nested `servers` and `prompts`) and `GET /app/v3/api/mcp/catalog/entries/{entryKey}` (drafts included)
 - HTTP success: `SdkWorkApiResponse` (`code`, `data`, `traceId`); lists use `SdkWorkListQuery` (`page`, `page_size`, `q`)
 - Shared route layer: `crates/sdkwork-routes-mcp-shared` (`service_ops`, envelope mapping, record builders)
 

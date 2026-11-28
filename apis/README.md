@@ -11,7 +11,9 @@ OpenAPI authorities for **sdkwork-mcp**. Materialized from route crates via `pnp
 
 | Method | Path | Operation |
 |--------|------|-----------|
-| GET/POST | `/backend/v3/api/mcp/categories` | list / upsert categories |
+| GET/POST | `/backend/v3/api/mcp/categories` | list / upsert (create-or-update) categories |
+| GET/PATCH/DELETE | `/backend/v3/api/mcp/categories/{categoryCode}` | retrieve / partial update / soft-delete one category |
+| POST | `/backend/v3/api/mcp/categories/{categoryCode}/move` | move one category up/down among its siblings |
 | GET/POST/PUT/DELETE | `/backend/v3/api/mcp/servers` | server CRUD |
 | GET/POST/DELETE | `/backend/v3/api/mcp/servers/{serverId}/connectors` | connector management |
 | POST | `/backend/v3/api/mcp/servers/{serverId}/tools` | upsert tool |

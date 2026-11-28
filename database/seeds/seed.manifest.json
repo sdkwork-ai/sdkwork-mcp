@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "sdkwork.database.seed",
-  "i18nVersion": "1.5.0",
+  "i18nVersion": "1.6.0",
   "defaultLocale": "zh-CN",
   "fallbackLocale": "zh-CN",
   "supportedLocales": [
@@ -19,19 +19,21 @@
   ],
   "localeSets": {
     "zh-CN": {
-      "version": "1.5.0",
+      "version": "1.6.0",
       "required": true,
-      "checksum": "sha256:28d40abea41b119a6d3ce8faede24810863da5af57d2555cd9d84238cacc86a8",
+      "checksum": "sha256:cb54344581e9d76548ca729e117edfbddafd3b2f0cb62aa235c28db93d877396",
       "files": [
-        "locales/zh-CN/001_agent_catalog_display.sql"
+        "locales/zh-CN/001_agent_catalog_display.sql",
+        "locales/zh-CN/002_mcp_connector_catalog_display.sql"
       ]
     },
     "en-US": {
-      "version": "1.5.0",
+      "version": "1.6.0",
       "required": true,
-      "checksum": "sha256:522b8b0eadfb6387ff3592f7df29bdf5f371c63219b5a518815d037207e4a90c",
+      "checksum": "sha256:fa898689c24ff3871be9752606bdbcbd656f392e485ad4187cd45573f5e58cb4",
       "files": [
-        "locales/en-US/001_agent_catalog_display.sql"
+        "locales/en-US/001_agent_catalog_display.sql",
+        "locales/en-US/002_mcp_connector_catalog_display.sql"
       ]
     }
   },
@@ -45,14 +47,17 @@
     "standard": {
       "common": [
         "001_bootstrap.sql",
-        "002_agent_catalog.sql"
+        "002_agent_catalog.sql",
+        "003_mcp_connector_catalog.sql"
       ],
       "locales": {
         "zh-CN": [
-          "001_agent_catalog_display.sql"
+          "001_agent_catalog_display.sql",
+          "002_mcp_connector_catalog_display.sql"
         ],
         "en-US": [
-          "001_agent_catalog_display.sql"
+          "001_agent_catalog_display.sql",
+          "002_mcp_connector_catalog_display.sql"
         ]
       }
     }

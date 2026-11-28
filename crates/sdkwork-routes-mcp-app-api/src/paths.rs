@@ -4,6 +4,12 @@ pub const HEALTHZ: &str = "/healthz";
 
 pub const CATEGORIES_LIST: &str = "/app/v3/api/mcp/categories";
 
+/// Marketplace connector catalog: published entries with nested servers and
+/// prompts.
+pub const CATALOG_ENTRIES_LIST: &str = "/app/v3/api/mcp/catalog/entries";
+/// One marketplace connector catalog entry by `entry_key`, drafts included.
+pub const CATALOG_ENTRY_GET: &str = "/app/v3/api/mcp/catalog/entries/{entryKey}";
+
 pub const SERVERS_LIST: &str = "/app/v3/api/mcp/servers";
 pub const SERVERS_OWNED_LIST: &str = "/app/v3/api/mcp/servers/owned";
 pub const SERVER_GET: &str = "/app/v3/api/mcp/servers/{serverKey}";

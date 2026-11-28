@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -40,7 +40,7 @@
     },
     {
       "path": "lib/src/api/mcp.dart",
-      "sha256": "1bbc281f8f902e6595ffbc0a599f227c44c2a72d02b36953b476a51933e3e377"
+      "sha256": "4b3b725a7215f77fabf396a021494b7f781d3f134425bc34935adf9943d27c1b"
     },
     {
       "path": "lib/src/api/paths.dart",
@@ -56,7 +56,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "417a1edfcc0402d9296b948779a98257a388379490aac7307ab24f90a0976502"
+      "sha256": "14b6353ec0f7765dc0804bc4b6a0e9cc366849acd52e6ab54a9e787b7ee1223d"
     },
     {
       "path": "LICENSE",

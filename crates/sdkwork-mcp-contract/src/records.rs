@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::enums::{
@@ -5,8 +7,19 @@ use crate::enums::{
     McpPublishStatus, McpTransportKind, McpVisibility,
 };
 
+/// One marketplace navigation category.
+///
+/// `parent_id = 0` is the top-level sentinel. Tags and attributes are the
+/// shared taxonomy presentation fields every AI-foundation category surface
+/// exposes.
+///
+/// Wire note (`API_SPEC.md` §13.6): the numeric identity fields (`id`,
+/// `parent_id`, `version`) are decimal strings on the JSON boundary. The
+/// generated TypeScript SDK has always typed them as strings; this record now
+/// matches that contract instead of sending raw JSON numbers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpServerCategoryRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
     pub tenant_id: u64,
@@ -14,10 +27,18 @@ pub struct McpServerCategoryRecord {
     pub category_code: String,
     pub name: String,
     pub description: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub parent_id: u64,
     pub sort_order: i32,
     pub icon_ref: Option<String>,
+    /// Free-form taxonomy tags used for filtering and display.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Free-form category attributes keyed by operator-defined names.
+    #[serde(default)]
+    pub attributes: BTreeMap<String, String>,
     pub lifecycle_status: McpLifecycleStatus,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
@@ -190,6 +211,103 @@ pub struct McpInvocationRecord {
     pub created_at: String,
 }
 
+/// One marketplace connector catalog entry as the market renders it.
+///
+/// The record carries the presentation fields a marketplace card and detail
+/// page need, plus the entry's MCP server mounts (`servers`) and guided prompts
+/// (`prompts`), so the market renders a whole entry from one request. The
+/// free-form JSON columns are forwarded verbatim and validated by the client.
+///
+/// Wire note (`API_SPEC.md` §13.6): the numeric identity fields are decimal
+/// strings on the JSON boundary, matching [`McpServerCategoryRecord`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct McpCatalogEntryRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub id: u64,
+    pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub organization_id: u64,
+    /// Stable marketplace key, unique inside the tenant.
+    pub entry_key: String,
+    pub name: String,
+    /// Connector vendor; empty when the entry is first-party.
+    pub vendor: String,
+    /// Shared category code from the `ai_mcp_server_category` registry.
+    pub category_code: Option<String>,
+    /// Display name of [`Self::category_code`] resolved from that registry.
+    pub category_name: Option<String>,
+    pub icon_ref: Option<String>,
+    pub homepage: Option<String>,
+    pub summary: Option<String>,
+    pub description: Option<String>,
+    pub tags: Vec<String>,
+    /// Auth requirements passed through verbatim from `auth_json`; the client
+    /// validates the shape it knows.
+    pub auth: serde_json::Value,
+    /// Prompt variable definitions passed through verbatim from
+    /// `prompt_variables_json`.
+    pub prompt_variables: serde_json::Value,
+    pub featured: bool,
+    /// Whether the entry is part of the published marketplace catalog.
+    pub published: bool,
+    pub sort_order: i32,
+    pub lifecycle_status: McpLifecycleStatus,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub version: u64,
+    pub created_at: String,
+    pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub updated_by: u64,
+    /// MCP server mounts of this entry, ordered by `sort_order, server_key`.
+    pub servers: Vec<McpCatalogServerRecord>,
+    /// Guided prompts of this entry, ordered by `sort_order, prompt_key`.
+    pub prompts: Vec<McpCatalogPromptRecord>,
+}
+
+/// One MCP server mount of a marketplace catalog entry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct McpCatalogServerRecord {
+    pub server_key: String,
+    pub server_name: String,
+    /// Remote endpoint; absent for a `stdio` mount.
+    pub url: Option<String>,
+    pub transport: McpTransportKind,
+    /// Launch command of a `stdio` mount, from `command_ref`; absent for a
+    /// remote mount.
+    pub command: Option<String>,
+    /// Launch arguments of a `stdio` mount passed through verbatim from
+    /// `args_json`; an empty array for a remote mount.
+    pub args: serde_json::Value,
+    /// Static headers passed through verbatim from `headers_json`.
+    pub headers: serde_json::Value,
+    /// Static environment passed through verbatim from `env_json`.
+    pub env: serde_json::Value,
+    pub oauth_resource: Option<String>,
+    pub oauth_token_env: Option<String>,
+    /// Credential bindings passed through verbatim from
+    /// `credential_bindings_json`.
+    pub credential_bindings: serde_json::Value,
+    /// Header credential bindings passed through verbatim from
+    /// `header_credential_bindings_json`.
+    pub header_credential_bindings: serde_json::Value,
+    pub sort_order: i32,
+}
+
+/// One guided prompt of a marketplace catalog entry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct McpCatalogPromptRecord {
+    pub prompt_key: String,
+    /// Server mount the prompt targets; absent when it targets the entry itself.
+    pub server_key: Option<String>,
+    pub title: String,
+    pub text: String,
+    pub sort_order: i32,
+}
+
 impl McpServerRecord {
     pub fn is_enabled(&self) -> bool {
         self.lifecycle_status == McpLifecycleStatus::Active
@@ -207,4 +325,108 @@ pub fn normalize_allowed_role_codes(values: &[String]) -> Vec<String> {
     codes.sort();
     codes.dedup();
     codes
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// The marketplace entry is the one catalog record that nests its children,
+    /// and its identity fields reach the JSON boundary as decimal strings
+    /// (`API_SPEC.md` §13.6). Pinning both keeps the desktop market from reading
+    /// a numeric id it cannot represent and from re-requesting every entry's
+    /// servers and prompts.
+    #[test]
+    fn catalog_entry_serializes_string_ids_and_nested_children() {
+        let entry = McpCatalogEntryRecord {
+            id: 42,
+            uuid: "4b186e55-3f5a-4b7a-8d43-3f3c9a2b1c00".to_string(),
+            tenant_id: 100_001,
+            organization_id: 0,
+            entry_key: "tavily".to_string(),
+            name: "Tavily".to_string(),
+            vendor: "Tavily".to_string(),
+            category_code: Some("enterprise".to_string()),
+            category_name: Some("Enterprise".to_string()),
+            icon_ref: Some("drive://spaces/mcp/nodes/icon-1".to_string()),
+            homepage: Some("https://tavily.com".to_string()),
+            summary: Some("Web search for agents.".to_string()),
+            description: None,
+            tags: vec!["search".to_string()],
+            auth: json!({ "kind": "api-key", "fields": [{ "key": "apiKey" }] }),
+            prompt_variables: json!([{ "key": "topic", "label": "Topic" }]),
+            featured: true,
+            published: true,
+            sort_order: 10,
+            lifecycle_status: McpLifecycleStatus::Active,
+            version: 3,
+            created_at: "2026-11-28T00:00:00Z".to_string(),
+            updated_at: "2026-11-28T00:00:00Z".to_string(),
+            created_by: 7,
+            updated_by: 7,
+            servers: vec![
+                McpCatalogServerRecord {
+                    server_key: "search".to_string(),
+                    server_name: "Tavily Search".to_string(),
+                    url: Some("https://mcp.tavily.com/mcp".to_string()),
+                    transport: McpTransportKind::StreamableHttp,
+                    command: None,
+                    args: json!([]),
+                    headers: json!({ "X-Source": "sdkwork" }),
+                    env: json!({}),
+                    oauth_resource: Some("https://mcp.tavily.com".to_string()),
+                    oauth_token_env: Some("TAVILY_ACCESS_TOKEN".to_string()),
+                    credential_bindings: json!({ "apiKey": "vault://mcp/tavily" }),
+                    header_credential_bindings: json!({}),
+                    sort_order: 0,
+                },
+                McpCatalogServerRecord {
+                    server_key: "document-local".to_string(),
+                    server_name: "QCC Document (local)".to_string(),
+                    url: None,
+                    transport: McpTransportKind::Stdio,
+                    command: Some("npx".to_string()),
+                    args: json!(["-y", "qcc-document-mcp"]),
+                    headers: json!({}),
+                    env: json!({}),
+                    oauth_resource: Some("https://agent.qcc.com/mcp/document/stream".to_string()),
+                    oauth_token_env: Some("QCC_DOCUMENT_AUTHORIZATION".to_string()),
+                    credential_bindings: json!({}),
+                    header_credential_bindings: json!({}),
+                    sort_order: 1,
+                },
+            ],
+            prompts: vec![McpCatalogPromptRecord {
+                prompt_key: "research".to_string(),
+                server_key: Some("search".to_string()),
+                title: "Research a topic".to_string(),
+                text: "Research {{topic}} in five bullet points.".to_string(),
+                sort_order: 0,
+            }],
+        };
+
+        let value = serde_json::to_value(&entry).expect("catalog entry serializes");
+        assert_eq!(value["id"], json!("42"));
+        assert_eq!(value["tenant_id"], json!("100001"));
+        assert_eq!(value["organization_id"], json!("0"));
+        assert_eq!(value["version"], json!("3"));
+        assert_eq!(value["auth"]["kind"], json!("api-key"));
+        assert_eq!(value["prompt_variables"][0]["key"], json!("topic"));
+        assert_eq!(value["servers"][0]["transport"], json!("streamable-http"));
+        assert_eq!(value["servers"][0]["command"], json!(null));
+        assert_eq!(value["servers"][0]["args"], json!([]));
+        assert_eq!(value["servers"][1]["transport"], json!("stdio"));
+        assert_eq!(value["servers"][1]["command"], json!("npx"));
+        assert_eq!(
+            value["servers"][1]["args"],
+            json!(["-y", "qcc-document-mcp"])
+        );
+        assert_eq!(value["prompts"][0]["prompt_key"], json!("research"));
+
+        let decoded: McpCatalogEntryRecord =
+            serde_json::from_value(value).expect("catalog entry round-trips");
+        assert_eq!(decoded, entry);
+    }
 }

@@ -44,6 +44,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "mcpAdmin.getCategory",
         PERM_ADMIN_MARKETPLACE_READ,
     ),
+    admin_route(
+        HttpMethod::Patch,
+        "/backend/v3/api/mcp/categories/{categoryCode}",
+        "mcpAdmin.updateCategory",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/categories/{categoryCode}/move",
+        "mcpAdmin.moveCategory",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
     abuse_sensitive_admin_route(
         HttpMethod::Delete,
         "/backend/v3/api/mcp/categories/{categoryCode}",

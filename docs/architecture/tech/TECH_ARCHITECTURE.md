@@ -48,15 +48,16 @@ Cross-cutting integrations:
 
 ## 4. Database Design
 
-Contract version **1.1.0** — see `database/ddl/baseline/postgres/0001_mcp_baseline.sql`.
+Contract version **1.2.0** — see `database/ddl/baseline/postgres/0001_mcp_baseline.sql`.
 
-Active tables:
+Active tables (10):
 
 1. `ai_mcp_server_category` — dictionary (platform `tenant_id=0` + tenant overrides)
 2. `ai_mcp_server` — registry metadata (`lifecycle_status`, `data_scope`, `uuid`)
 3. `ai_mcp_connector` — `publish_status` + `lifecycle_status`, JSONB config
 4. `ai_mcp_tool` / `ai_mcp_resource` / `ai_mcp_prompt` — capability catalogs
 5. `ai_mcp_invocation_log` — append-only audit with `idempotency_key`
+6. `ai_mcp_catalog_entry` / `ai_mcp_catalog_server` / `ai_mcp_catalog_prompt` — curated marketplace connector catalog: one entry (presentation, `auth_json`, `prompt_variables_json`, `published`), its server mounts (`transport` `streamable-http` or `stdio` with `command_ref`/`args_json`, `oauth_*`, credential bindings) and its guided prompts
 
 Planned tables (registry only, no DDL yet):
 
@@ -69,6 +70,7 @@ Planned tables (registry only, no DDL yet):
 - API authority: `sdkwork-mcp.backend`, `sdkwork-mcp.app`
 - HTTP success bodies use `SdkWorkApiResponse` (`code`, `data`, `traceId`); lists use `data.items` + `data.pageInfo`; singles use `data.item`
 - List routes accept `SdkWorkListQuery` (`page`, `page_size`, `q`); default `page_size=20`, max `200`; invocation lists support DB-backed offset pagination with optional `server_id` filter
+- Marketplace connector catalog: `GET /app/v3/api/mcp/catalog/entries` returns published `ai_mcp_catalog_entry` rows ordered by `sort_order, entry_key` (optional `category_code` filter; the tenant-level `organization_id=0` rows plus the caller's organization), each entry nested with its `servers` and `prompts` so the market renders from one request; `GET /app/v3/api/mcp/catalog/entries/{entryKey}` returns one entry (`data.item`) including unpublished drafts, and `404` for a key the tenant does not hold
 - Errors use `application/problem+json` (`ProblemDetail`) via `sdkwork-web-core`
 - Generated SDKs: `sdks/sdkwork-mcp-backend-sdk`, `sdks/sdkwork-mcp-app-sdk` (TypeScript + Flutter)
 - Breaking field rename in v1.1.0: entity `status` -> `lifecycle_status`; connector publish state -> `publish_status`
