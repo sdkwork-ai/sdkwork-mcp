@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "4d83333de55c4a67f3fa1fe0417809f9b9d2de375a12795c37df1b071504c172"
+      "sha256": "011ed2887d53e067b568e983fe308c4cd754ef10cc1509125497ef6920635e39"
     },
     {
       "path": "src/api/paths.ts",
@@ -108,7 +108,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "1c140001f9a2ba74e1215382575ac67ad88312f7e7a3de42a3b4eeafa868abaa"
+      "sha256": "b9332d1fa9f4d2f4771f097593cb99f1accfa7144ca97d573f829141c6f1dc63"
     },
     {
       "path": "src/types/mcp-admin-append-invocation-response.ts",
@@ -175,8 +175,20 @@
       "sha256": "116debbe18e4bea66ec197c4aa337784be00067b9b8410a1bd41f5797aa95303"
     },
     {
+      "path": "src/types/mcp-admin-list-prompts-response.ts",
+      "sha256": "a4bb9da4d3a71dcc34cbc987d0f03ac3aeefea4fb64014d30c5b9690feb408cf"
+    },
+    {
+      "path": "src/types/mcp-admin-list-resources-response.ts",
+      "sha256": "46a1cd8be03047fbf3a9598728a7daba480bfbd8922b785ee36038460e266db6"
+    },
+    {
       "path": "src/types/mcp-admin-list-servers-response.ts",
       "sha256": "0a23d62692bcf6656297da97b763115341fc9872c1f49cf528b10459eb2df12d"
+    },
+    {
+      "path": "src/types/mcp-admin-list-tools-response.ts",
+      "sha256": "cc143e3ea5e94a01cb2d62b9a6b844df68dcd07d92023c745bbb9a66cdc7bc1b"
     },
     {
       "path": "src/types/mcp-admin-move-category-response.ts",

@@ -41,6 +41,34 @@ test('backend exposes read and delete for every MCP capability', () => {
   }
 });
 
+test('backend exposes collection reads for tools, resources, and prompts', () => {
+  const manifest = readText(BACKEND_MANIFEST);
+  const openapi = readText(BACKEND_OPENAPI);
+  const materializer = readText(MATERIALIZER);
+  const backendLib = readText('crates/sdkwork-routes-mcp-backend-api/src/lib.rs');
+  const serviceOps = readText(SERVICE_OPS);
+  const operations = [
+    ['mcpAdmin.listTools', 'list_tools'],
+    ['mcpAdmin.listResources', 'list_resources'],
+    ['mcpAdmin.listPrompts', 'list_prompts'],
+  ];
+  for (const [operationId, handler] of operations) {
+    assert.match(
+      manifest,
+      new RegExp(operationId.replace('.', '\\.')),
+      `${operationId} must be in the backend route manifest`,
+    );
+    assert.match(
+      openapi,
+      new RegExp(`"operationId": "${operationId.replace('.', '\\.')}"`),
+      `${operationId} must be in the backend OpenAPI authority`,
+    );
+    assert.match(materializer, new RegExp(operationId.replace('.', '\\.')));
+    assert.match(backendLib, new RegExp(`${handler}_handler`));
+    assert.match(serviceOps, new RegExp(`pub async fn ${handler}`));
+  }
+});
+
 test('app API exposes resource and prompt reads next to tools', () => {
   const manifest = readText(APP_MANIFEST);
   const openapi = readText(APP_OPENAPI);

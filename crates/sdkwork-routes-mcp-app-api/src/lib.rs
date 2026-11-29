@@ -373,7 +373,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
                 )
                 .await?,
@@ -434,7 +434,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
                 )
                 .await?,
@@ -465,7 +465,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
                 )
                 .await?,

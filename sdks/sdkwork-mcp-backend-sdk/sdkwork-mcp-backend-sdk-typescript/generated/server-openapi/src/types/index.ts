@@ -47,12 +47,15 @@ export type { McpAdminListConnectorsResponse } from './mcp-admin-list-connectors
 export type { McpAdminUpsertConnectorResponse } from './mcp-admin-upsert-connector-response';
 export type { McpAdminGetConnectorResponse } from './mcp-admin-get-connector-response';
 export type { McpAdminDeleteConnectorResponse } from './mcp-admin-delete-connector-response';
+export type { McpAdminListToolsResponse } from './mcp-admin-list-tools-response';
 export type { McpAdminUpsertToolResponse } from './mcp-admin-upsert-tool-response';
 export type { McpAdminGetToolResponse } from './mcp-admin-get-tool-response';
 export type { McpAdminDeleteToolResponse } from './mcp-admin-delete-tool-response';
+export type { McpAdminListResourcesResponse } from './mcp-admin-list-resources-response';
 export type { McpAdminUpsertResourceResponse } from './mcp-admin-upsert-resource-response';
 export type { McpAdminGetResourceResponse } from './mcp-admin-get-resource-response';
 export type { McpAdminDeleteResourceResponse } from './mcp-admin-delete-resource-response';
+export type { McpAdminListPromptsResponse } from './mcp-admin-list-prompts-response';
 export type { McpAdminUpsertPromptResponse } from './mcp-admin-upsert-prompt-response';
 export type { McpAdminGetPromptResponse } from './mcp-admin-get-prompt-response';
 export type { McpAdminDeletePromptResponse } from './mcp-admin-delete-prompt-response';

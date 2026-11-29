@@ -9,11 +9,16 @@
     "protocol": "http",
     "packageName": "sdkwork-mcp-backend-sdk-generated-typescript"
   },
-  "changeFingerprint": "d3b70f5c7935f2cf196f9d4d2acfb8b2d14300daa842c71ce097e91d8c0fc108",
+  "changeFingerprint": "2ed97b290b9445e0b8a801398ccf3a0829b303c95359e6964bfa2ff87ed0d9e9",
   "changes": {
-    "createdGeneratedFiles": [],
+    "createdGeneratedFiles": [
+      "src/types/mcp-admin-list-prompts-response.ts",
+      "src/types/mcp-admin-list-resources-response.ts",
+      "src/types/mcp-admin-list-tools-response.ts"
+    ],
     "updatedGeneratedFiles": [
-      "src/types/mcp-catalog-server-record.ts"
+      "src/api/mcp.ts",
+      "src/types/index.ts"
     ],
     "unchangedGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -28,7 +33,6 @@
       "sdkwork-sdk.json",
       "src/api/base.ts",
       "src/api/index.ts",
-      "src/api/mcp.ts",
       "src/api/paths.ts",
       "src/auth/index.ts",
       "src/http/client.ts",
@@ -40,7 +44,6 @@
       "src/types/create-mcp-server-command.ts",
       "src/types/create-own-mcp-server-command.ts",
       "src/types/field-error.ts",
-      "src/types/index.ts",
       "src/types/mcp-admin-append-invocation-response.ts",
       "src/types/mcp-admin-create-server-response.ts",
       "src/types/mcp-admin-delete-category-response.ts",
@@ -68,6 +71,7 @@
       "src/types/mcp-admin-upsert-tool-response.ts",
       "src/types/mcp-catalog-entry-record.ts",
       "src/types/mcp-catalog-prompt-record.ts",
+      "src/types/mcp-catalog-server-record.ts",
       "src/types/mcp-connector-record.ts",
       "src/types/mcp-invocation-record.ts",
       "src/types/mcp-prompt-record.ts",
@@ -97,40 +101,85 @@
       "src/types/upsert-own-mcp-connector-command.ts",
       "tsconfig.json"
     ],
-    "deletedGeneratedFiles": [],
+    "deletedGeneratedFiles": [
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-move-category-response.d.ts",
+      "src/types/mcp-admin-update-category-response.d.ts",
+      "src/types/mcp-catalog-entry-record.d.ts",
+      "src/types/mcp-catalog-prompt-record.d.ts",
+      "src/types/mcp-catalog-server-record.d.ts",
+      "src/types/mcp-server-category-record.d.ts",
+      "src/types/move-mcp-server-category-command.d.ts",
+      "src/types/update-mcp-server-category-command.d.ts",
+      "src/types/upsert-mcp-server-category-command.d.ts"
+    ],
     "scaffoldedFiles": [],
     "preservedScaffoldFiles": [
       "custom/build-runtime.mjs",
       "custom/README.md"
     ],
-    "backedUpFiles": []
+    "backedUpFiles": [
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-move-category-response.d.ts",
+      "src/types/mcp-admin-update-category-response.d.ts",
+      "src/types/mcp-catalog-entry-record.d.ts",
+      "src/types/mcp-catalog-prompt-record.d.ts",
+      "src/types/mcp-catalog-server-record.d.ts",
+      "src/types/mcp-server-category-record.d.ts",
+      "src/types/move-mcp-server-category-command.d.ts",
+      "src/types/update-mcp-server-category-command.d.ts",
+      "src/types/upsert-mcp-server-category-command.d.ts"
+    ]
   },
   "impact": {
     "schemaVersion": 1,
     "areas": [
+      "api-surface",
       "models"
     ],
     "details": [
       {
+        "area": "api-surface",
+        "paths": [
+          "src/api/mcp.d.ts",
+          "src/api/mcp.ts"
+        ]
+      },
+      {
         "area": "models",
         "paths": [
-          "src/types/mcp-catalog-server-record.ts"
+          "src/types/index.d.ts",
+          "src/types/index.ts",
+          "src/types/mcp-admin-list-prompts-response.ts",
+          "src/types/mcp-admin-list-resources-response.ts",
+          "src/types/mcp-admin-list-tools-response.ts",
+          "src/types/mcp-admin-move-category-response.d.ts",
+          "src/types/mcp-admin-update-category-response.d.ts",
+          "src/types/mcp-catalog-entry-record.d.ts",
+          "src/types/mcp-catalog-prompt-record.d.ts",
+          "src/types/mcp-catalog-server-record.d.ts",
+          "src/types/mcp-server-category-record.d.ts",
+          "src/types/move-mcp-server-category-command.d.ts",
+          "src/types/update-mcp-server-category-command.d.ts",
+          "src/types/upsert-mcp-server-category-command.d.ts"
         ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: models. Verification is required."
+    "summary": "Detected impact areas: api-surface, models. Verification is required."
   },
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: models. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -148,7 +197,7 @@
         "id": "build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: models.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -166,12 +215,15 @@
   },
   "executionDecision": {
     "schemaVersion": 1,
-    "riskLevel": "medium",
+    "riskLevel": "high",
     "nextAction": "verify",
     "requiresManualReview": false,
     "applyRequiresExpectedFingerprint": false,
     "summary": "Changes have been applied. Run the required verification plan now.",
     "reasons": [
+      "backed-up-generated-files",
+      "deleted-generated-files",
+      "manual-review-required",
       "verification-required"
     ]
   },

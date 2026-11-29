@@ -32,9 +32,10 @@ pub use handlers::{
     append_invocation, default_server_record, delete_category, delete_connector, delete_prompt,
     delete_resource, delete_server, delete_tool, finish_api_json, get_category, get_connector,
     get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
-    list_invocations, list_servers, move_category, ok_json, resolve_tenant_id, update_category,
-    upsert_category, upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
-    McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
+    list_invocations, list_prompts, list_resources, list_servers, list_tools, move_category,
+    ok_json, resolve_tenant_id, update_category, upsert_category, upsert_connector, upsert_prompt,
+    upsert_resource, upsert_server, upsert_tool, McpInvocationListQuery, SdkWorkListQuery,
+    SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::backend_route_manifest;
@@ -257,15 +258,18 @@ where
             paths::ADMIN_CONNECTOR_DELETE,
             delete(delete_connector_handler),
         )
+        .route(paths::ADMIN_TOOLS_LIST, get(list_tools_handler))
         .route(paths::ADMIN_TOOL_UPSERT, post(upsert_tool_handler))
         .route(paths::ADMIN_TOOL_GET, get(get_tool_handler))
         .route(paths::ADMIN_TOOL_DELETE, delete(delete_tool_handler))
+        .route(paths::ADMIN_RESOURCES_LIST, get(list_resources_handler))
         .route(paths::ADMIN_RESOURCE_UPSERT, post(upsert_resource_handler))
         .route(paths::ADMIN_RESOURCE_GET, get(get_resource_handler))
         .route(
             paths::ADMIN_RESOURCE_DELETE,
             delete(delete_resource_handler),
         )
+        .route(paths::ADMIN_PROMPTS_LIST, get(list_prompts_handler))
         .route(paths::ADMIN_PROMPT_UPSERT, post(upsert_prompt_handler))
         .route(paths::ADMIN_PROMPT_GET, get(get_prompt_handler))
         .route(paths::ADMIN_PROMPT_DELETE, delete(delete_prompt_handler))
@@ -757,6 +761,33 @@ where
     )
 }
 
+/// Admin tool collection read for one server.
+///
+/// Reuses the shared listing (tenant + server scoped, store-ordered, keyword
+/// filtered and paginated) with the unscoped admin view: `None` keeps drafts
+/// and every visibility lane readable, exactly like `getTool` on this surface.
+async fn list_tools_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_id): Path<u64>,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(list_tools(state.service.as_ref(), tenant_id, server_id, None, &query).await?)
+        }
+        .await,
+    )
+}
+
 async fn get_tool_handler<R>(
     ctx: WebRequestContext,
     State(state): State<BackendState<R>>,
@@ -810,6 +841,32 @@ where
                     tool_key.as_str(),
                 )
                 .await?,
+            )
+        }
+        .await,
+    )
+}
+
+/// Admin resource collection read for one server; same shared listing and
+/// unscoped admin view as [`list_tools_handler`].
+async fn list_resources_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_id): Path<u64>,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                list_resources(state.service.as_ref(), tenant_id, server_id, None, &query).await?,
             )
         }
         .await,
@@ -870,6 +927,30 @@ where
                 )
                 .await?,
             )
+        }
+        .await,
+    )
+}
+
+/// Admin prompt collection read for one server; same shared listing and
+/// unscoped admin view as [`list_tools_handler`].
+async fn list_prompts_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_id): Path<u64>,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(list_prompts(state.service.as_ref(), tenant_id, server_id, None, &query).await?)
         }
         .await,
     )
