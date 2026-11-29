@@ -12,12 +12,11 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": true,
-  "changeFingerprint": "6ca02863bf02b798593cc7b6555bb4bf464579004c65d4dad346c6e2f1326488",
+  "changeFingerprint": "7ee57bb08e7a8a90999b005c52a0c34743a3672bee012df74043dfafc3c32a4b",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
-      "api-surface",
-      "models"
+      "api-surface"
     ],
     "details": [
       {
@@ -26,19 +25,10 @@
           "src/api/mcp.d.ts",
           "src/api/mcp.ts"
         ]
-      },
-      {
-        "area": "models",
-        "paths": [
-          "src/types/index.d.ts",
-          "src/types/mcp-admin-list-prompts-response.d.ts",
-          "src/types/mcp-admin-list-resources-response.d.ts",
-          "src/types/mcp-admin-list-tools-response.d.ts"
-        ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: api-surface, models. Verification is required."
+    "summary": "Detected impact areas: api-surface. Verification is required."
   },
   "executionDecision": {
     "schemaVersion": 1,
@@ -62,7 +52,7 @@
         "id": "verify-check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -80,7 +70,7 @@
         "id": "verify-build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -99,13 +89,13 @@
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -123,7 +113,7 @@
         "id": "build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -165,9 +155,9 @@
     "writtenFiles": 1,
     "skippedScaffoldFiles": 2,
     "skippedUnchangedGeneratedFiles": 83,
-    "deletedGeneratedFiles": 5,
+    "deletedGeneratedFiles": 1,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "6ca02863bf02b798593cc7b6555bb4bf464579004c65d4dad346c6e2f1326488",
+    "changeFingerprint": "7ee57bb08e7a8a90999b005c52a0c34743a3672bee012df74043dfafc3c32a4b",
     "changes": {
       "createdGeneratedFiles": [],
       "updatedGeneratedFiles": [
@@ -259,11 +249,7 @@
         "tsconfig.json"
       ],
       "deletedGeneratedFiles": [
-        "src/api/mcp.d.ts",
-        "src/types/index.d.ts",
-        "src/types/mcp-admin-list-prompts-response.d.ts",
-        "src/types/mcp-admin-list-resources-response.d.ts",
-        "src/types/mcp-admin-list-tools-response.d.ts"
+        "src/api/mcp.d.ts"
       ],
       "scaffoldedFiles": [],
       "preservedScaffoldFiles": [
@@ -271,18 +257,13 @@
         "custom/README.md"
       ],
       "backedUpFiles": [
-        "src/api/mcp.d.ts",
-        "src/types/index.d.ts",
-        "src/types/mcp-admin-list-prompts-response.d.ts",
-        "src/types/mcp-admin-list-resources-response.d.ts",
-        "src/types/mcp-admin-list-tools-response.d.ts"
+        "src/api/mcp.d.ts"
       ]
     },
     "impact": {
       "schemaVersion": 1,
       "areas": [
-        "api-surface",
-        "models"
+        "api-surface"
       ],
       "details": [
         {
@@ -291,30 +272,21 @@
             "src/api/mcp.d.ts",
             "src/api/mcp.ts"
           ]
-        },
-        {
-          "area": "models",
-          "paths": [
-            "src/types/index.d.ts",
-            "src/types/mcp-admin-list-prompts-response.d.ts",
-            "src/types/mcp-admin-list-resources-response.d.ts",
-            "src/types/mcp-admin-list-tools-response.d.ts"
-          ]
         }
       ],
       "requiresVerification": true,
-      "summary": "Detected impact areas: api-surface, models. Verification is required."
+      "summary": "Detected impact areas: api-surface. Verification is required."
     },
     "verificationPlan": {
       "shouldRun": true,
       "runPhase": "now",
-      "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
+      "summary": "Detected impact areas: api-surface. Verification is required. Run the required verification commands now against the generated SDK output.",
       "steps": [
         {
           "id": "check",
           "title": "Unified package check",
           "required": true,
-          "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
+          "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface.",
           "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
@@ -332,7 +304,7 @@
           "id": "build",
           "title": "Unified package build",
           "required": true,
-          "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
+          "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface.",
           "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
@@ -363,11 +335,7 @@
       ]
     },
     "backedUpFiles": [
-      "src/api/mcp.d.ts",
-      "src/types/index.d.ts",
-      "src/types/mcp-admin-list-prompts-response.d.ts",
-      "src/types/mcp-admin-list-resources-response.d.ts",
-      "src/types/mcp-admin-list-tools-response.d.ts"
+      "src/api/mcp.d.ts"
     ],
     "preservedLegacyFiles": false
   }

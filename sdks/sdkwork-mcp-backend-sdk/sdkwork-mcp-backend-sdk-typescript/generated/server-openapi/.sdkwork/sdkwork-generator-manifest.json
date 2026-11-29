@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "4f35ca9f45ec85566a016d387dd0673d9f058bf27e3823ca2707a61d2f1aa330"
+      "sha256": "f80c15b31fae8e39ab6c3272ebf56c37d9f2dccb3dca62d28baa2f3e354f8308"
     },
     {
       "path": "src/api/paths.ts",

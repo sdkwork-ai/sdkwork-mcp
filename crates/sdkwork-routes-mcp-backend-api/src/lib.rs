@@ -34,8 +34,9 @@ pub use handlers::{
     get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
     list_invocations, list_prompts, list_resources, list_servers, list_tools, move_category,
     ok_json, resolve_tenant_id, update_category, upsert_category, upsert_connector, upsert_prompt,
-    upsert_resource, upsert_server, upsert_tool, McpAdminToolListQuery, McpInvocationListQuery,
-    SdkWorkListQuery, SharedMcpService,
+    upsert_resource, upsert_server, upsert_tool, McpAdminPromptListQuery,
+    McpAdminResourceListQuery, McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
+    SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::backend_route_manifest;
@@ -865,12 +866,17 @@ where
 
 /// Admin resource collection read for one server; same shared listing and
 /// unscoped admin view as [`list_tools_handler`].
+///
+/// The optional `include_disabled` switch is admin-only: omitted or `false` it
+/// reproduces the app-facing enabled-only listing, while `true` also returns the
+/// disabled resources an operator manages. Pagination, ordering and the `q`
+/// keyword are unchanged, so the app contract never needs the parameter.
 async fn list_resources_handler<R>(
     ctx: WebRequestContext,
     State(state): State<BackendState<R>>,
     _headers: HeaderMap,
     Path(server_id): Path<u64>,
-    Query(query): Query<SdkWorkListQuery>,
+    Query(query): Query<McpAdminResourceListQuery>,
     context: Option<Extension<McpBackendRequestContext>>,
 ) -> Response
 where
@@ -879,10 +885,19 @@ where
     finish_api_json(
         &ctx,
         async {
+            query.validate()?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             ok_json(
-                list_resources(state.service.as_ref(), tenant_id, server_id, None, &query).await?,
+                list_resources(
+                    state.service.as_ref(),
+                    tenant_id,
+                    server_id,
+                    None,
+                    &query.list,
+                    query.include_disabled(),
+                )
+                .await?,
             )
         }
         .await,
@@ -950,12 +965,17 @@ where
 
 /// Admin prompt collection read for one server; same shared listing and
 /// unscoped admin view as [`list_tools_handler`].
+///
+/// The optional `include_disabled` switch is admin-only: omitted or `false` it
+/// reproduces the app-facing enabled-only listing, while `true` also returns the
+/// disabled prompts an operator manages. Pagination, ordering and the `q`
+/// keyword are unchanged, so the app contract never needs the parameter.
 async fn list_prompts_handler<R>(
     ctx: WebRequestContext,
     State(state): State<BackendState<R>>,
     _headers: HeaderMap,
     Path(server_id): Path<u64>,
-    Query(query): Query<SdkWorkListQuery>,
+    Query(query): Query<McpAdminPromptListQuery>,
     context: Option<Extension<McpBackendRequestContext>>,
 ) -> Response
 where
@@ -964,9 +984,20 @@ where
     finish_api_json(
         &ctx,
         async {
+            query.validate()?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(list_prompts(state.service.as_ref(), tenant_id, server_id, None, &query).await?)
+            ok_json(
+                list_prompts(
+                    state.service.as_ref(),
+                    tenant_id,
+                    server_id,
+                    None,
+                    &query.list,
+                    query.include_disabled(),
+                )
+                .await?,
+            )
         }
         .await,
     )

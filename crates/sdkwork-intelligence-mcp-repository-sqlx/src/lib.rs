@@ -279,8 +279,9 @@ impl McpRepository for SqlxMcpRepository {
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>> {
-        postgres::list_resources(&self.pool, tenant_id, server_id).await
+        postgres::list_resources(&self.pool, tenant_id, server_id, include_disabled).await
     }
 
     async fn get_resource(
@@ -309,8 +310,9 @@ impl McpRepository for SqlxMcpRepository {
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>> {
-        postgres::list_prompts(&self.pool, tenant_id, server_id).await
+        postgres::list_prompts(&self.pool, tenant_id, server_id, include_disabled).await
     }
 
     async fn get_prompt(

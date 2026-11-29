@@ -120,6 +120,59 @@ test('backend tool listing exposes the admin include_disabled switch and the app
   );
 });
 
+test('backend resource and prompt listings expose the admin include_disabled switch and the app listings stay enabled-only', () => {
+  const materializer = readText(MATERIALIZER);
+  const backendLib = readText('crates/sdkwork-routes-mcp-backend-api/src/lib.rs');
+  const appLib = readText('crates/sdkwork-routes-mcp-app-api/src/lib.rs');
+  const serviceOps = readText(SERVICE_OPS);
+  const postgres = readText(POSTGRES);
+
+  assert.match(materializer, /adminResourceListParameters/u);
+  assert.match(materializer, /adminPromptListParameters/u);
+  assert.match(backendLib, /McpAdminResourceListQuery/u);
+  assert.match(backendLib, /McpAdminPromptListQuery/u);
+  for (const fragment of [
+    'pub async fn list_resources',
+    'pub async fn list_prompts',
+  ]) {
+    assert.ok(serviceOps.includes(fragment), `${fragment} must stay in service_ops`);
+  }
+  assert.match(postgres, /ENABLED_RESOURCE_FILTER/u);
+  assert.match(postgres, /ENABLED_PROMPT_FILTER/u);
+  assert.match(postgres, /fn resource_list_sql\(include_disabled: bool\)/u);
+  assert.match(postgres, /fn prompt_list_sql\(include_disabled: bool\)/u);
+
+  // Both app handlers keep passing the enabled-only flag explicitly.
+  assert.equal((appLib.match(/(?:\/\/ The marketplace only lists the \w+ the server serves\.\s*\n\s*)false,/gu) ?? []).length, 3);
+
+  for (const operationId of ['mcpAdmin.listResources', 'mcpAdmin.listPrompts']) {
+    const adminParameters = operationFrom(BACKEND_OPENAPI, operationId).parameters;
+    const adminParam = adminParameters.find((parameter) => parameter.name === 'include_disabled');
+    assert.ok(adminParam, `${operationId} must accept include_disabled`);
+    assert.equal(adminParam.in, 'query');
+    assert.equal(adminParam.required, false);
+    assert.equal(adminParam.schema.type, 'boolean');
+    assert.equal(adminParam.schema.default, false);
+  }
+
+  // The app contract stays enabled-only: no switch, no inclusive listing.
+  for (const operationId of ['mcp.listResources', 'mcp.listPrompts']) {
+    const appParameters = operationFrom(APP_OPENAPI, operationId).parameters;
+    assert.equal(
+      appParameters.some((parameter) => parameter.name === 'include_disabled'),
+      false,
+      `the app-facing ${operationId} listing must stay enabled-only`,
+    );
+  }
+  for (const operationId of ['mcp.listResources', 'mcp.listPrompts']) {
+    assert.match(
+      materializer,
+      new RegExp(`"${operationId.replace('.', '\\.')}"[^\\n]*\\.\\.\\.listQueryParameters\\(\\)`, 'u'),
+      `${operationId} must keep the unchanged app list parameters`,
+    );
+  }
+});
+
 test('service and repository implement soft delete for category, tool, resource, and prompt', () => {
   const serviceOps = readText(SERVICE_OPS);
   const postgres = readText(POSTGRES);

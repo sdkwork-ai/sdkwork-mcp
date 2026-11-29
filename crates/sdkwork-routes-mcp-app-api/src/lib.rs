@@ -438,6 +438,8 @@ where
                     server_id,
                     Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the resources the server serves.
+                    false,
                 )
                 .await?,
             )
@@ -469,6 +471,8 @@ where
                     server_id,
                     Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the prompts the server serves.
+                    false,
                 )
                 .await?,
             )

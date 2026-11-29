@@ -435,32 +435,50 @@ pub async fn get_prompt<R: McpRepository>(
 /// Shared resource listing for one server, guarded by the parent server's
 /// catalog scope on the application surface and unscoped (`None`) for the
 /// backend.
+///
+/// `include_disabled` reaches the store: the app surface always passes `false`
+/// so the marketplace only offers enabled resources, while the backend-admin
+/// listing reads the disabled rows too (the same rows `get_resource` already
+/// returns per key). Pagination, ordering and the `q` keyword are identical in
+/// both modes.
 pub async fn list_resources<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     query: &SdkWorkListQuery,
+    include_disabled: bool,
 ) -> ApiResult<SdkWorkPageData<McpResourceRecord>> {
     ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
     query.validate()?;
-    let items = service.list_resources(tenant_id, server_id).await?;
+    let items = service
+        .list_resources(tenant_id, server_id, include_disabled)
+        .await?;
     Ok(paginate_items(filter_resources(items, query), query))
 }
 
 /// Shared prompt listing for one server, guarded by the parent server's
 /// catalog scope on the application surface and unscoped (`None`) for the
 /// backend.
+///
+/// `include_disabled` reaches the store: the app surface always passes `false`
+/// so the marketplace only offers enabled prompts, while the backend-admin
+/// listing reads the disabled rows too (the same rows `get_prompt` already
+/// returns per key). Pagination, ordering and the `q` keyword are identical in
+/// both modes.
 pub async fn list_prompts<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     query: &SdkWorkListQuery,
+    include_disabled: bool,
 ) -> ApiResult<SdkWorkPageData<McpPromptRecord>> {
     ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
     query.validate()?;
-    let items = service.list_prompts(tenant_id, server_id).await?;
+    let items = service
+        .list_prompts(tenant_id, server_id, include_disabled)
+        .await?;
     Ok(paginate_items(filter_prompts(items, query), query))
 }
 
