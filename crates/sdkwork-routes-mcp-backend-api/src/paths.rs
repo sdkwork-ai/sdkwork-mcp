@@ -19,14 +19,17 @@ pub const ADMIN_CONNECTOR_GET: &str =
     "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}";
 pub const ADMIN_CONNECTOR_DELETE: &str =
     "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}";
+pub const ADMIN_TOOLS_LIST: &str = "/backend/v3/api/mcp/servers/{serverId}/tools";
 pub const ADMIN_TOOL_UPSERT: &str = "/backend/v3/api/mcp/servers/{serverId}/tools";
 pub const ADMIN_TOOL_GET: &str = "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}";
 pub const ADMIN_TOOL_DELETE: &str = "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}";
+pub const ADMIN_RESOURCES_LIST: &str = "/backend/v3/api/mcp/servers/{serverId}/resources";
 pub const ADMIN_RESOURCE_UPSERT: &str = "/backend/v3/api/mcp/servers/{serverId}/resources";
 pub const ADMIN_RESOURCE_GET: &str =
     "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}";
 pub const ADMIN_RESOURCE_DELETE: &str =
     "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}";
+pub const ADMIN_PROMPTS_LIST: &str = "/backend/v3/api/mcp/servers/{serverId}/prompts";
 pub const ADMIN_PROMPT_UPSERT: &str = "/backend/v3/api/mcp/servers/{serverId}/prompts";
 pub const ADMIN_PROMPT_GET: &str = "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}";
 pub const ADMIN_PROMPT_DELETE: &str = "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}";

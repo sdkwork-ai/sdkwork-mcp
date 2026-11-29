@@ -1836,19 +1836,41 @@ pub async fn delete_connector(
         .ok_or_else(|| McpServiceError::NotFound(connector_key.to_string()))
 }
 
+/// App-facing tool read: only rows the server currently serves.
+///
+/// The backend-admin listing does not use this predicate (see [`list_tools`]),
+/// because an operator has to see the disabled rows too.
+const ENABLED_TOOL_FILTER: &str = "enabled = TRUE";
+
+/// Tool list statement of one server.
+///
+/// `include_disabled = false` keeps the app predicate so the marketplace never
+/// offers a tool the server does not serve; `true` drops the `enabled` gate for
+/// the backend-admin listing while still hiding soft-deleted rows, matching the
+/// per-key `get_tool` read the admin surface already uses.
+fn tool_list_sql(include_disabled: bool) -> String {
+    let enabled_gate = if include_disabled {
+        String::new()
+    } else {
+        format!(" AND {ENABLED_TOOL_FILTER}")
+    };
+    format!(
+        r#"
+        SELECT {TOOL_SELECT}
+        FROM ai_mcp_tool
+        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        ORDER BY sort_weight ASC, tool_key ASC
+        "#
+    )
+}
+
 pub async fn list_tools(
     pool: &PgPool,
     tenant_id: u64,
     server_id: u64,
+    include_disabled: bool,
 ) -> McpResult<Vec<McpToolRecord>> {
-    let query = format!(
-        r#"
-        SELECT {TOOL_SELECT}
-        FROM ai_mcp_tool
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND enabled = TRUE
-        ORDER BY sort_weight ASC, tool_key ASC
-        "#
-    );
+    let query = tool_list_sql(include_disabled);
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
@@ -1978,19 +2000,41 @@ pub async fn delete_tool(
         .ok_or_else(|| McpServiceError::NotFound(tool_key.to_string()))
 }
 
+/// App-facing resource read: only rows the server currently serves.
+///
+/// The backend-admin listing does not use this predicate (see
+/// [`list_resources`]), because an operator has to see the disabled rows too.
+const ENABLED_RESOURCE_FILTER: &str = "enabled = TRUE";
+
+/// Resource list statement of one server.
+///
+/// `include_disabled = false` keeps the app predicate so the marketplace never
+/// offers a resource the server does not serve; `true` drops the `enabled` gate
+/// for the backend-admin listing while still hiding soft-deleted rows, matching
+/// the per-key `get_resource` read the admin surface already uses.
+fn resource_list_sql(include_disabled: bool) -> String {
+    let enabled_gate = if include_disabled {
+        String::new()
+    } else {
+        format!(" AND {ENABLED_RESOURCE_FILTER}")
+    };
+    format!(
+        r#"
+        SELECT {RESOURCE_SELECT}
+        FROM ai_mcp_resource
+        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        ORDER BY resource_key ASC
+        "#
+    )
+}
+
 pub async fn list_resources(
     pool: &PgPool,
     tenant_id: u64,
     server_id: u64,
+    include_disabled: bool,
 ) -> McpResult<Vec<McpResourceRecord>> {
-    let query = format!(
-        r#"
-        SELECT {RESOURCE_SELECT}
-        FROM ai_mcp_resource
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND enabled = TRUE
-        ORDER BY resource_key ASC
-        "#
-    );
+    let query = resource_list_sql(include_disabled);
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
@@ -2105,19 +2149,41 @@ pub async fn delete_resource(
         .ok_or_else(|| McpServiceError::NotFound(resource_key.to_string()))
 }
 
+/// App-facing prompt read: only rows the server currently serves.
+///
+/// The backend-admin listing does not use this predicate (see
+/// [`list_prompts`]), because an operator has to see the disabled rows too.
+const ENABLED_PROMPT_FILTER: &str = "enabled = TRUE";
+
+/// Prompt list statement of one server.
+///
+/// `include_disabled = false` keeps the app predicate so the marketplace never
+/// offers a prompt the server does not serve; `true` drops the `enabled` gate
+/// for the backend-admin listing while still hiding soft-deleted rows, matching
+/// the per-key `get_prompt` read the admin surface already uses.
+fn prompt_list_sql(include_disabled: bool) -> String {
+    let enabled_gate = if include_disabled {
+        String::new()
+    } else {
+        format!(" AND {ENABLED_PROMPT_FILTER}")
+    };
+    format!(
+        r#"
+        SELECT {PROMPT_SELECT}
+        FROM ai_mcp_prompt
+        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        ORDER BY prompt_key ASC
+        "#
+    )
+}
+
 pub async fn list_prompts(
     pool: &PgPool,
     tenant_id: u64,
     server_id: u64,
+    include_disabled: bool,
 ) -> McpResult<Vec<McpPromptRecord>> {
-    let query = format!(
-        r#"
-        SELECT {PROMPT_SELECT}
-        FROM ai_mcp_prompt
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND enabled = TRUE
-        ORDER BY prompt_key ASC
-        "#
-    );
+    let query = prompt_list_sql(include_disabled);
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
@@ -2796,5 +2862,74 @@ mod tests {
         assert!(CATALOG_ENTRY_SERVERS_SQL.contains("command_ref"));
         assert!(CATALOG_ENTRY_SERVERS_SQL.contains("args_json"));
         assert!(CATALOG_ENTRY_PROMPTS_SQL.contains("\"text\""));
+    }
+
+    /// The two tool listings differ only by the `enabled` gate: the app
+    /// marketplace must never offer a tool the server does not serve, while the
+    /// backend-admin listing has to show the disabled rows an operator manages.
+    /// Both keep the soft-deleted rows hidden and the same store ordering, and
+    /// the admin variant is the exact statement the per-key `get_tool` read
+    /// already serves.
+    #[test]
+    fn tool_listing_adds_the_enabled_gate_only_for_the_app_surface() {
+        let app = normalized(&tool_list_sql(false));
+        let admin = normalized(&tool_list_sql(true));
+
+        for statement in [&app, &admin] {
+            assert!(statement.contains("tenant_id = $1"));
+            assert!(statement.contains("server_id = $2"));
+            assert!(statement.contains("deleted_at IS NULL"));
+            assert!(statement.contains("ORDER BY sort_weight ASC, tool_key ASC"));
+            assert!(statement.contains(&normalized(TOOL_SELECT)));
+        }
+
+        assert_eq!(ENABLED_TOOL_FILTER, "enabled = TRUE");
+        assert!(app.contains(ENABLED_TOOL_FILTER));
+        assert!(
+            !admin.contains(ENABLED_TOOL_FILTER),
+            "the admin listing must keep disabled tools readable"
+        );
+    }
+
+    /// Resources and prompts follow the same split as tools: the app listing
+    /// keeps the `enabled` gate, the backend-admin listing drops it, and both
+    /// keep soft-deleted rows hidden with the stable store ordering the shared
+    /// pagination and `q` filter rely on.
+    #[test]
+    fn resource_and_prompt_listings_add_the_enabled_gate_only_for_the_app_surface() {
+        for (app_sql, admin_sql, enabled_filter, order_by, select) in [
+            (
+                resource_list_sql(false),
+                resource_list_sql(true),
+                ENABLED_RESOURCE_FILTER,
+                "ORDER BY resource_key ASC",
+                RESOURCE_SELECT,
+            ),
+            (
+                prompt_list_sql(false),
+                prompt_list_sql(true),
+                ENABLED_PROMPT_FILTER,
+                "ORDER BY prompt_key ASC",
+                PROMPT_SELECT,
+            ),
+        ] {
+            let app = normalized(&app_sql);
+            let admin = normalized(&admin_sql);
+
+            for statement in [&app, &admin] {
+                assert!(statement.contains("tenant_id = $1"));
+                assert!(statement.contains("server_id = $2"));
+                assert!(statement.contains("deleted_at IS NULL"));
+                assert!(statement.contains(order_by));
+                assert!(statement.contains(&normalized(select)));
+            }
+
+            assert_eq!(enabled_filter, "enabled = TRUE");
+            assert!(app.contains(enabled_filter));
+            assert!(
+                !admin.contains(enabled_filter),
+                "the admin listing must keep disabled resources and prompts readable"
+            );
+        }
     }
 }

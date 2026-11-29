@@ -373,8 +373,10 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the tools the server serves.
+                    false,
                 )
                 .await?,
             )
@@ -434,8 +436,10 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the resources the server serves.
+                    false,
                 )
                 .await?,
             )
@@ -465,8 +469,10 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    CatalogScope::new(organization_id, user_id),
+                    Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the prompts the server serves.
+                    false,
                 )
                 .await?,
             )

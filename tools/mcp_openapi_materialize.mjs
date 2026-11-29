@@ -742,6 +742,40 @@ function invocationListParameters() {
   ];
 }
 
+/**
+ * Backend-admin collection listing: the standard list parameters plus the
+ * admin-only `include_disabled` switch.
+ *
+ * The app-facing `mcp.listTools` / `mcp.listResources` / `mcp.listPrompts`
+ * operations keep `listQueryParameters()`, so the marketplace contract never
+ * grows the switch and stays enabled-only; the admin surface can ask for the
+ * disabled rows `get*` already reads per key.
+ */
+function adminCollectionListParameters(collection) {
+  return [
+    ...listQueryParameters(),
+    {
+      name: "include_disabled",
+      in: "query",
+      required: false,
+      description: `Admin-only switch: \`true\` also returns the disabled ${collection} of the server. Omitted or \`false\` keeps the enabled-only listing the app surface serves; pagination, ordering, and \`q\` are unchanged.`,
+      schema: { type: "boolean", default: false },
+    },
+  ];
+}
+
+function adminToolListParameters() {
+  return adminCollectionListParameters("tools");
+}
+
+function adminResourceListParameters() {
+  return adminCollectionListParameters("resources");
+}
+
+function adminPromptListParameters() {
+  return adminCollectionListParameters("prompts");
+}
+
 function catalogEntryListParameters() {
   return [
     ...listQueryParameters(),
@@ -792,12 +826,15 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/servers/{serverId}/connectors", "mcpAdmin.upsertConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId")], "UpsertMcpConnectorCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcpAdmin.getConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcpAdmin.deleteConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.admin.server.manage"),
+  route("get", "/backend/v3/api/mcp/servers/{serverId}/tools", "mcpAdmin.listTools", listResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), ...adminToolListParameters()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/{serverId}/tools", "mcpAdmin.upsertTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId")], "UpsertMcpToolCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}", "mcpAdmin.getTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), pathParam("toolKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}", "mcpAdmin.deleteTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), pathParam("toolKey")], null, "mcp.admin.server.manage"),
+  route("get", "/backend/v3/api/mcp/servers/{serverId}/resources", "mcpAdmin.listResources", listResponse("#/components/schemas/McpResourceRecord"), [pathParamInt("serverId"), ...adminResourceListParameters()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/{serverId}/resources", "mcpAdmin.upsertResource", resourceResponse("#/components/schemas/McpResourceRecord"), [pathParamInt("serverId")], "UpsertMcpResourceCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}", "mcpAdmin.getResource", resourceResponse("#/components/schemas/McpResourceRecord"), [pathParamInt("serverId"), pathParam("resourceKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}", "mcpAdmin.deleteResource", resourceResponse("#/components/schemas/McpResourceRecord"), [pathParamInt("serverId"), pathParam("resourceKey")], null, "mcp.admin.server.manage"),
+  route("get", "/backend/v3/api/mcp/servers/{serverId}/prompts", "mcpAdmin.listPrompts", listResponse("#/components/schemas/McpPromptRecord"), [pathParamInt("serverId"), ...adminPromptListParameters()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/{serverId}/prompts", "mcpAdmin.upsertPrompt", resourceResponse("#/components/schemas/McpPromptRecord"), [pathParamInt("serverId")], "UpsertMcpPromptCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}", "mcpAdmin.getPrompt", resourceResponse("#/components/schemas/McpPromptRecord"), [pathParamInt("serverId"), pathParam("promptKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}", "mcpAdmin.deletePrompt", resourceResponse("#/components/schemas/McpPromptRecord"), [pathParamInt("serverId"), pathParam("promptKey")], null, "mcp.admin.server.manage"),

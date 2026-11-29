@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 25,
+  "ownerOnlyOperationCount": 28,
   "operations": [
     {
       "method": "POST",
@@ -104,8 +104,23 @@
     },
     {
       "method": "GET",
+      "operationId": "mcpAdmin.listPrompts",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcpAdmin.listResources",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/resources"
+    },
+    {
+      "method": "GET",
       "operationId": "mcpAdmin.listServers",
       "path": "/backend/v3/api/mcp/servers"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcpAdmin.listTools",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/tools"
     },
     {
       "method": "POST",

@@ -111,6 +111,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         PERM_ADMIN_SERVER_MANAGE,
     ),
     admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/servers/{serverId}/tools",
+        "mcpAdmin.listTools",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
         HttpMethod::Post,
         "/backend/v3/api/mcp/servers/{serverId}/tools",
         "mcpAdmin.upsertTool",
@@ -129,6 +135,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         PERM_ADMIN_SERVER_MANAGE,
     ),
     admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/servers/{serverId}/resources",
+        "mcpAdmin.listResources",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
         HttpMethod::Post,
         "/backend/v3/api/mcp/servers/{serverId}/resources",
         "mcpAdmin.upsertResource",
@@ -145,6 +157,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}",
         "mcpAdmin.deleteResource",
         PERM_ADMIN_SERVER_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/servers/{serverId}/prompts",
+        "mcpAdmin.listPrompts",
+        PERM_ADMIN_MARKETPLACE_READ,
     ),
     admin_route(
         HttpMethod::Post,

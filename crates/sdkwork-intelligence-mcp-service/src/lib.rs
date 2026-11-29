@@ -233,7 +233,18 @@ pub trait McpRepository: Send + Sync {
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord>;
 
-    async fn list_tools(&self, tenant_id: u64, server_id: u64) -> McpResult<Vec<McpToolRecord>>;
+    /// Tools of one server, ordered by `sort_weight, tool_key`.
+    ///
+    /// The app-facing listing wants what the server currently serves, so it
+    /// passes `include_disabled = false` and the store keeps the `enabled` gate.
+    /// The backend-admin listing passes `true`: an operator manages the disabled
+    /// rows too, and `get_tool` already reads one by key regardless of `enabled`.
+    async fn list_tools(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        include_disabled: bool,
+    ) -> McpResult<Vec<McpToolRecord>>;
     async fn get_tool(
         &self,
         tenant_id: u64,
@@ -248,10 +259,18 @@ pub trait McpRepository: Send + Sync {
         tool_key: &str,
     ) -> McpResult<McpToolRecord>;
 
+    /// Resources of one server, ordered by `resource_key`.
+    ///
+    /// The app-facing listing wants what the server currently serves, so it
+    /// passes `include_disabled = false` and the store keeps the `enabled` gate.
+    /// The backend-admin listing passes `true`: an operator manages the disabled
+    /// rows too, and `get_resource` already reads one by key regardless of
+    /// `enabled`.
     async fn list_resources(
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>>;
     async fn get_resource(
         &self,
@@ -267,8 +286,19 @@ pub trait McpRepository: Send + Sync {
         resource_key: &str,
     ) -> McpResult<McpResourceRecord>;
 
-    async fn list_prompts(&self, tenant_id: u64, server_id: u64)
-        -> McpResult<Vec<McpPromptRecord>>;
+    /// Prompts of one server, ordered by `prompt_key`.
+    ///
+    /// The app-facing listing wants what the server currently serves, so it
+    /// passes `include_disabled = false` and the store keeps the `enabled` gate.
+    /// The backend-admin listing passes `true`: an operator manages the disabled
+    /// rows too, and `get_prompt` already reads one by key regardless of
+    /// `enabled`.
+    async fn list_prompts(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        include_disabled: bool,
+    ) -> McpResult<Vec<McpPromptRecord>>;
     async fn get_prompt(
         &self,
         tenant_id: u64,
@@ -761,12 +791,17 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
+    /// Tool listing for one server; `include_disabled` reaches the store so the
+    /// app listing stays enabled-only while the admin listing can read both.
     pub async fn list_tools(
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>> {
-        self.repository.list_tools(tenant_id, server_id).await
+        self.repository
+            .list_tools(tenant_id, server_id, include_disabled)
+            .await
     }
 
     pub async fn get_tool(
@@ -798,12 +833,17 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
+    /// Resource listing for one server; `include_disabled` reaches the store so
+    /// the app listing stays enabled-only while the admin listing can read both.
     pub async fn list_resources(
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>> {
-        self.repository.list_resources(tenant_id, server_id).await
+        self.repository
+            .list_resources(tenant_id, server_id, include_disabled)
+            .await
     }
 
     pub async fn get_resource(
@@ -835,12 +875,17 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
+    /// Prompt listing for one server; `include_disabled` reaches the store so
+    /// the app listing stays enabled-only while the admin listing can read both.
     pub async fn list_prompts(
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>> {
-        self.repository.list_prompts(tenant_id, server_id).await
+        self.repository
+            .list_prompts(tenant_id, server_id, include_disabled)
+            .await
     }
 
     pub async fn get_prompt(

@@ -3,7 +3,9 @@ pub use sdkwork_routes_mcp_shared::{
     append_invocation, delete_category, delete_connector, delete_prompt, delete_resource,
     delete_server, delete_tool, finish_api_json, get_category, get_connector, get_prompt,
     get_resource, get_server, get_tool, list_categories, list_connectors, list_invocations,
-    list_servers, move_category, ok_json, resolve_tenant_id, update_category, upsert_category,
-    upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
-    McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
+    list_prompts, list_resources, list_servers, list_tools, move_category, ok_json,
+    resolve_tenant_id, update_category, upsert_category, upsert_connector, upsert_prompt,
+    upsert_resource, upsert_server, upsert_tool, McpAdminPromptListQuery,
+    McpAdminResourceListQuery, McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
+    SharedMcpService,
 };

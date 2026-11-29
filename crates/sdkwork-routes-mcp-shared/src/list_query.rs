@@ -293,6 +293,154 @@ mod tests {
             .expect("uri parses");
         assert!(axum::extract::Query::<McpInvocationListQuery>::try_from_uri(&uri).is_err());
     }
+
+    fn admin_tool_query(wire_query: &str) -> McpAdminToolListQuery {
+        use axum::http::Uri;
+
+        let uri: Uri = format!("/api/v1/mcp/servers/42/tools?{wire_query}")
+            .parse()
+            .expect("uri parses");
+        let axum::extract::Query(query) =
+            axum::extract::Query::<McpAdminToolListQuery>::try_from_uri(&uri)
+                .expect("admin tool list query deserializes");
+        query
+    }
+
+    /// The admin switch keeps the app behavior as the default: omitting it, or
+    /// sending `false`, lists only the enabled tools, exactly like the app
+    /// surface that never sends the parameter.
+    #[test]
+    fn admin_tool_list_includes_disabled_only_when_asked() {
+        assert!(!McpAdminToolListQuery::default().include_disabled());
+        assert!(!admin_tool_query("").include_disabled());
+        assert!(!admin_tool_query("include_disabled=false").include_disabled());
+        assert!(admin_tool_query("include_disabled=true").include_disabled());
+        assert!(admin_tool_query("includeDisabled=true").include_disabled());
+    }
+
+    /// The admin listing keeps the standard page, keyword and query validation
+    /// of the wrapped list query while the switch rides beside them.
+    #[test]
+    fn admin_tool_list_flattens_the_standard_list_query() {
+        let query = admin_tool_query("page=2&page_size=10&q=ocr&include_disabled=true");
+        assert_eq!(query.list.page, Some(2));
+        assert_eq!(query.list.page_size, Some(10));
+        assert_eq!(query.list.effective_page(), 2);
+        assert_eq!(query.list.effective_page_size(), 10);
+        assert_eq!(query.list.search_keyword(), Some("ocr"));
+        assert!(query.include_disabled());
+        assert!(query.validate().is_ok());
+
+        let cursor = admin_tool_query("cursor=next");
+        assert!(cursor.validate().is_err(), "cursor paging stays rejected");
+        let out_of_range = admin_tool_query("page=0");
+        assert!(out_of_range.validate().is_err());
+    }
+
+    /// A malformed boolean is a typed request rejection, not a silent `false`.
+    #[test]
+    fn admin_tool_list_rejects_a_non_boolean_switch() {
+        use axum::http::Uri;
+
+        let uri: Uri = "/api/v1/mcp/servers/42/tools?include_disabled=yes"
+            .parse()
+            .expect("uri parses");
+        assert!(axum::extract::Query::<McpAdminToolListQuery>::try_from_uri(&uri).is_err());
+    }
+
+    fn admin_resource_query(wire_query: &str) -> McpAdminResourceListQuery {
+        use axum::http::Uri;
+
+        let uri: Uri = format!("/api/v1/mcp/servers/42/resources?{wire_query}")
+            .parse()
+            .expect("uri parses");
+        let axum::extract::Query(query) =
+            axum::extract::Query::<McpAdminResourceListQuery>::try_from_uri(&uri)
+                .expect("admin resource list query deserializes");
+        query
+    }
+
+    fn admin_prompt_query(wire_query: &str) -> McpAdminPromptListQuery {
+        use axum::http::Uri;
+
+        let uri: Uri = format!("/api/v1/mcp/servers/42/prompts?{wire_query}")
+            .parse()
+            .expect("uri parses");
+        let axum::extract::Query(query) =
+            axum::extract::Query::<McpAdminPromptListQuery>::try_from_uri(&uri)
+                .expect("admin prompt list query deserializes");
+        query
+    }
+
+    /// Resources and prompts keep the same admin switch contract as tools: the
+    /// default is the app behavior (enabled-only), and both the snake_case wire
+    /// name and its camelCase alias turn the inclusive listing on.
+    #[test]
+    fn admin_resource_and_prompt_lists_include_disabled_only_when_asked() {
+        assert!(!McpAdminResourceListQuery::default().include_disabled());
+        assert!(!admin_resource_query("").include_disabled());
+        assert!(!admin_resource_query("include_disabled=false").include_disabled());
+        assert!(admin_resource_query("include_disabled=true").include_disabled());
+        assert!(admin_resource_query("includeDisabled=true").include_disabled());
+
+        assert!(!McpAdminPromptListQuery::default().include_disabled());
+        assert!(!admin_prompt_query("").include_disabled());
+        assert!(!admin_prompt_query("include_disabled=false").include_disabled());
+        assert!(admin_prompt_query("include_disabled=true").include_disabled());
+        assert!(admin_prompt_query("includeDisabled=true").include_disabled());
+    }
+
+    /// The resource and prompt admin listings keep the standard page, keyword
+    /// and query validation of the wrapped list query while the switch rides
+    /// beside them, so pagination and search are unchanged.
+    #[test]
+    fn admin_resource_and_prompt_lists_flatten_the_standard_list_query() {
+        let resource = admin_resource_query("page=2&page_size=10&q=doc&include_disabled=true");
+        assert_eq!(resource.list.page, Some(2));
+        assert_eq!(resource.list.page_size, Some(10));
+        assert_eq!(resource.list.effective_page(), 2);
+        assert_eq!(resource.list.effective_page_size(), 10);
+        assert_eq!(resource.list.search_keyword(), Some("doc"));
+        assert!(resource.include_disabled());
+        assert!(resource.validate().is_ok());
+
+        let prompt = admin_prompt_query("page=2&page_size=10&q=summarize&include_disabled=true");
+        assert_eq!(prompt.list.page, Some(2));
+        assert_eq!(prompt.list.page_size, Some(10));
+        assert_eq!(prompt.list.search_keyword(), Some("summarize"));
+        assert!(prompt.include_disabled());
+        assert!(prompt.validate().is_ok());
+
+        assert!(
+            admin_resource_query("cursor=next").validate().is_err(),
+            "cursor paging stays rejected"
+        );
+        assert!(
+            admin_prompt_query("cursor=next").validate().is_err(),
+            "cursor paging stays rejected"
+        );
+        assert!(admin_resource_query("page=0").validate().is_err());
+        assert!(admin_prompt_query("page=0").validate().is_err());
+    }
+
+    /// A malformed boolean is a typed request rejection for resources and
+    /// prompts too, not a silent `false`.
+    #[test]
+    fn admin_resource_and_prompt_lists_reject_a_non_boolean_switch() {
+        use axum::http::Uri;
+
+        let resource: Uri = "/api/v1/mcp/servers/42/resources?include_disabled=yes"
+            .parse()
+            .expect("uri parses");
+        assert!(
+            axum::extract::Query::<McpAdminResourceListQuery>::try_from_uri(&resource).is_err()
+        );
+
+        let prompt: Uri = "/api/v1/mcp/servers/42/prompts?include_disabled=yes"
+            .parse()
+            .expect("uri parses");
+        assert!(axum::extract::Query::<McpAdminPromptListQuery>::try_from_uri(&prompt).is_err());
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -303,6 +451,94 @@ pub struct McpInvocationListQuery {
 }
 
 impl McpInvocationListQuery {
+    pub fn validate(&self) -> Result<(), ApiProblem> {
+        self.list.validate()
+    }
+}
+
+/// Backend-admin tool collection query: the standard list query plus the
+/// admin-only `include_disabled` switch.
+///
+/// The app surface keeps the enabled-only tool listing, so the switch defaults
+/// to `false` and the app contract never exposes it. The admin surface can ask
+/// for the disabled rows of the same server, which `getTool` already reads per
+/// key; pagination, ordering and the `q` keyword stay identical either way.
+#[derive(Debug, Default, Deserialize)]
+pub struct McpAdminToolListQuery {
+    #[serde(flatten)]
+    pub list: SdkWorkListQuery,
+    /// `true` keeps every non-deleted tool of the server; omitted or `false`
+    /// keeps the app-facing enabled-only listing.
+    #[serde(default, alias = "includeDisabled")]
+    pub include_disabled: Option<bool>,
+}
+
+impl McpAdminToolListQuery {
+    /// Whether the caller asked for the disabled tools as well.
+    pub fn include_disabled(&self) -> bool {
+        self.include_disabled.unwrap_or(false)
+    }
+
+    /// Same page/cursor validation as the wrapped list query.
+    pub fn validate(&self) -> Result<(), ApiProblem> {
+        self.list.validate()
+    }
+}
+
+/// Backend-admin resource collection query: the standard list query plus the
+/// admin-only `include_disabled` switch.
+///
+/// The app surface keeps the enabled-only resource listing, so the switch
+/// defaults to `false` and the app contract never exposes it. The admin surface
+/// can ask for the disabled rows of the same server, which `getResource` already
+/// reads per key; pagination, ordering and the `q` keyword stay identical either
+/// way.
+#[derive(Debug, Default, Deserialize)]
+pub struct McpAdminResourceListQuery {
+    #[serde(flatten)]
+    pub list: SdkWorkListQuery,
+    /// `true` keeps every non-deleted resource of the server; omitted or `false`
+    /// keeps the app-facing enabled-only listing.
+    #[serde(default, alias = "includeDisabled")]
+    pub include_disabled: Option<bool>,
+}
+
+impl McpAdminResourceListQuery {
+    /// Whether the caller asked for the disabled resources as well.
+    pub fn include_disabled(&self) -> bool {
+        self.include_disabled.unwrap_or(false)
+    }
+
+    /// Same page/cursor validation as the wrapped list query.
+    pub fn validate(&self) -> Result<(), ApiProblem> {
+        self.list.validate()
+    }
+}
+
+/// Backend-admin prompt collection query: the standard list query plus the
+/// admin-only `include_disabled` switch.
+///
+/// The app surface keeps the enabled-only prompt listing, so the switch defaults
+/// to `false` and the app contract never exposes it. The admin surface can ask
+/// for the disabled rows of the same server, which `getPrompt` already reads per
+/// key; pagination, ordering and the `q` keyword stay identical either way.
+#[derive(Debug, Default, Deserialize)]
+pub struct McpAdminPromptListQuery {
+    #[serde(flatten)]
+    pub list: SdkWorkListQuery,
+    /// `true` keeps every non-deleted prompt of the server; omitted or `false`
+    /// keeps the app-facing enabled-only listing.
+    #[serde(default, alias = "includeDisabled")]
+    pub include_disabled: Option<bool>,
+}
+
+impl McpAdminPromptListQuery {
+    /// Whether the caller asked for the disabled prompts as well.
+    pub fn include_disabled(&self) -> bool {
+        self.include_disabled.unwrap_or(false)
+    }
+
+    /// Same page/cursor validation as the wrapped list query.
     pub fn validate(&self) -> Result<(), ApiProblem> {
         self.list.validate()
     }
