@@ -244,8 +244,13 @@ impl McpRepository for SqlxMcpRepository {
         postgres::delete_connector(&self.pool, tenant_id, server_id, connector_key).await
     }
 
-    async fn list_tools(&self, tenant_id: u64, server_id: u64) -> McpResult<Vec<McpToolRecord>> {
-        postgres::list_tools(&self.pool, tenant_id, server_id).await
+    async fn list_tools(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        include_disabled: bool,
+    ) -> McpResult<Vec<McpToolRecord>> {
+        postgres::list_tools(&self.pool, tenant_id, server_id, include_disabled).await
     }
 
     async fn get_tool(

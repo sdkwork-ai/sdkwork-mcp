@@ -80,6 +80,46 @@ test('app API exposes resource and prompt reads next to tools', () => {
   }
 });
 
+function operationFrom(openapiPath, operationId) {
+  const document = JSON.parse(readText(openapiPath));
+  for (const item of Object.values(document.paths)) {
+    for (const operation of Object.values(item)) {
+      if (operation.operationId === operationId) return operation;
+    }
+  }
+  assert.fail(`${operationId} not found in ${openapiPath}`);
+}
+
+test('backend tool listing exposes the admin include_disabled switch and the app listing stays enabled-only', () => {
+  const materializer = readText(MATERIALIZER);
+  const backendLib = readText('crates/sdkwork-routes-mcp-backend-api/src/lib.rs');
+  const serviceOps = readText(SERVICE_OPS);
+  const postgres = readText(POSTGRES);
+
+  assert.match(materializer, /adminToolListParameters/u);
+  assert.match(materializer, /"include_disabled"/u);
+  assert.match(backendLib, /McpAdminToolListQuery/u);
+  assert.match(serviceOps, /include_disabled: bool/u);
+  assert.match(postgres, /ENABLED_TOOL_FILTER/u);
+  assert.match(postgres, /fn tool_list_sql\(include_disabled: bool\)/u);
+
+  const adminParameters = operationFrom(BACKEND_OPENAPI, 'mcpAdmin.listTools').parameters;
+  const adminParam = adminParameters.find((parameter) => parameter.name === 'include_disabled');
+  assert.ok(adminParam, 'mcpAdmin.listTools must accept include_disabled');
+  assert.equal(adminParam.in, 'query');
+  assert.equal(adminParam.required, false);
+  assert.equal(adminParam.schema.type, 'boolean');
+  assert.equal(adminParam.schema.default, false);
+
+  // The app contract is unchanged: the switch is admin-only.
+  const appParameters = operationFrom(APP_OPENAPI, 'mcp.listTools').parameters;
+  assert.equal(
+    appParameters.some((parameter) => parameter.name === 'include_disabled'),
+    false,
+    'the app-facing tool listing must stay enabled-only',
+  );
+});
+
 test('service and repository implement soft delete for category, tool, resource, and prompt', () => {
   const serviceOps = readText(SERVICE_OPS);
   const postgres = readText(POSTGRES);

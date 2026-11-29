@@ -5,6 +5,6 @@ pub use sdkwork_routes_mcp_shared::{
     get_resource, get_server, get_tool, list_categories, list_connectors, list_invocations,
     list_prompts, list_resources, list_servers, list_tools, move_category, ok_json,
     resolve_tenant_id, update_category, upsert_category, upsert_connector, upsert_prompt,
-    upsert_resource, upsert_server, upsert_tool, McpInvocationListQuery, SdkWorkListQuery,
-    SharedMcpService,
+    upsert_resource, upsert_server, upsert_tool, McpAdminToolListQuery, McpInvocationListQuery,
+    SdkWorkListQuery, SharedMcpService,
 };

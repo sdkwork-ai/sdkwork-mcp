@@ -375,6 +375,8 @@ where
                     server_id,
                     Some(CatalogScope::new(organization_id, user_id)),
                     &query,
+                    // The marketplace only lists the tools the server serves.
+                    false,
                 )
                 .await?,
             )

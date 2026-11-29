@@ -293,6 +293,60 @@ mod tests {
             .expect("uri parses");
         assert!(axum::extract::Query::<McpInvocationListQuery>::try_from_uri(&uri).is_err());
     }
+
+    fn admin_tool_query(wire_query: &str) -> McpAdminToolListQuery {
+        use axum::http::Uri;
+
+        let uri: Uri = format!("/api/v1/mcp/servers/42/tools?{wire_query}")
+            .parse()
+            .expect("uri parses");
+        let axum::extract::Query(query) =
+            axum::extract::Query::<McpAdminToolListQuery>::try_from_uri(&uri)
+                .expect("admin tool list query deserializes");
+        query
+    }
+
+    /// The admin switch keeps the app behavior as the default: omitting it, or
+    /// sending `false`, lists only the enabled tools, exactly like the app
+    /// surface that never sends the parameter.
+    #[test]
+    fn admin_tool_list_includes_disabled_only_when_asked() {
+        assert!(!McpAdminToolListQuery::default().include_disabled());
+        assert!(!admin_tool_query("").include_disabled());
+        assert!(!admin_tool_query("include_disabled=false").include_disabled());
+        assert!(admin_tool_query("include_disabled=true").include_disabled());
+        assert!(admin_tool_query("includeDisabled=true").include_disabled());
+    }
+
+    /// The admin listing keeps the standard page, keyword and query validation
+    /// of the wrapped list query while the switch rides beside them.
+    #[test]
+    fn admin_tool_list_flattens_the_standard_list_query() {
+        let query = admin_tool_query("page=2&page_size=10&q=ocr&include_disabled=true");
+        assert_eq!(query.list.page, Some(2));
+        assert_eq!(query.list.page_size, Some(10));
+        assert_eq!(query.list.effective_page(), 2);
+        assert_eq!(query.list.effective_page_size(), 10);
+        assert_eq!(query.list.search_keyword(), Some("ocr"));
+        assert!(query.include_disabled());
+        assert!(query.validate().is_ok());
+
+        let cursor = admin_tool_query("cursor=next");
+        assert!(cursor.validate().is_err(), "cursor paging stays rejected");
+        let out_of_range = admin_tool_query("page=0");
+        assert!(out_of_range.validate().is_err());
+    }
+
+    /// A malformed boolean is a typed request rejection, not a silent `false`.
+    #[test]
+    fn admin_tool_list_rejects_a_non_boolean_switch() {
+        use axum::http::Uri;
+
+        let uri: Uri = "/api/v1/mcp/servers/42/tools?include_disabled=yes"
+            .parse()
+            .expect("uri parses");
+        assert!(axum::extract::Query::<McpAdminToolListQuery>::try_from_uri(&uri).is_err());
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -303,6 +357,35 @@ pub struct McpInvocationListQuery {
 }
 
 impl McpInvocationListQuery {
+    pub fn validate(&self) -> Result<(), ApiProblem> {
+        self.list.validate()
+    }
+}
+
+/// Backend-admin tool collection query: the standard list query plus the
+/// admin-only `include_disabled` switch.
+///
+/// The app surface keeps the enabled-only tool listing, so the switch defaults
+/// to `false` and the app contract never exposes it. The admin surface can ask
+/// for the disabled rows of the same server, which `getTool` already reads per
+/// key; pagination, ordering and the `q` keyword stay identical either way.
+#[derive(Debug, Default, Deserialize)]
+pub struct McpAdminToolListQuery {
+    #[serde(flatten)]
+    pub list: SdkWorkListQuery,
+    /// `true` keeps every non-deleted tool of the server; omitted or `false`
+    /// keeps the app-facing enabled-only listing.
+    #[serde(default, alias = "includeDisabled")]
+    pub include_disabled: Option<bool>,
+}
+
+impl McpAdminToolListQuery {
+    /// Whether the caller asked for the disabled tools as well.
+    pub fn include_disabled(&self) -> bool {
+        self.include_disabled.unwrap_or(false)
+    }
+
+    /// Same page/cursor validation as the wrapped list query.
     pub fn validate(&self) -> Result<(), ApiProblem> {
         self.list.validate()
     }

@@ -742,6 +742,28 @@ function invocationListParameters() {
   ];
 }
 
+/**
+ * Backend-admin tool collection listing: the standard list parameters plus the
+ * admin-only `include_disabled` switch.
+ *
+ * The app-facing `mcp.listTools` operation keeps `listQueryParameters()`, so the
+ * marketplace contract never grows the switch and stays enabled-only; the admin
+ * surface can ask for the disabled rows `getTool` already reads per key.
+ */
+function adminToolListParameters() {
+  return [
+    ...listQueryParameters(),
+    {
+      name: "include_disabled",
+      in: "query",
+      required: false,
+      description:
+        "Admin-only switch: `true` also returns the disabled tools of the server. Omitted or `false` keeps the enabled-only listing the app surface serves; pagination, ordering, and `q` are unchanged.",
+      schema: { type: "boolean", default: false },
+    },
+  ];
+}
+
 function catalogEntryListParameters() {
   return [
     ...listQueryParameters(),
@@ -792,7 +814,7 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/servers/{serverId}/connectors", "mcpAdmin.upsertConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId")], "UpsertMcpConnectorCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcpAdmin.getConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcpAdmin.deleteConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.admin.server.manage"),
-  route("get", "/backend/v3/api/mcp/servers/{serverId}/tools", "mcpAdmin.listTools", listResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), ...listQueryParameters()], null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/servers/{serverId}/tools", "mcpAdmin.listTools", listResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), ...adminToolListParameters()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/{serverId}/tools", "mcpAdmin.upsertTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId")], "UpsertMcpToolCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}", "mcpAdmin.getTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), pathParam("toolKey")], null, "mcp.admin.marketplace.read"),
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}", "mcpAdmin.deleteTool", resourceResponse("#/components/schemas/McpToolRecord"), [pathParamInt("serverId"), pathParam("toolKey")], null, "mcp.admin.server.manage"),

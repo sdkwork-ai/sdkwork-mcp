@@ -1809,6 +1809,16 @@
               "type": "string",
               "maxLength": 256
             }
+          },
+          {
+            "name": "include_disabled",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only switch: `true` also returns the disabled tools of the server. Omitted or `false` keeps the enabled-only listing the app surface serves; pagination, ordering, and `q` are unchanged.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {

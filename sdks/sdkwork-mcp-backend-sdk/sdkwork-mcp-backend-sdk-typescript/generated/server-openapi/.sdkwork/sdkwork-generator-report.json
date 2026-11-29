@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": true,
-  "changeFingerprint": "2ed97b290b9445e0b8a801398ccf3a0829b303c95359e6964bfa2ff87ed0d9e9",
+  "changeFingerprint": "6ca02863bf02b798593cc7b6555bb4bf464579004c65d4dad346c6e2f1326488",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -31,19 +31,9 @@
         "area": "models",
         "paths": [
           "src/types/index.d.ts",
-          "src/types/index.ts",
-          "src/types/mcp-admin-list-prompts-response.ts",
-          "src/types/mcp-admin-list-resources-response.ts",
-          "src/types/mcp-admin-list-tools-response.ts",
-          "src/types/mcp-admin-move-category-response.d.ts",
-          "src/types/mcp-admin-update-category-response.d.ts",
-          "src/types/mcp-catalog-entry-record.d.ts",
-          "src/types/mcp-catalog-prompt-record.d.ts",
-          "src/types/mcp-catalog-server-record.d.ts",
-          "src/types/mcp-server-category-record.d.ts",
-          "src/types/move-mcp-server-category-command.d.ts",
-          "src/types/update-mcp-server-category-command.d.ts",
-          "src/types/upsert-mcp-server-category-command.d.ts"
+          "src/types/mcp-admin-list-prompts-response.d.ts",
+          "src/types/mcp-admin-list-resources-response.d.ts",
+          "src/types/mcp-admin-list-tools-response.d.ts"
         ]
       }
     ],
@@ -172,21 +162,16 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 5,
+    "writtenFiles": 1,
     "skippedScaffoldFiles": 2,
-    "skippedUnchangedGeneratedFiles": 79,
-    "deletedGeneratedFiles": 11,
+    "skippedUnchangedGeneratedFiles": 83,
+    "deletedGeneratedFiles": 5,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "2ed97b290b9445e0b8a801398ccf3a0829b303c95359e6964bfa2ff87ed0d9e9",
+    "changeFingerprint": "6ca02863bf02b798593cc7b6555bb4bf464579004c65d4dad346c6e2f1326488",
     "changes": {
-      "createdGeneratedFiles": [
-        "src/types/mcp-admin-list-prompts-response.ts",
-        "src/types/mcp-admin-list-resources-response.ts",
-        "src/types/mcp-admin-list-tools-response.ts"
-      ],
+      "createdGeneratedFiles": [],
       "updatedGeneratedFiles": [
-        "src/api/mcp.ts",
-        "src/types/index.ts"
+        "src/api/mcp.ts"
       ],
       "unchangedGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -212,6 +197,7 @@
         "src/types/create-mcp-server-command.ts",
         "src/types/create-own-mcp-server-command.ts",
         "src/types/field-error.ts",
+        "src/types/index.ts",
         "src/types/mcp-admin-append-invocation-response.ts",
         "src/types/mcp-admin-create-server-response.ts",
         "src/types/mcp-admin-delete-category-response.ts",
@@ -228,7 +214,10 @@
         "src/types/mcp-admin-list-categories-response.ts",
         "src/types/mcp-admin-list-connectors-response.ts",
         "src/types/mcp-admin-list-invocations-response.ts",
+        "src/types/mcp-admin-list-prompts-response.ts",
+        "src/types/mcp-admin-list-resources-response.ts",
         "src/types/mcp-admin-list-servers-response.ts",
+        "src/types/mcp-admin-list-tools-response.ts",
         "src/types/mcp-admin-move-category-response.ts",
         "src/types/mcp-admin-update-category-response.ts",
         "src/types/mcp-admin-update-server-response.ts",
@@ -272,15 +261,9 @@
       "deletedGeneratedFiles": [
         "src/api/mcp.d.ts",
         "src/types/index.d.ts",
-        "src/types/mcp-admin-move-category-response.d.ts",
-        "src/types/mcp-admin-update-category-response.d.ts",
-        "src/types/mcp-catalog-entry-record.d.ts",
-        "src/types/mcp-catalog-prompt-record.d.ts",
-        "src/types/mcp-catalog-server-record.d.ts",
-        "src/types/mcp-server-category-record.d.ts",
-        "src/types/move-mcp-server-category-command.d.ts",
-        "src/types/update-mcp-server-category-command.d.ts",
-        "src/types/upsert-mcp-server-category-command.d.ts"
+        "src/types/mcp-admin-list-prompts-response.d.ts",
+        "src/types/mcp-admin-list-resources-response.d.ts",
+        "src/types/mcp-admin-list-tools-response.d.ts"
       ],
       "scaffoldedFiles": [],
       "preservedScaffoldFiles": [
@@ -290,15 +273,9 @@
       "backedUpFiles": [
         "src/api/mcp.d.ts",
         "src/types/index.d.ts",
-        "src/types/mcp-admin-move-category-response.d.ts",
-        "src/types/mcp-admin-update-category-response.d.ts",
-        "src/types/mcp-catalog-entry-record.d.ts",
-        "src/types/mcp-catalog-prompt-record.d.ts",
-        "src/types/mcp-catalog-server-record.d.ts",
-        "src/types/mcp-server-category-record.d.ts",
-        "src/types/move-mcp-server-category-command.d.ts",
-        "src/types/update-mcp-server-category-command.d.ts",
-        "src/types/upsert-mcp-server-category-command.d.ts"
+        "src/types/mcp-admin-list-prompts-response.d.ts",
+        "src/types/mcp-admin-list-resources-response.d.ts",
+        "src/types/mcp-admin-list-tools-response.d.ts"
       ]
     },
     "impact": {
@@ -319,19 +296,9 @@
           "area": "models",
           "paths": [
             "src/types/index.d.ts",
-            "src/types/index.ts",
-            "src/types/mcp-admin-list-prompts-response.ts",
-            "src/types/mcp-admin-list-resources-response.ts",
-            "src/types/mcp-admin-list-tools-response.ts",
-            "src/types/mcp-admin-move-category-response.d.ts",
-            "src/types/mcp-admin-update-category-response.d.ts",
-            "src/types/mcp-catalog-entry-record.d.ts",
-            "src/types/mcp-catalog-prompt-record.d.ts",
-            "src/types/mcp-catalog-server-record.d.ts",
-            "src/types/mcp-server-category-record.d.ts",
-            "src/types/move-mcp-server-category-command.d.ts",
-            "src/types/update-mcp-server-category-command.d.ts",
-            "src/types/upsert-mcp-server-category-command.d.ts"
+            "src/types/mcp-admin-list-prompts-response.d.ts",
+            "src/types/mcp-admin-list-resources-response.d.ts",
+            "src/types/mcp-admin-list-tools-response.d.ts"
           ]
         }
       ],
@@ -398,15 +365,9 @@
     "backedUpFiles": [
       "src/api/mcp.d.ts",
       "src/types/index.d.ts",
-      "src/types/mcp-admin-move-category-response.d.ts",
-      "src/types/mcp-admin-update-category-response.d.ts",
-      "src/types/mcp-catalog-entry-record.d.ts",
-      "src/types/mcp-catalog-prompt-record.d.ts",
-      "src/types/mcp-catalog-server-record.d.ts",
-      "src/types/mcp-server-category-record.d.ts",
-      "src/types/move-mcp-server-category-command.d.ts",
-      "src/types/update-mcp-server-category-command.d.ts",
-      "src/types/upsert-mcp-server-category-command.d.ts"
+      "src/types/mcp-admin-list-prompts-response.d.ts",
+      "src/types/mcp-admin-list-resources-response.d.ts",
+      "src/types/mcp-admin-list-tools-response.d.ts"
     ],
     "preservedLegacyFiles": false
   }

@@ -11,7 +11,7 @@ pub use health::{healthz_with_state, livez, readyz_with_state, DbReadinessCheck}
 pub use http::{
     resolve_tenant_id, resolve_tenant_id_from_context, SharedMcpService, TENANT_HEADER,
 };
-pub use list_query::{McpInvocationListQuery, SdkWorkListQuery};
+pub use list_query::{McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery};
 pub use response::{
     finish_api_json, item_data, ok_json, page_data, page_data_from_total, paginate_items,
     ApiProblem, ApiResult,

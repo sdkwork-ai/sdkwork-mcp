@@ -233,7 +233,18 @@ pub trait McpRepository: Send + Sync {
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord>;
 
-    async fn list_tools(&self, tenant_id: u64, server_id: u64) -> McpResult<Vec<McpToolRecord>>;
+    /// Tools of one server, ordered by `sort_weight, tool_key`.
+    ///
+    /// The app-facing listing wants what the server currently serves, so it
+    /// passes `include_disabled = false` and the store keeps the `enabled` gate.
+    /// The backend-admin listing passes `true`: an operator manages the disabled
+    /// rows too, and `get_tool` already reads one by key regardless of `enabled`.
+    async fn list_tools(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        include_disabled: bool,
+    ) -> McpResult<Vec<McpToolRecord>>;
     async fn get_tool(
         &self,
         tenant_id: u64,
@@ -761,12 +772,17 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
+    /// Tool listing for one server; `include_disabled` reaches the store so the
+    /// app listing stays enabled-only while the admin listing can read both.
     pub async fn list_tools(
         &self,
         tenant_id: u64,
         server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>> {
-        self.repository.list_tools(tenant_id, server_id).await
+        self.repository
+            .list_tools(tenant_id, server_id, include_disabled)
+            .await
     }
 
     pub async fn get_tool(
