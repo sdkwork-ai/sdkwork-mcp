@@ -202,6 +202,15 @@ fn resolve_catalog_scope(
     (tenant_id, organization_id, user_id)
 }
 
+/// Role codes of the authenticated viewer; empty when no context was injected.
+fn resolve_viewer_role_codes(
+    context: Option<&Extension<McpAppRequestContext>>,
+) -> Vec<String> {
+    context
+        .map(|extension| extension.0.viewer_role_codes.clone())
+        .unwrap_or_default()
+}
+
 async fn list_categories_handler<R>(
     ctx: WebRequestContext,
     State(state): State<AppState<R>>,
@@ -302,6 +311,7 @@ where
         async {
             let (tenant_id, organization_id, user_id) =
                 resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
             ok_json(
                 list_catalog_servers(
                     state.service.as_ref(),
@@ -309,6 +319,7 @@ where
                     organization_id,
                     user_id,
                     &query,
+                    &viewer_role_codes,
                 )
                 .await?,
             )
@@ -332,6 +343,7 @@ where
         async {
             let (tenant_id, organization_id, user_id) =
                 resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
             // The marketplace retrieves only what it would list: a draft or a
             // row outside the caller's visibility scope must not be readable by
             // its key.
@@ -342,6 +354,7 @@ where
                     organization_id,
                     user_id,
                     server_key.as_str(),
+                    &viewer_role_codes,
                 )
                 .await?,
             )
@@ -373,7 +386,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     &query,
                     // The marketplace only lists the tools the server serves.
                     false,
@@ -405,7 +418,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     tool_key.as_str(),
                 )
                 .await?,
@@ -436,7 +449,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     &query,
                     // The marketplace only lists the resources the server serves.
                     false,
@@ -469,7 +482,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     &query,
                     // The marketplace only lists the prompts the server serves.
                     false,
@@ -501,7 +514,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     resource_key.as_str(),
                 )
                 .await?,
@@ -531,7 +544,7 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id)),
+                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
                     prompt_key.as_str(),
                 )
                 .await?,
@@ -565,7 +578,7 @@ where
                 list_invocations(
                     state.service.as_ref(),
                     tenant_id,
-                    Some(CatalogScope::new(organization_id, actor_id)),
+                    Some(CatalogScope::new(organization_id, actor_id, resolve_viewer_role_codes(context.as_ref()))),
                     &query,
                 )
                 .await?,

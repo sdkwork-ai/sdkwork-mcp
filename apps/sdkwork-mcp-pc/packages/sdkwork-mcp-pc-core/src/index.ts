@@ -77,6 +77,8 @@ export {
   listAdminInvocations,
   type AdminServerListFilters,
   appendAdminInvocation,
+  getAdminVisibilityPolicy,
+  updateAdminVisibilityPolicy,
 } from './services/adminMcpService';
 
 export {

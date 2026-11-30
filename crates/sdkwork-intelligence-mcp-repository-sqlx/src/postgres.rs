@@ -6,9 +6,11 @@ use sdkwork_mcp_contract::{
     McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind, McpInvocationRecord,
     McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
     McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind, McpVisibility,
+    VisibilityPolicyRecord, normalize_allowed_role_codes,
 };
 use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
-use sqlx::{PgPool, Row};
+use sdkwork_utils_rust::data_visibility::VisibilityFilter;
+use sqlx::{PgPool, Postgres, Row, Transaction};
 
 use crate::entity_ids::{new_mcp_snowflake_id, new_mcp_uuid};
 use crate::json_util::{
@@ -33,7 +35,13 @@ const SERVER_SELECT: &str = r#"
     id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
     category_id, category_code, transport, visibility, data_scope, latest_connector_id,
     published_connector_id, health_status, last_checked_at, last_error_masked,
-    lifecycle_status, tags_json, allowed_role_codes, icon_ref, published_at, deprecated_at,
+    lifecycle_status, tags_json,
+    COALESCE((
+        SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+        FROM mcp_visibility_grant vg
+        WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
+    ), '[]') AS allowed_role_codes_json,
+    icon_ref, published_at, deprecated_at,
     version, created_at, updated_at, created_by, updated_by, deleted_at
 "#;
 
@@ -101,22 +109,33 @@ const INVOCATION_PAGE_SQL: &str = r#"
 ///
 /// `$2` is the normalized category code, `$3` the caller's IAM role scope,
 /// `$4` the lowercased keyword pattern and `$5`/`$6` the page window. The role
-/// predicate keeps open rows (`allowed_role_codes` empty) plus rows that name
-/// one of the caller's roles.
+/// predicate is an admin preview filter over the normalized grants: an empty
+/// scope keeps every row, otherwise open rows plus rows granting a named role.
 const SERVER_PAGE_SQL: &str = r#"
     SELECT
         id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
         category_id, category_code, transport, visibility, data_scope, latest_connector_id,
         published_connector_id, health_status, last_checked_at, last_error_masked,
-        lifecycle_status, tags_json, allowed_role_codes, icon_ref, published_at, deprecated_at,
+        lifecycle_status, tags_json,
+        COALESCE((
+            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+            FROM mcp_visibility_grant vg
+            WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
+        ), '[]') AS allowed_role_codes_json,
+        icon_ref, published_at, deprecated_at,
         version, created_at, updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server
     WHERE tenant_id = $1 AND deleted_at IS NULL AND lifecycle_status <> 4
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND (cardinality($3::text[]) = 0
-           OR jsonb_array_length(allowed_role_codes) = 0
-           OR allowed_role_codes ?| $3::text[])
+           OR role_restricted = FALSE
+           OR EXISTS (
+               SELECT 1 FROM mcp_visibility_grant preview_grant
+               WHERE preview_grant.tenant_id = ai_mcp_server.tenant_id
+                 AND preview_grant.resource_id = ai_mcp_server.id
+                 AND preview_grant.role_code = ANY($3::text[])
+           ))
       AND ($4::text IS NULL
            OR LOWER(server_key) LIKE $4
            OR LOWER(name) LIKE $4
@@ -131,8 +150,9 @@ const SERVER_PAGE_SQL: &str = r#"
 /// catalog-visible rows, so drafts and disabled servers never enter the total.
 ///
 /// `$1` is the tenant, `$2` the caller's organization id, `$3` the caller's
-/// user id, `$4` the normalized category code, `$5` the caller's IAM role
-/// scope, `$6` the lowercased keyword pattern and `$7`/`$8` the page window.
+/// user id, `$4` the normalized category code, `$5` the tenant policy switch,
+/// `$6` the caller's IAM role scope, `$7` the lowercased keyword pattern and
+/// `$8`/`$9` the page window.
 /// The visibility predicate gives `tenant` and `public` rows to the whole
 /// tenant, `organization` rows to the caller's organization (`0` is the
 /// tenant-level sentinel) and `private` rows to their owner.
@@ -141,7 +161,13 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
         id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
         category_id, category_code, transport, visibility, data_scope, latest_connector_id,
         published_connector_id, health_status, last_checked_at, last_error_masked,
-        lifecycle_status, tags_json, allowed_role_codes, icon_ref, published_at, deprecated_at,
+        lifecycle_status, tags_json,
+        COALESCE((
+            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+            FROM mcp_visibility_grant vg
+            WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
+        ), '[]') AS allowed_role_codes_json,
+        icon_ref, published_at, deprecated_at,
         version, created_at, updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server
@@ -150,17 +176,22 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
            OR (visibility = 'organization' AND organization_id = $2)
            OR (visibility = 'private' AND owner_user_id = $3))
       AND ($4::text IS NULL OR LOWER(category_code) = $4)
-      AND (cardinality($5::text[]) = 0
-           OR jsonb_array_length(allowed_role_codes) = 0
-           OR allowed_role_codes ?| $5::text[])
-      AND ($6::text IS NULL
-           OR LOWER(server_key) LIKE $6
-           OR LOWER(name) LIKE $6
-           OR LOWER(COALESCE(description, '')) LIKE $6
-           OR LOWER(COALESCE(category_code, '')) LIKE $6
-           OR LOWER(tags_json::text) LIKE $6)
+      AND ($5::boolean = FALSE
+           OR role_restricted = FALSE
+           OR EXISTS (
+               SELECT 1 FROM mcp_visibility_grant visibility_grant
+               WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
+                 AND visibility_grant.resource_id = ai_mcp_server.id
+                 AND visibility_grant.role_code = ANY($6::text[])
+           ))
+      AND ($7::text IS NULL
+           OR LOWER(server_key) LIKE $7
+           OR LOWER(name) LIKE $7
+           OR LOWER(COALESCE(description, '')) LIKE $7
+           OR LOWER(COALESCE(category_code, '')) LIKE $7
+           OR LOWER(tags_json::text) LIKE $7)
     ORDER BY updated_at DESC, server_key ASC
-    LIMIT $7 OFFSET $8
+    LIMIT $8 OFFSET $9
 "#;
 
 /// Admin category page: `$2` is the normalized category code, `$3` the
@@ -332,7 +363,8 @@ fn catalog_visibility_scope(organization_param: &str, user_param: &str) -> Strin
 /// visibility scope narrowed to one `server_key`.
 ///
 /// `$1` is the tenant, `$2` the caller's organization id, `$3` the caller's
-/// user id and `$4` the server key.
+/// user id, `$4` the server key, `$5` the tenant policy switch and `$6` the
+/// caller's role scope.
 fn catalog_server_get_sql() -> String {
     format!(
         r#"
@@ -341,6 +373,14 @@ fn catalog_server_get_sql() -> String {
         WHERE tenant_id = $1 AND {CATALOG_VISIBLE_FILTER}
           AND {}
           AND server_key = $4
+          AND ($5::boolean = FALSE
+               OR role_restricted = FALSE
+               OR EXISTS (
+                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
+                     AND visibility_grant.resource_id = ai_mcp_server.id
+                     AND visibility_grant.role_code = ANY($6::text[])
+               ))
         LIMIT 1
         "#,
         catalog_visibility_scope("$2", "$3")
@@ -352,8 +392,9 @@ fn catalog_server_get_sql() -> String {
 /// sub-resource read cannot reach a parent server the catalog hides.
 ///
 /// `$1` is the tenant, `$2` the caller's organization id, `$3` the caller's
-/// user id and `$4` the server id. `SELECT 1` keeps the guard a pure existence
-/// probe: the caller needs a boolean, not the row.
+/// user id, `$4` the server id, `$5` the tenant policy switch and `$6` the
+/// caller's role scope. `SELECT 1` keeps the guard a pure existence probe: the
+/// caller needs a boolean, not the row.
 fn catalog_server_exists_sql() -> String {
     format!(
         r#"
@@ -362,6 +403,14 @@ fn catalog_server_exists_sql() -> String {
         WHERE tenant_id = $1 AND {CATALOG_VISIBLE_FILTER}
           AND {}
           AND id = $4
+          AND ($5::boolean = FALSE
+               OR role_restricted = FALSE
+               OR EXISTS (
+                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
+                     AND visibility_grant.resource_id = ai_mcp_server.id
+                     AND visibility_grant.role_code = ANY($6::text[])
+               ))
         LIMIT 1
         "#,
         catalog_visibility_scope("$2", "$3")
@@ -579,8 +628,8 @@ fn row_to_server(row: &sqlx::postgres::PgRow) -> McpResult<McpServerRecord> {
         lifecycle_status: map_lifecycle(row.try_get("lifecycle_status").map_err(map_sqlx)?)?,
         tags: string_list_from_json(read_json_string(row, "tags_json")?.as_str(), "tags_json")?,
         allowed_role_codes: string_list_from_json(
-            read_json_string(row, "allowed_role_codes")?.as_str(),
-            "allowed_role_codes",
+            read_json_string(row, "allowed_role_codes_json")?.as_str(),
+            "allowed_role_codes_json",
         )?,
         icon_ref: row.try_get("icon_ref").map_err(map_sqlx)?,
         published_at: row
@@ -1366,6 +1415,7 @@ pub async fn list_catalog_servers(
     tenant_id: u64,
     organization_id: u64,
     user_id: u64,
+    visibility: &VisibilityFilter,
 ) -> McpResult<Vec<McpServerRecord>> {
     let query = format!(
         r#"
@@ -1373,6 +1423,14 @@ pub async fn list_catalog_servers(
         FROM ai_mcp_server
         WHERE tenant_id = $1 AND {CATALOG_VISIBLE_FILTER}
           AND {}
+          AND ($4::boolean = FALSE
+               OR role_restricted = FALSE
+               OR EXISTS (
+                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
+                     AND visibility_grant.resource_id = ai_mcp_server.id
+                     AND visibility_grant.role_code = ANY($5::text[])
+               ))
         ORDER BY updated_at DESC, server_key ASC
         "#,
         catalog_visibility_scope("$2", "$3")
@@ -1381,6 +1439,8 @@ pub async fn list_catalog_servers(
         .bind(tenant_id as i64)
         .bind(organization_id as i64)
         .bind(user_id as i64)
+        .bind(visibility.is_enabled())
+        .bind(visibility.viewer().role_codes().to_vec())
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1438,13 +1498,15 @@ pub async fn list_catalog_servers_page(
     keyword: Option<&str>,
     limit: i64,
     offset: i64,
+    visibility: &VisibilityFilter,
 ) -> McpResult<(Vec<McpServerRecord>, i64)> {
     let rows = sqlx::query(CATALOG_SERVER_PAGE_SQL)
         .bind(tenant_id as i64)
         .bind(organization_id as i64)
         .bind(user_id as i64)
         .bind(filter.category_code())
-        .bind(filter.role_codes().to_vec())
+        .bind(visibility.is_enabled())
+        .bind(visibility.viewer().role_codes().to_vec())
         .bind(keyword_like_pattern(keyword))
         .bind(limit)
         .bind(offset)
@@ -1458,7 +1520,8 @@ pub async fn list_catalog_servers_page(
             .bind(organization_id as i64)
             .bind(user_id as i64)
             .bind(filter.category_code())
-            .bind(filter.role_codes().to_vec())
+            .bind(visibility.is_enabled())
+            .bind(visibility.viewer().role_codes().to_vec())
             .bind(keyword_like_pattern(keyword))
             .bind(1_i64)
             .bind(0_i64)
@@ -1531,6 +1594,7 @@ pub async fn get_catalog_server(
     organization_id: u64,
     user_id: u64,
     server_key: &str,
+    visibility: &VisibilityFilter,
 ) -> McpResult<Option<McpServerRecord>> {
     let query = catalog_server_get_sql();
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -1538,6 +1602,8 @@ pub async fn get_catalog_server(
         .bind(organization_id as i64)
         .bind(user_id as i64)
         .bind(server_key)
+        .bind(visibility.is_enabled())
+        .bind(visibility.viewer().role_codes().to_vec())
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1556,6 +1622,7 @@ pub async fn catalog_server_exists(
     organization_id: u64,
     user_id: u64,
     server_id: u64,
+    visibility: &VisibilityFilter,
 ) -> McpResult<bool> {
     let query = catalog_server_exists_sql();
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -1563,6 +1630,8 @@ pub async fn catalog_server_exists(
         .bind(organization_id as i64)
         .bind(user_id as i64)
         .bind(server_id as i64)
+        .bind(visibility.is_enabled())
+        .bind(visibility.viewer().role_codes().to_vec())
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1594,21 +1663,166 @@ pub async fn get_server_by_id(
         .ok_or_else(|| McpServiceError::NotFound(format!("mcp server {server_id}")))
 }
 
+/// The tenant's role-restriction switch for the MCP catalog.
+pub async fn get_visibility_policy(
+    pool: &PgPool,
+    tenant_id: u64,
+) -> McpResult<VisibilityPolicyRecord> {
+    let row = sqlx::query(
+        "SELECT role_restriction_enabled, version, updated_at, updated_by
+         FROM mcp_visibility_policy WHERE tenant_id = $1",
+    )
+    .bind(tenant_id as i64)
+    .fetch_optional(pool)
+    .await
+    .map_err(map_sqlx)?;
+    match row {
+        Some(row) => Ok(VisibilityPolicyRecord {
+            role_restriction_enabled: row.try_get("role_restriction_enabled").map_err(map_sqlx)?,
+            version: row.try_get::<i64, _>("version").map_err(map_sqlx)? as u64,
+            updated_at: timestamp_to_rfc3339(row.try_get("updated_at").map_err(map_sqlx)?),
+            updated_by: row.try_get::<i64, _>("updated_by").map_err(map_sqlx)? as u64,
+        }),
+        None => Ok(VisibilityPolicyRecord {
+            role_restriction_enabled: false,
+            version: 1,
+            updated_at: String::new(),
+            updated_by: 0,
+        }),
+    }
+}
+
+/// Turns role restriction on or off with optimistic concurrency.
+pub async fn update_visibility_policy(
+    pool: &PgPool,
+    tenant_id: u64,
+    role_restriction_enabled: bool,
+    expected_version: u64,
+    updated_by: u64,
+) -> McpResult<VisibilityPolicyRecord> {
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
+    let tenant = tenant_id as i64;
+    let existing = sqlx::query_scalar::<_, i64>(
+        "SELECT version FROM mcp_visibility_policy WHERE tenant_id = $1 FOR UPDATE",
+    )
+    .bind(tenant)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+
+    match existing {
+        None if expected_version != 0 => {
+            return Err(McpServiceError::Conflict(
+                "visibility policy was created concurrently".to_string(),
+            ));
+        }
+        None => {
+            sqlx::query(
+                "INSERT INTO mcp_visibility_policy
+                     (tenant_id, role_restriction_enabled, version, updated_at, updated_by)
+                 VALUES ($1, $2, 1, CURRENT_TIMESTAMP, $3)",
+            )
+            .bind(tenant)
+            .bind(role_restriction_enabled)
+            .bind(updated_by as i64)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_sqlx)?;
+        }
+        Some(version) if version as u64 != expected_version => {
+            return Err(McpServiceError::Conflict(
+                "visibility policy version changed".to_string(),
+            ));
+        }
+        Some(_) => {
+            sqlx::query(
+                "UPDATE mcp_visibility_policy
+                 SET role_restriction_enabled = $2,
+                     version = version + 1,
+                     updated_at = CURRENT_TIMESTAMP,
+                     updated_by = $3
+                 WHERE tenant_id = $1",
+            )
+            .bind(tenant)
+            .bind(role_restriction_enabled)
+            .bind(updated_by as i64)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_sqlx)?;
+        }
+    }
+
+    let row = sqlx::query(
+        "SELECT role_restriction_enabled, version, updated_at, updated_by
+         FROM mcp_visibility_policy WHERE tenant_id = $1",
+    )
+    .bind(tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    let record = VisibilityPolicyRecord {
+        role_restriction_enabled: row.try_get("role_restriction_enabled").map_err(map_sqlx)?,
+        version: row.try_get::<i64, _>("version").map_err(map_sqlx)? as u64,
+        updated_at: timestamp_to_rfc3339(row.try_get("updated_at").map_err(map_sqlx)?),
+        updated_by: row.try_get::<i64, _>("updated_by").map_err(map_sqlx)? as u64,
+    };
+    tx.commit().await.map_err(map_sqlx)?;
+    Ok(record)
+}
+
+/// Replaces every role grant of one server and keeps `role_restricted` in the
+/// same transaction.
+async fn replace_visibility_grants(
+    tx: &mut Transaction<'_, Postgres>,
+    tenant_id: u64,
+    server_id: u64,
+    role_codes: &[String],
+) -> McpResult<()> {
+    let tenant = tenant_id as i64;
+    let resource = server_id as i64;
+    let grants = normalize_allowed_role_codes(role_codes);
+    sqlx::query("DELETE FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = $2")
+        .bind(tenant)
+        .bind(resource)
+        .execute(&mut **tx)
+        .await
+        .map_err(map_sqlx)?;
+    if !grants.is_empty() {
+        sqlx::query(
+            "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
+             SELECT $1, $2, UNNEST($3::text[])",
+        )
+        .bind(tenant)
+        .bind(resource)
+        .bind(&grants)
+        .execute(&mut **tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+    sqlx::query(
+        "UPDATE ai_mcp_server SET role_restricted = $3 WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant)
+    .bind(resource)
+    .bind(!grants.is_empty())
+    .execute(&mut **tx)
+    .await
+    .map_err(map_sqlx)?;
+    Ok(())
+}
+
 pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<McpServerRecord> {
     let id = resolve_entity_id(record.id);
     let uuid = resolve_entity_uuid(&record.uuid);
     let tags_json = bind_json_string(&string_list_to_json(&record.tags, "tags")?, "tags_json")?;
-    let allowed_role_codes = bind_json_string(
-        &string_list_to_json(&record.allowed_role_codes, "allowed_role_codes")?,
-        "allowed_role_codes",
-    )?;
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
     let query = format!(
         r#"
         INSERT INTO ai_mcp_server (
             id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
             category_id, category_code, transport, visibility, data_scope, latest_connector_id,
             published_connector_id, health_status, lifecycle_status, tags_json,
-            allowed_role_codes, icon_ref, version, created_by, updated_by
+            role_restricted, icon_ref, version, created_by, updated_by
         ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
             $19, $20, $21, $22, $23
@@ -1628,13 +1842,13 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
             health_status = EXCLUDED.health_status,
             lifecycle_status = EXCLUDED.lifecycle_status,
             tags_json = EXCLUDED.tags_json,
-            allowed_role_codes = EXCLUDED.allowed_role_codes,
+            role_restricted = EXCLUDED.role_restricted,
             icon_ref = EXCLUDED.icon_ref,
             version = ai_mcp_server.version + 1,
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
             deleted_at = NULL
-        RETURNING {SERVER_SELECT}
+        RETURNING id
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -1656,15 +1870,18 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
         .bind(record.health_status.as_str())
         .bind(record.lifecycle_status.as_db_code())
         .bind(tags_json)
-        .bind(allowed_role_codes)
+        .bind(!record.allowed_role_codes.is_empty())
         .bind(&record.icon_ref)
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(map_sqlx)?;
-    row_to_server(&row)
+    let server_id = row.try_get::<i64, _>("id").map_err(map_sqlx)? as u64;
+    replace_visibility_grants(&mut tx, record.tenant_id, server_id, &record.allowed_role_codes).await?;
+    tx.commit().await.map_err(map_sqlx)?;
+    get_server(pool, record.tenant_id, &record.server_key).await
 }
 
 pub async fn delete_server(
@@ -2533,23 +2750,29 @@ mod tests {
     /// and window parameters shift by two relative to the admin page.
     #[test]
     fn paged_server_queries_count_filter_and_window_in_the_store() {
-        for (sql, window, category, roles, keyword) in [
-            (SERVER_PAGE_SQL, "LIMIT $5 OFFSET $6", "$2", "$3", "$4"),
+        for (sql, window, category, keyword, policy_predicate) in [
+            (
+                SERVER_PAGE_SQL,
+                "LIMIT $5 OFFSET $6",
+                "$2",
+                "$4",
+                "cardinality($3::text[]) = 0",
+            ),
             (
                 CATALOG_SERVER_PAGE_SQL,
-                "LIMIT $7 OFFSET $8",
+                "LIMIT $8 OFFSET $9",
                 "$4",
-                "$5",
-                "$6",
+                "$7",
+                "$5::boolean = FALSE",
             ),
         ] {
             assert!(sql.contains("COUNT(*) OVER()"));
             assert!(sql.contains(LIST_TOTAL_SQL_COLUMN));
             assert!(sql.contains(window));
             assert!(sql.contains(&format!("LOWER(category_code) = {category}")));
-            assert!(sql.contains(&format!("cardinality({roles}::text[]) = 0")));
-            assert!(sql.contains("jsonb_array_length(allowed_role_codes) = 0"));
-            assert!(sql.contains(&format!("allowed_role_codes ?| {roles}::text[]")));
+            assert!(sql.contains(policy_predicate));
+            assert!(sql.contains("role_restricted = FALSE"));
+            assert!(sql.contains("mcp_visibility_grant"));
             assert!(sql.contains(&format!("LOWER(server_key) LIKE {keyword}")));
             assert!(sql.contains(&format!("LOWER(name) LIKE {keyword}")));
             assert!(sql.contains(&format!("LOWER(COALESCE(description, '')) LIKE {keyword}")));

@@ -3917,6 +3917,55 @@
             "type": "boolean"
           }
         }
+      },
+      "VisibilityPolicyRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_restriction_enabled",
+          "version",
+          "updated_at",
+          "updated_by"
+        ],
+        "properties": {
+          "role_restriction_enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string",
+            "format": "int64",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "int64",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true
+          }
+        }
+      },
+      "UpdateVisibilityPolicyCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_restriction_enabled",
+          "expected_version"
+        ],
+        "properties": {
+          "role_restriction_enabled": {
+            "type": "boolean"
+          },
+          "expected_version": {
+            "type": "string",
+            "format": "int64",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true
+          }
+        }
       }
     }
   },

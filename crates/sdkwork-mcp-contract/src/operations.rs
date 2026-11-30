@@ -22,3 +22,5 @@ pub const OP_UPSERT_TOOL: &str = "mcp.admin.upsertTool";
 pub const OP_UPSERT_RESOURCE: &str = "mcp.admin.upsertResource";
 pub const OP_UPSERT_PROMPT: &str = "mcp.admin.upsertPrompt";
 pub const OP_APPEND_INVOCATION: &str = "mcp.admin.appendInvocation";
+pub const OP_GET_VISIBILITY_POLICY: &str = "mcpAdmin.getVisibilityPolicy";
+pub const OP_UPDATE_VISIBILITY_POLICY: &str = "mcpAdmin.updateVisibilityPolicy";

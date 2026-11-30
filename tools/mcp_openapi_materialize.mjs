@@ -627,7 +627,36 @@ const domainSchemas = {
 const schemas = {
   ...structuredClone(sdkWorkEnvelopeComponentSchemas),
   ...domainSchemas,
+  VisibilityPolicyRecord: {
+    type: "object",
+    additionalProperties: false,
+    required: ["role_restriction_enabled", "version", "updated_at", "updated_by"],
+    properties: {
+      role_restriction_enabled: { type: "boolean" },
+      version: int64String(),
+      updated_at: { type: "string" },
+      updated_by: int64String(),
+    },
+  },
+  UpdateVisibilityPolicyCommand: {
+    type: "object",
+    additionalProperties: false,
+    required: ["role_restriction_enabled", "expected_version"],
+    properties: {
+      role_restriction_enabled: { type: "boolean" },
+      expected_version: int64String(),
+    },
+  },
 };
+
+function int64String() {
+  return {
+    type: "string",
+    format: "int64",
+    pattern: "^[0-9]+$",
+    "x-sdkwork-int64-string": true,
+  };
+}
 
 function typedSdkWorkListResponse(itemsRef) {
   return {
@@ -840,6 +869,8 @@ const backendRoutes = [
   route("delete", "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}", "mcpAdmin.deletePrompt", resourceResponse("#/components/schemas/McpPromptRecord"), [pathParamInt("serverId"), pathParam("promptKey")], null, "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/invocations", "mcpAdmin.listInvocations", listResponse("#/components/schemas/McpInvocationRecord"), invocationListParameters(), null, "mcp.admin.invocation.read"),
   route("post", "/backend/v3/api/mcp/invocations", "mcpAdmin.appendInvocation", resourceResponse("#/components/schemas/McpInvocationRecord"), [], "AppendMcpInvocationCommand", "mcp.admin.invocation.read"),
+  route("get", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.getVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], null, "mcp.admin.server.manage"),
+  route("put", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.updateVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], "UpdateVisibilityPolicyCommand", "mcp.admin.server.manage"),
 ];
 
 function ref(name) {

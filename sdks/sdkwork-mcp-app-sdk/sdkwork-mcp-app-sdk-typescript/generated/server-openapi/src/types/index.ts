@@ -33,6 +33,8 @@ export type { UpsertOwnMcpConnectorCommand } from './upsert-own-mcp-connector-co
 export type { UpsertMcpToolCommand } from './upsert-mcp-tool-command';
 export type { UpsertMcpResourceCommand } from './upsert-mcp-resource-command';
 export type { UpsertMcpPromptCommand } from './upsert-mcp-prompt-command';
+export type { VisibilityPolicyRecord } from './visibility-policy-record';
+export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-command';
 export type { McpListCategoriesResponse } from './mcp-list-categories-response';
 export type { McpListCatalogEntriesResponse } from './mcp-list-catalog-entries-response';
 export type { McpGetCatalogEntryResponse } from './mcp-get-catalog-entry-response';

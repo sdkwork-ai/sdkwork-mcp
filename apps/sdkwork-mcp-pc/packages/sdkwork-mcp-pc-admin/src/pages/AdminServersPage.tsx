@@ -11,14 +11,17 @@ import {
 } from '@sdkwork/mcp-pc-commons';
 import {
   deleteAdminServer,
+  getAdminVisibilityPolicy,
   listAdminCategories,
   listAdminServers,
   useAsyncResource,
   useMCPClients,
+  updateAdminVisibilityPolicy,
   type AdminServerListFilters,
   type McpServerCategoryRecord,
   type McpServerRecord,
 } from '@sdkwork/mcp-pc-core';
+import type { VisibilityPolicyRecord } from '@sdkwork/mcp-backend-sdk';
 
 import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from '../components/AdminListPagination';
 import { CreateMcpServerDrawer } from '../components/CreateMcpServerDrawer.tsx';
@@ -87,6 +90,8 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
   const [roleScope, setRoleScope] = useState<RoleScope>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_ADMIN_LIST_PAGE_SIZE);
+  const [policy, setPolicy] = useState<VisibilityPolicyRecord | null>(null);
+  const [policySaving, setPolicySaving] = useState(false);
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
@@ -112,6 +117,38 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
     () => listAdminCategories(clients),
     [clients],
   );
+
+  useEffect(() => {
+    let active = true;
+    getAdminVisibilityPolicy(clients)
+      .then((record) => {
+        if (active) setPolicy(record);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [clients]);
+
+  async function toggleRoleRestriction(enabled: boolean) {
+    if (!policy) return;
+    setPolicySaving(true);
+    setError(null);
+    try {
+      setPolicy(
+        await updateAdminVisibilityPolicy(clients, {
+          role_restriction_enabled: enabled,
+          expected_version: policy.version,
+        }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setPolicySaving(false);
+    }
+  }
 
   const servers = serverPage?.items ?? null;
   const totalItems = Number(serverPage?.pageInfo.totalItems ?? 0);
@@ -183,6 +220,38 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
           {error ?? loadError ?? ''}
         </div>
       ) : null}
+
+      <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              {copy.servers.visibilityPolicy.title}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+              {!policy
+                ? copy.servers.visibilityPolicy.loading
+                : policy.role_restriction_enabled
+                  ? copy.servers.visibilityPolicy.on
+                  : copy.servers.visibilityPolicy.off}
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={policy?.role_restriction_enabled ?? false}
+              disabled={!policy || policySaving}
+              onChange={(event) => {
+                void toggleRoleRestriction(event.target.checked);
+              }}
+            />
+            <span>
+              {policySaving
+                ? copy.servers.visibilityPolicy.saving
+                : copy.servers.visibilityPolicy.toggle}
+            </span>
+          </label>
+        </div>
+      </div>
 
       <div className="data-surface">
         {/* Catalog filters: keyword, category, and the operator's role scope.
@@ -271,6 +340,7 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
                   <th>{copy.servers.table.transport}</th>
                   <th>{copy.servers.table.health}</th>
                   <th>{copy.servers.table.lifecycle}</th>
+                  <th>{copy.servers.table.visibility}</th>
                   <th>{copy.servers.table.roles}</th>
                   <th>{copy.servers.table.actions}</th>
                 </tr>
@@ -294,6 +364,7 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
                       </Badge>
                     </td>
                     <td>{mcpAdminLabel(copy, 'lifecycle', server.lifecycle_status)}</td>
+                    <td>{mcpAdminLabel(copy, 'visibility', server.visibility)}</td>
                     <td>{roleSummary(copy, server.allowed_role_codes)}</td>
                     <td>
                       <Button variant="danger" onClick={() => setDeleteTarget(server)}>

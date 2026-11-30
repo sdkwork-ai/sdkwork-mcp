@@ -9,11 +9,18 @@
     "protocol": "http",
     "packageName": "sdkwork-mcp-backend-sdk-generated-typescript"
   },
-  "changeFingerprint": "7ee57bb08e7a8a90999b005c52a0c34743a3672bee012df74043dfafc3c32a4b",
+  "changeFingerprint": "cbb10f45d4394fe26c76c2d8f6fa2c9f6feee0deb6c8149a1f893ecce3b104fb",
   "changes": {
-    "createdGeneratedFiles": [],
+    "createdGeneratedFiles": [
+      "src/types/mcp-admin-get-visibility-policy-response.ts",
+      "src/types/mcp-admin-update-visibility-policy-response.ts",
+      "src/types/update-visibility-policy-command.ts",
+      "src/types/visibility-policy-record.ts"
+    ],
     "updatedGeneratedFiles": [
-      "src/api/mcp.ts"
+      "README.md",
+      "src/api/mcp.ts",
+      "src/types/index.ts"
     ],
     "unchangedGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -24,7 +31,6 @@
       "CHANGELOG.md",
       "LICENSE",
       "package.json",
-      "README.md",
       "sdkwork-sdk.json",
       "src/api/base.ts",
       "src/api/index.ts",
@@ -39,7 +45,6 @@
       "src/types/create-mcp-server-command.ts",
       "src/types/create-own-mcp-server-command.ts",
       "src/types/field-error.ts",
-      "src/types/index.ts",
       "src/types/mcp-admin-append-invocation-response.ts",
       "src/types/mcp-admin-create-server-response.ts",
       "src/types/mcp-admin-delete-category-response.ts",
@@ -115,7 +120,9 @@
   "impact": {
     "schemaVersion": 1,
     "areas": [
-      "api-surface"
+      "api-surface",
+      "models",
+      "documentation"
     ],
     "details": [
       {
@@ -124,21 +131,37 @@
           "src/api/mcp.d.ts",
           "src/api/mcp.ts"
         ]
+      },
+      {
+        "area": "models",
+        "paths": [
+          "src/types/index.ts",
+          "src/types/mcp-admin-get-visibility-policy-response.ts",
+          "src/types/mcp-admin-update-visibility-policy-response.ts",
+          "src/types/update-visibility-policy-command.ts",
+          "src/types/visibility-policy-record.ts"
+        ]
+      },
+      {
+        "area": "documentation",
+        "paths": [
+          "README.md"
+        ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: api-surface. Verification is required."
+    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required."
   },
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: api-surface. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, documentation.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -156,7 +179,7 @@
         "id": "build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, documentation.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [

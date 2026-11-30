@@ -4,8 +4,10 @@ use sdkwork_intelligence_mcp_service::{
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
+use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 
 use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
 use crate::response::{item_data, page_data_from_total, paginate_items, ApiProblem, ApiResult};
@@ -15,6 +17,7 @@ impl From<McpServiceError> for ApiProblem {
         match error {
             McpServiceError::NotFound(message) => ApiProblem::not_found(message),
             McpServiceError::InvalidArgument(message) => ApiProblem::bad_request(message),
+            McpServiceError::Conflict(message) => ApiProblem::conflict(message),
             McpServiceError::Repository(message) => ApiProblem::internal_server_error(message),
         }
     }
@@ -184,19 +187,42 @@ fn catalog_server_not_found(server_key: &str) -> ApiProblem {
 /// Admin/backend surfaces pass `None` where a shared operation accepts one, so
 /// they keep reading every tenant row; the app surface always builds a scope
 /// from the request principal.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct CatalogScope {
     organization_id: u64,
     user_id: u64,
+    role_codes: Vec<String>,
 }
 
 impl CatalogScope {
-    pub fn new(organization_id: u64, user_id: u64) -> Self {
+    pub fn new(organization_id: u64, user_id: u64, role_codes: Vec<String>) -> Self {
         Self {
             organization_id,
             user_id,
+            role_codes,
         }
     }
+
+    fn role_codes(&self) -> &[String] {
+        &self.role_codes
+    }
+}
+
+/// Loads the tenant policy and pairs it with the authenticated viewer's roles.
+pub async fn catalog_visibility<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    viewer_role_codes: &[String],
+) -> ApiResult<VisibilityFilter> {
+    let record = service.get_visibility_policy(tenant_id).await?;
+    let policy = VisibilityPolicy {
+        role_restriction_enabled: record.role_restriction_enabled,
+        version: record.version,
+    };
+    Ok(VisibilityFilter::new(
+        &policy,
+        VisibilityViewer::new(viewer_role_codes.iter().cloned()),
+    ))
 }
 
 /// Fail-closed decision for an app-facing sub-resource read: unless the parent
@@ -227,8 +253,15 @@ async fn ensure_sub_resource_server_visible<R: McpRepository>(
     let Some(scope) = scope else {
         return Ok(());
     };
+    let visibility = catalog_visibility(service, tenant_id, scope.role_codes()).await?;
     let server_visible = service
-        .catalog_server_exists(tenant_id, scope.organization_id, scope.user_id, server_id)
+        .catalog_server_exists(
+            tenant_id,
+            scope.organization_id,
+            scope.user_id,
+            server_id,
+            &visibility,
+        )
         .await?;
     sub_resource_scope(server_visible)
 }
@@ -243,9 +276,11 @@ pub async fn get_catalog_server<R: McpRepository>(
     organization_id: u64,
     user_id: u64,
     server_key: &str,
+    viewer_role_codes: &[String],
 ) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
+    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
     let record = service
-        .get_catalog_server(tenant_id, organization_id, user_id, server_key)
+        .get_catalog_server(tenant_id, organization_id, user_id, server_key, &visibility)
         .await?
         .ok_or_else(|| catalog_server_not_found(server_key))?;
     // The store already applies the catalog lifecycle gate and the visibility
@@ -290,9 +325,11 @@ pub async fn list_catalog_servers<R: McpRepository>(
     organization_id: u64,
     user_id: u64,
     query: &SdkWorkListQuery,
+    viewer_role_codes: &[String],
 ) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
     query.validate()?;
     let filter = query.catalog_filter();
+    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
         .list_catalog_servers_page(
@@ -303,6 +340,7 @@ pub async fn list_catalog_servers<R: McpRepository>(
             query.search_keyword(),
             limit,
             offset,
+            &visibility,
         )
         .await?;
     Ok(page_data_from_total(items, total, query))
@@ -317,6 +355,34 @@ pub async fn list_owned_servers<R: McpRepository>(
     query.validate()?;
     let items = service.list_owned_servers(tenant_id, owner_user_id).await?;
     Ok(paginate_items(filter_servers(items, query), query))
+}
+
+/// Reads the tenant's role-restriction policy for the MCP catalog.
+pub async fn get_visibility_policy<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+) -> ApiResult<SdkWorkResourceData<VisibilityPolicyRecord>> {
+    Ok(item_data(service.get_visibility_policy(tenant_id).await?))
+}
+
+/// Flips the tenant's role-restriction policy with optimistic concurrency.
+pub async fn update_visibility_policy<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    role_restriction_enabled: bool,
+    expected_version: u64,
+    updated_by: u64,
+) -> ApiResult<SdkWorkResourceData<VisibilityPolicyRecord>> {
+    Ok(item_data(
+        service
+            .update_visibility_policy(
+                tenant_id,
+                role_restriction_enabled,
+                expected_version,
+                updated_by,
+            )
+            .await?,
+    ))
 }
 
 pub async fn get_server<R: McpRepository>(
@@ -505,7 +571,7 @@ pub async fn list_invocations<R: McpRepository>(
     query: &McpInvocationListQuery,
 ) -> ApiResult<SdkWorkPageData<McpInvocationRecord>> {
     if let Some(server_id) = query.server_id {
-        ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
+        ensure_sub_resource_server_visible(service, tenant_id, server_id, scope.clone()).await?;
     }
     query.validate()?;
     let user_id = invocation_user_scope(scope);
@@ -738,11 +804,11 @@ mod tests {
     fn invocation_user_scope_is_none_for_admin_and_owner_scoped_for_the_app() {
         assert_eq!(invocation_user_scope(None), None);
         assert_eq!(
-            invocation_user_scope(Some(CatalogScope::new(9, 42))),
+            invocation_user_scope(Some(CatalogScope::new(9, 42, Vec::new()))),
             Some(42)
         );
         assert_eq!(
-            invocation_user_scope(Some(CatalogScope::new(0, 0))),
+            invocation_user_scope(Some(CatalogScope::new(0, 0, Vec::new()))),
             Some(0)
         );
     }

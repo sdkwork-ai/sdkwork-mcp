@@ -155,6 +155,16 @@ impl ApiProblem {
         }
     }
 
+    /// A state conflict, such as an optimistic version that moved on. Rendered
+    /// as HTTP `409` (`API_SPEC.md` §15.4).
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            status: StatusCode::CONFLICT,
+            result_code: Some(SdkWorkResultCode::Conflict),
+        }
+    }
+
     pub fn internal_server_error(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
@@ -166,6 +176,7 @@ impl ApiProblem {
     fn framework_error(&self) -> WebFrameworkError {
         let kind = match self.status {
             StatusCode::BAD_REQUEST => WebFrameworkErrorKind::BadRequest,
+            StatusCode::CONFLICT => WebFrameworkErrorKind::Conflict,
             StatusCode::NOT_FOUND => WebFrameworkErrorKind::NotFound,
             StatusCode::FORBIDDEN => WebFrameworkErrorKind::Forbidden,
             StatusCode::INTERNAL_SERVER_ERROR => WebFrameworkErrorKind::InternalServerError,

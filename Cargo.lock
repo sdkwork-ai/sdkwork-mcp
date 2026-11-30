@@ -2176,7 +2176,10 @@ dependencies = [
 name = "sdkwork-iam-context-service"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "sdkwork-utils-rust",
+ "thiserror 2.0.18",
 ]
 
 [[package]]
@@ -2309,6 +2312,7 @@ dependencies = [
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-routes-mcp-shared",
+ "sdkwork-utils-rust",
  "sdkwork-web-axum",
  "sdkwork-web-core",
  "serde",

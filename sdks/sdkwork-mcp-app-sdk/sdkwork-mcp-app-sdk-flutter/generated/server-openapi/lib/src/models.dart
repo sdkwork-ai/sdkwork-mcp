@@ -2527,6 +2527,98 @@ class UpsertMcpPromptCommand {
   }
 }
 
+class VisibilityPolicyRecord {
+  final bool roleRestrictionEnabled;
+  final String version;
+  final String updatedAt;
+  final String updatedBy;
+
+  VisibilityPolicyRecord({
+    required this.roleRestrictionEnabled,
+    required this.version,
+    required this.updatedAt,
+    required this.updatedBy
+  });
+
+  factory VisibilityPolicyRecord.fromJson(Map<String, dynamic> json) {
+    return VisibilityPolicyRecord(
+      roleRestrictionEnabled: (() {
+        final value = json['role_restriction_enabled'];
+        if (value is! bool) {
+          throw FormatException('VisibilityPolicyRecord.role_restriction_enabled is required');
+        }
+        return value;
+      })(),
+      version: (() {
+        final value = json['version']?.toString();
+        if (value == null) {
+          throw FormatException('VisibilityPolicyRecord.version is required');
+        }
+        return value;
+      })(),
+      updatedAt: (() {
+        final value = json['updated_at']?.toString();
+        if (value == null) {
+          throw FormatException('VisibilityPolicyRecord.updated_at is required');
+        }
+        return value;
+      })(),
+      updatedBy: (() {
+        final value = json['updated_by']?.toString();
+        if (value == null) {
+          throw FormatException('VisibilityPolicyRecord.updated_by is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'role_restriction_enabled': roleRestrictionEnabled,
+      'version': version,
+      'updated_at': updatedAt,
+      'updated_by': updatedBy,
+    };
+  }
+}
+
+class UpdateVisibilityPolicyCommand {
+  final bool roleRestrictionEnabled;
+  final String expectedVersion;
+
+  UpdateVisibilityPolicyCommand({
+    required this.roleRestrictionEnabled,
+    required this.expectedVersion
+  });
+
+  factory UpdateVisibilityPolicyCommand.fromJson(Map<String, dynamic> json) {
+    return UpdateVisibilityPolicyCommand(
+      roleRestrictionEnabled: (() {
+        final value = json['role_restriction_enabled'];
+        if (value is! bool) {
+          throw FormatException('UpdateVisibilityPolicyCommand.role_restriction_enabled is required');
+        }
+        return value;
+      })(),
+      expectedVersion: (() {
+        final value = json['expected_version']?.toString();
+        if (value == null) {
+          throw FormatException('UpdateVisibilityPolicyCommand.expected_version is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'role_restriction_enabled': roleRestrictionEnabled,
+      'expected_version': expectedVersion,
+    };
+  }
+}
+
 class McpListCategoriesResponse {
   final int code;
   final dynamic data;

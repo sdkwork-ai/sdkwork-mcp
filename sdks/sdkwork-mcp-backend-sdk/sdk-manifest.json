@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 28,
+  "ownerOnlyOperationCount": 30,
   "operations": [
     {
       "method": "POST",
@@ -89,6 +89,11 @@
     },
     {
       "method": "GET",
+      "operationId": "mcpAdmin.getVisibilityPolicy",
+      "path": "/backend/v3/api/mcp/visibility_policy"
+    },
+    {
+      "method": "GET",
       "operationId": "mcpAdmin.listCategories",
       "path": "/backend/v3/api/mcp/categories"
     },
@@ -136,6 +141,11 @@
       "method": "PUT",
       "operationId": "mcpAdmin.updateServer",
       "path": "/backend/v3/api/mcp/servers/{serverKey}"
+    },
+    {
+      "method": "PUT",
+      "operationId": "mcpAdmin.updateVisibilityPolicy",
+      "path": "/backend/v3/api/mcp/visibility_policy"
     },
     {
       "method": "POST",

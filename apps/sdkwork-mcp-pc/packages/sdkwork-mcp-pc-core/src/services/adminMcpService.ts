@@ -13,6 +13,8 @@ import type {
   UpsertMcpResourceCommand,
   UpsertMcpServerCategoryCommand,
   UpsertMcpToolCommand,
+  UpdateVisibilityPolicyCommand,
+  VisibilityPolicyRecord,
 } from '@sdkwork/mcp-backend-sdk';
 
 import type { MCPClients } from '../clients';
@@ -22,6 +24,21 @@ const catalogListParams = { pageSize: 200 } as const;
 
 /** Page a filterless admin read requests when the caller names none. */
 const DEFAULT_ADMIN_LIST_PAGE_SIZE = 20;
+
+/** Reads the tenant's role-restriction switch for the MCP catalog. */
+export async function getAdminVisibilityPolicy(
+  clients: MCPClients,
+): Promise<VisibilityPolicyRecord> {
+  return clients.backend.mcp.mcpAdmin.getVisibilityPolicy();
+}
+
+/** Flips the tenant's role-restriction switch with optimistic concurrency. */
+export async function updateAdminVisibilityPolicy(
+  clients: MCPClients,
+  body: UpdateVisibilityPolicyCommand,
+): Promise<VisibilityPolicyRecord> {
+  return clients.backend.mcp.mcpAdmin.updateVisibilityPolicy(body);
+}
 
 /**
  * Catalog view filters accepted by the admin server list.

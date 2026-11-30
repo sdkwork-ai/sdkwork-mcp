@@ -69,6 +69,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         PERM_ADMIN_MARKETPLACE_READ,
     ),
     admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/visibility_policy",
+        "mcpAdmin.getVisibilityPolicy",
+        PERM_ADMIN_SERVER_MANAGE,
+    ),
+    abuse_sensitive_admin_route(
+        HttpMethod::Put,
+        "/backend/v3/api/mcp/visibility_policy",
+        "mcpAdmin.updateVisibilityPolicy",
+        PERM_ADMIN_SERVER_MANAGE,
+    ),
+    admin_route(
         HttpMethod::Post,
         "/backend/v3/api/mcp/servers",
         "mcpAdmin.createServer",

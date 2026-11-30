@@ -108,7 +108,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "e2c37989483e992a98c05d053f85dea4abcc28c654fcdd05b94693e5f7a4535c"
+      "sha256": "5710659f9275bb77deba5ef76475437d091da1bfc1f68cb69fc4eb703f179557"
     },
     {
       "path": "src/types/mcp-catalog-entry-record.ts",
@@ -279,6 +279,10 @@
       "sha256": "d1b2ca636027bf770317451e1a61f1948523a6f0781240f6266d025ac2f1d4e8"
     },
     {
+      "path": "src/types/update-visibility-policy-command.ts",
+      "sha256": "75b3f23a0028594784f9da3aaff5bbbe4c5df87b7c18cfe3d6cb9ddddeb00264"
+    },
+    {
       "path": "src/types/upsert-mcp-connector-command.ts",
       "sha256": "36be3065901da9d5cab61d38245bc9832756d23e1a2a13c24f09ec9576585ae7"
     },
@@ -301,6 +305,10 @@
     {
       "path": "src/types/upsert-own-mcp-connector-command.ts",
       "sha256": "c0d7f1a550d18050cc10189cd93acee2458a296b24927864cbc3a16e4fcd0982"
+    },
+    {
+      "path": "src/types/visibility-policy-record.ts",
+      "sha256": "a66e062f2b8ac38b9b9a1ac3ea971f5fdfb46de0efe93d295c48d70b244b0d32"
     },
     {
       "path": "tsconfig.json",

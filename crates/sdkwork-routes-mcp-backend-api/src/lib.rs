@@ -83,6 +83,15 @@ struct UpdateServerRequest {
     lifecycle_status: Option<McpLifecycleStatus>,
 }
 
+/// Tenant policy update for the MCP catalog. `expected_version = 0` creates the
+/// tenant's first policy row; any other value must match the stored version.
+#[derive(Debug, Deserialize)]
+struct UpdateVisibilityPolicyRequest {
+    role_restriction_enabled: bool,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    expected_version: u64,
+}
+
 #[derive(Debug, Deserialize)]
 struct UpsertCategoryRequest {
     category_code: String,
@@ -246,6 +255,10 @@ where
         )
         .route(paths::ADMIN_CATEGORY_MOVE, post(move_category_handler))
         .route(paths::ADMIN_SERVERS_LIST, get(list_servers_handler))
+        .route(
+            paths::ADMIN_VISIBILITY_POLICY,
+            get(get_visibility_policy_handler).put(update_visibility_policy_handler),
+        )
         .route(paths::ADMIN_SERVER_CREATE, post(create_server_handler))
         .route(paths::ADMIN_SERVER_UPDATE, put(update_server_handler))
         .route(paths::ADMIN_SERVER_DELETE, delete(delete_server_handler))
@@ -345,6 +358,58 @@ where
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             ok_json(list_servers(state.service.as_ref(), tenant_id, &query).await?)
+        }
+        .await,
+    )
+}
+
+async fn get_visibility_policy_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            sdkwork_routes_mcp_shared::get_visibility_policy(
+                state.service.as_ref(),
+                tenant_id,
+            )
+            .await
+        }
+        .await,
+    )
+}
+
+async fn update_visibility_policy_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<UpdateVisibilityPolicyRequest>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx =
+                resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            sdkwork_routes_mcp_shared::update_visibility_policy(
+                state.service.as_ref(),
+                write_ctx.tenant_id,
+                body.role_restriction_enabled,
+                body.expected_version,
+                write_ctx.operator_id,
+            )
+            .await
         }
         .await,
     )

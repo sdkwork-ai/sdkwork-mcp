@@ -7,8 +7,10 @@ use sdkwork_intelligence_mcp_service::{McpRepository, McpResult};
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord,
     McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::CatalogViewFilter;
+use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sqlx::PgPool;
 
 #[derive(Clone)]
@@ -48,8 +50,16 @@ impl McpRepository for SqlxMcpRepository {
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Vec<McpServerRecord>> {
-        postgres::list_catalog_servers(&self.pool, tenant_id, organization_id, user_id).await
+        postgres::list_catalog_servers(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            user_id,
+            visibility,
+        )
+        .await
     }
 
     async fn list_catalog_servers_page(
@@ -61,6 +71,7 @@ impl McpRepository for SqlxMcpRepository {
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
         postgres::list_catalog_servers_page(
             &self.pool,
@@ -71,6 +82,7 @@ impl McpRepository for SqlxMcpRepository {
             keyword,
             limit,
             offset,
+            visibility,
         )
         .await
     }
@@ -81,9 +93,17 @@ impl McpRepository for SqlxMcpRepository {
         organization_id: u64,
         user_id: u64,
         server_key: &str,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Option<McpServerRecord>> {
-        postgres::get_catalog_server(&self.pool, tenant_id, organization_id, user_id, server_key)
-            .await
+        postgres::get_catalog_server(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            user_id,
+            server_key,
+            visibility,
+        )
+        .await
     }
 
     async fn catalog_server_exists(
@@ -92,9 +112,41 @@ impl McpRepository for SqlxMcpRepository {
         organization_id: u64,
         user_id: u64,
         server_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<bool> {
-        postgres::catalog_server_exists(&self.pool, tenant_id, organization_id, user_id, server_id)
-            .await
+        postgres::catalog_server_exists(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            user_id,
+            server_id,
+            visibility,
+        )
+        .await
+    }
+
+    async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        postgres::get_visibility_policy(&self.pool, tenant_id).await
+    }
+
+    async fn update_visibility_policy(
+        &self,
+        tenant_id: u64,
+        role_restriction_enabled: bool,
+        expected_version: u64,
+        updated_by: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        postgres::update_visibility_policy(
+            &self.pool,
+            tenant_id,
+            role_restriction_enabled,
+            expected_version,
+            updated_by,
+        )
+        .await
     }
 
     async fn list_owned_servers(

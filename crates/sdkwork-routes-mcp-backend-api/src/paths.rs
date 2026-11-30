@@ -35,3 +35,4 @@ pub const ADMIN_PROMPT_GET: &str = "/backend/v3/api/mcp/servers/{serverId}/promp
 pub const ADMIN_PROMPT_DELETE: &str = "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}";
 pub const ADMIN_INVOCATIONS_LIST: &str = "/backend/v3/api/mcp/invocations";
 pub const ADMIN_INVOCATIONS_APPEND: &str = "/backend/v3/api/mcp/invocations";
+pub const ADMIN_VISIBILITY_POLICY: &str = "/backend/v3/api/mcp/visibility_policy";

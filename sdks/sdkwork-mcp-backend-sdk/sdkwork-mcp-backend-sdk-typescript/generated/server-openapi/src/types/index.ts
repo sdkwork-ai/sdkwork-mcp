@@ -33,6 +33,8 @@ export type { UpsertOwnMcpConnectorCommand } from './upsert-own-mcp-connector-co
 export type { UpsertMcpToolCommand } from './upsert-mcp-tool-command';
 export type { UpsertMcpResourceCommand } from './upsert-mcp-resource-command';
 export type { UpsertMcpPromptCommand } from './upsert-mcp-prompt-command';
+export type { VisibilityPolicyRecord } from './visibility-policy-record';
+export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-command';
 export type { McpAdminListCategoriesResponse } from './mcp-admin-list-categories-response';
 export type { McpAdminUpsertCategoryResponse } from './mcp-admin-upsert-category-response';
 export type { McpAdminGetCategoryResponse } from './mcp-admin-get-category-response';
@@ -61,3 +63,5 @@ export type { McpAdminGetPromptResponse } from './mcp-admin-get-prompt-response'
 export type { McpAdminDeletePromptResponse } from './mcp-admin-delete-prompt-response';
 export type { McpAdminListInvocationsResponse } from './mcp-admin-list-invocations-response';
 export type { McpAdminAppendInvocationResponse } from './mcp-admin-append-invocation-response';
+export type { McpAdminGetVisibilityPolicyResponse } from './mcp-admin-get-visibility-policy-response';
+export type { McpAdminUpdateVisibilityPolicyResponse } from './mcp-admin-update-visibility-policy-response';

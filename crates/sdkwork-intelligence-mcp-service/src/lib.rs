@@ -9,8 +9,10 @@ use async_trait::async_trait;
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::{trim, CatalogViewFilter};
+use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use thiserror::Error;
 
 /// Empty input clears a nullable field; non-empty input is trimmed and stored.
@@ -53,6 +55,8 @@ pub enum McpServiceError {
     NotFound(String),
     #[error("invalid argument: {0}")]
     InvalidArgument(String),
+    #[error("conflict: {0}")]
+    Conflict(String),
     #[error("repository error: {0}")]
     Repository(String),
 }
@@ -85,6 +89,7 @@ pub trait McpRepository: Send + Sync {
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Vec<McpServerRecord>>;
     /// Catalog-visible server listing, filtered and windowed by the store and
     /// scoped to the caller's organization and user id.
@@ -97,6 +102,7 @@ pub trait McpRepository: Send + Sync {
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<(Vec<McpServerRecord>, i64)>;
     /// Catalog-visible server lookup by key under the same lifecycle gate and
     /// visibility scope as [`McpRepository::list_catalog_servers`].
@@ -110,6 +116,7 @@ pub trait McpRepository: Send + Sync {
         organization_id: u64,
         user_id: u64,
         server_key: &str,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Option<McpServerRecord>>;
     /// True when `server_id` is catalog-visible to the caller, on the same
     /// lifecycle gate and visibility scope as
@@ -125,7 +132,16 @@ pub trait McpRepository: Send + Sync {
         organization_id: u64,
         user_id: u64,
         server_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<bool>;
+    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord>;
+    async fn update_visibility_policy(
+        &self,
+        tenant_id: u64,
+        role_restriction_enabled: bool,
+        expected_version: u64,
+        updated_by: u64,
+    ) -> McpResult<VisibilityPolicyRecord>;
     async fn list_owned_servers(
         &self,
         tenant_id: u64,
@@ -370,9 +386,10 @@ impl<R: McpRepository> McpService<R> {
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Vec<McpServerRecord>> {
         self.repository
-            .list_catalog_servers(tenant_id, organization_id, user_id)
+            .list_catalog_servers(tenant_id, organization_id, user_id, visibility)
             .await
     }
 
@@ -387,6 +404,7 @@ impl<R: McpRepository> McpService<R> {
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
         self.repository
             .list_catalog_servers_page(
@@ -397,6 +415,7 @@ impl<R: McpRepository> McpService<R> {
                 keyword,
                 limit,
                 offset,
+                visibility,
             )
             .await
     }
@@ -409,10 +428,11 @@ impl<R: McpRepository> McpService<R> {
         organization_id: u64,
         user_id: u64,
         server_key: &str,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Option<McpServerRecord>> {
         validation::validate_server_key(server_key)?;
         self.repository
-            .get_catalog_server(tenant_id, organization_id, user_id, server_key)
+            .get_catalog_server(tenant_id, organization_id, user_id, server_key, visibility)
             .await
     }
 
@@ -424,9 +444,34 @@ impl<R: McpRepository> McpService<R> {
         organization_id: u64,
         user_id: u64,
         server_id: u64,
+        visibility: &VisibilityFilter,
     ) -> McpResult<bool> {
         self.repository
-            .catalog_server_exists(tenant_id, organization_id, user_id, server_id)
+            .catalog_server_exists(tenant_id, organization_id, user_id, server_id, visibility)
+            .await
+    }
+
+    pub async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        self.repository.get_visibility_policy(tenant_id).await
+    }
+
+    pub async fn update_visibility_policy(
+        &self,
+        tenant_id: u64,
+        role_restriction_enabled: bool,
+        expected_version: u64,
+        updated_by: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        self.repository
+            .update_visibility_policy(
+                tenant_id,
+                role_restriction_enabled,
+                expected_version,
+                updated_by,
+            )
             .await
     }
 

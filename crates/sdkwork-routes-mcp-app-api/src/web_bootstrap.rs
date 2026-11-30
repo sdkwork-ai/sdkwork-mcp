@@ -44,6 +44,7 @@ fn mcp_app_context_from_web_request(context: &WebRequestContext) -> Option<McpAp
         actor_id,
         organization_id,
         session_id,
+        viewer_role_codes: principal.role_codes().to_vec(),
     })
 }
 
