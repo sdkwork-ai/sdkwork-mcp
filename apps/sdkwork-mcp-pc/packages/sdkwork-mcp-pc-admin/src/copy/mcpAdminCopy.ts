@@ -178,16 +178,14 @@ const en = {
     fields: {
       serverKey: 'Server key',
       name: 'Name',
+      description: 'Description',
       transport: 'Transport',
+      visibility: 'Visibility',
       categoryCode: 'Category code',
+      noCategory: 'No category',
       tags: 'Tags',
       tagsHint: 'Comma-separated',
       icon: 'Icon',
-    },
-    /** Seed values for a new server; identifiers stay untranslated. */
-    seed: {
-      name: 'Demo MCP Server',
-      description: 'Sample MCP server registered through admin console.',
     },
     delete: {
       title: 'Delete MCP server?',
@@ -508,15 +506,14 @@ const zh: McpAdminCopy = {
     fields: {
       serverKey: '服务标识',
       name: '名称',
+      description: '描述',
       transport: '传输方式',
+      visibility: '可见范围',
       categoryCode: '分类编码',
+      noCategory: '不指定分类',
       tags: '标签',
       tagsHint: '逗号分隔',
       icon: '图标',
-    },
-    seed: {
-      name: '演示 MCP 服务',
-      description: '通过管理控制台注册的示例 MCP 服务。',
     },
     delete: {
       title: '删除 MCP 服务？',

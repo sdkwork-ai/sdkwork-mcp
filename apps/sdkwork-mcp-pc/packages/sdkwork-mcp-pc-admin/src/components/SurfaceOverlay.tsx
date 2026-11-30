@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 
 import { useMcpAdminCopy } from '../copy/mcpAdminCopy';
+import { useFocusTrap } from './useFocusTrap';
 
 export interface SurfaceDrawerProps {
   open: boolean;
@@ -13,8 +14,49 @@ export interface SurfaceDrawerProps {
 }
 
 /**
- * Right-side operation drawer for list CRUD. Host styles target
- * `.sdkwork-surface-drawer-*` inside skills/mcp console surfaces.
+ * Number of mounted overlays that currently hide document scrolling.
+ *
+ * A drawer and a confirmation dialog can be open at the same time, so the lock
+ * is reference counted: only the outermost overlay restores the original
+ * `body` overflow, and the inner one closing first cannot re-enable scrolling
+ * behind a still-open surface.
+ */
+let bodyScrollLocks = 0;
+/** `body` overflow captured before the outermost overlay locked scrolling. */
+let savedBodyOverflow = '';
+
+/**
+ * Locks page scrolling while a modal surface is open.
+ *
+ * Dialogs render over the page but do not stop wheel or touch scrolling from
+ * reaching the document, so without this the list behind an open drawer still
+ * moves while the operator fills the form.
+ */
+function useBodyScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    if (bodyScrollLocks === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+    }
+    bodyScrollLocks += 1;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      bodyScrollLocks = Math.max(0, bodyScrollLocks - 1);
+      if (bodyScrollLocks === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
+    };
+  }, [active]);
+}
+
+/**
+ * Right-side operation drawer for admin list CRUD.
+ *
+ * Hosts define no `.sdkwork-surface-drawer-*` stylesheet, so the drawer carries
+ * its full presentation as Tailwind utilities: a fixed viewport overlay, a
+ * right-anchored panel with its own scroll area, focus trapping and Escape
+ * dismissal. The `sdkwork-surface-drawer-*` hooks stay on the elements so a
+ * host that does define them can still restyle the surface.
  */
 export function SurfaceDrawer({
   open,
@@ -26,37 +68,80 @@ export function SurfaceDrawer({
   size = 'lg',
 }: SurfaceDrawerProps) {
   const copy = useMcpAdminCopy();
+  const titleId = useId();
+  const descriptionId = useId();
+  const { containerRef, onKeyDown } = useFocusTrap<HTMLElement>(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [open, onClose]);
+
+  useBodyScrollLock(open);
+
   if (!open) return null;
   return (
-    <div className="sdkwork-surface-drawer-root" role="presentation">
+    <div
+      className="sdkwork-surface-drawer-root fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[1px]"
+      role="presentation"
+    >
       <button
         type="button"
-        className="sdkwork-surface-drawer-backdrop"
+        tabIndex={-1}
+        className="sdkwork-surface-drawer-backdrop absolute inset-0 h-full w-full cursor-default border-0 bg-transparent p-0"
         aria-label={copy.common.close}
         onClick={onClose}
       />
       <aside
-        className={`sdkwork-surface-drawer-panel sdkwork-surface-drawer-panel--${size}`}
+        ref={containerRef}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        className={`sdkwork-surface-drawer-panel sdkwork-surface-drawer-panel--${size} relative flex h-full w-full flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none dark:border-white/10 dark:bg-[#17191f] ${
+          size === 'lg' ? 'max-w-2xl' : 'max-w-lg'
+        }`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="sdkwork-surface-drawer-title"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
       >
-        <header className="sdkwork-surface-drawer-header">
-          <div>
-            <h3 id="sdkwork-surface-drawer-title">{title}</h3>
-            {description ? <p>{description}</p> : null}
+        <header className="sdkwork-surface-drawer-header flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-white/10">
+          <div className="min-w-0">
+            <h3
+              id={titleId}
+              className="truncate text-base font-semibold text-slate-900 dark:text-zinc-100"
+            >
+              {title}
+            </h3>
+            {description ? (
+              <p
+                id={descriptionId}
+                className="mt-1 text-sm leading-5 text-slate-500 dark:text-zinc-400"
+              >
+                {description}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
-            className="sdkwork-surface-drawer-close"
+            className="sdkwork-surface-drawer-close rounded p-1 text-lg leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
             onClick={onClose}
             aria-label={copy.common.close}
           >
             ×
           </button>
         </header>
-        <div className="sdkwork-surface-drawer-body">{children}</div>
-        {footer ? <footer className="sdkwork-surface-drawer-footer">{footer}</footer> : null}
+        <div className="sdkwork-surface-drawer-body min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {children}
+        </div>
+        {footer ? (
+          <footer className="sdkwork-surface-drawer-footer flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-white/10">
+            {footer}
+          </footer>
+        ) : null}
       </aside>
     </div>
   );
@@ -86,35 +171,66 @@ export function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   const copy = useMcpAdminCopy();
+  const titleId = useId();
+  const descriptionId = useId();
+  const { containerRef, onKeyDown } = useFocusTrap<HTMLDivElement>(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy && !event.defaultPrevented) onCancel();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [open, busy, onCancel]);
+
+  useBodyScrollLock(open);
+
   if (!open) return null;
   return (
-    <div className="sdkwork-surface-modal-root" role="presentation">
+    <div
+      className="sdkwork-surface-modal-root fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+      role="presentation"
+    >
       <button
         type="button"
-        className="sdkwork-surface-drawer-backdrop"
+        tabIndex={-1}
+        className="sdkwork-surface-drawer-backdrop absolute inset-0 h-full w-full cursor-default border-0 bg-transparent p-0"
         aria-label={copy.common.close}
         onClick={onCancel}
         disabled={busy}
       />
       <div
-        className="sdkwork-surface-modal-panel"
+        ref={containerRef}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        className="sdkwork-surface-modal-panel relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl focus:outline-none dark:border-white/10 dark:bg-[#17191f]"
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="sdkwork-surface-modal-title"
-        aria-describedby="sdkwork-surface-modal-description"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
       >
-        <h3 id="sdkwork-surface-modal-title">{title}</h3>
-        <p id="sdkwork-surface-modal-description">{description}</p>
-        <div className="sdkwork-surface-modal-actions">
-          <button type="button" className="sdkwork-surface-modal-cancel" onClick={onCancel} disabled={busy}>
+        <h3 id={titleId} className="text-base font-semibold text-slate-900 dark:text-zinc-100">
+          {title}
+        </h3>
+        <p id={descriptionId} className="mt-2 text-sm leading-6 text-slate-500 dark:text-zinc-400">
+          {description}
+        </p>
+        <div className="sdkwork-surface-modal-actions mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            className="sdkwork-surface-modal-cancel rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            onClick={onCancel}
+            disabled={busy}
+          >
             {cancelLabel}
           </button>
           <button
             type="button"
             className={
               tone === 'danger'
-                ? 'sdkwork-surface-modal-confirm sdkwork-surface-modal-confirm--danger'
-                : 'sdkwork-surface-modal-confirm'
+                ? 'sdkwork-surface-modal-confirm sdkwork-surface-modal-confirm--danger rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-60'
+                : 'sdkwork-surface-modal-confirm rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60'
             }
             onClick={onConfirm}
             disabled={busy}

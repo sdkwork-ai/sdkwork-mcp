@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   Button,
@@ -42,6 +42,7 @@ export function AdminServerDetailPage() {
   const copy = useMcpAdminCopy();
   const serversBasePath = useMcpAdminServersBasePath();
   const { serverKey = '' } = useParams();
+  const connectorFormId = useId();
   const [tab, setTab] = useState<AdminTab>('connectors');
   const [error, setError] = useState<string | null>(null);
   const [connectorForm, setConnectorForm] = useState<UpsertMcpConnectorCommand>(defaultConnector);
@@ -211,10 +212,28 @@ export function AdminServerDetailPage() {
             open={connectorDrawerOpen}
             title={copy.serverDetail.connectors.drawer.title}
             onClose={() => setConnectorDrawerOpen(false)}
+            footer={(
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setConnectorDrawerOpen(false)}
+                >
+                  {copy.common.cancel}
+                </Button>
+                <Button type="submit" form={connectorFormId}>
+                  {copy.serverDetail.connectors.save}
+                </Button>
+              </div>
+            )}
           >
             {/* `skills-console-form` is the host console contract; `grid gap-4` covers the
                 standalone `sdkwork-mcp-pc` app, whose Tailwind entry defines no contract. */}
-            <form onSubmit={onCreateConnector} className="skills-console-form grid gap-4">
+            <form
+              id={connectorFormId}
+              onSubmit={onCreateConnector}
+              className="skills-console-form grid gap-4"
+            >
               <Field label={copy.serverDetail.fields.connectorKey}>
                 <TextInput
                   value={connectorForm.connector_key}
@@ -260,12 +279,6 @@ export function AdminServerDetailPage() {
                   }
                 />
               </Field>
-              <div className="sdkwork-surface-drawer-form-actions">
-                <Button type="button" variant="secondary" onClick={() => setConnectorDrawerOpen(false)}>
-                  {copy.common.cancel}
-                </Button>
-                <Button type="submit">{copy.serverDetail.connectors.save}</Button>
-              </div>
             </form>
           </SurfaceDrawer>
           <ConfirmModal

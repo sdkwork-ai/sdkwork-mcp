@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useId, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
@@ -89,6 +89,7 @@ export function AdminCapabilityPanel({
 }) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
+  const formId = useId();
   const [kind, setKind] = useState<CapabilityKind>('tool');
   const [error, setError] = useState<string | null>(null);
   const defaultConnectorId = connectors[0]?.id ?? '';
@@ -226,10 +227,20 @@ export function AdminCapabilityPanel({
         open={drawerOpen}
         title={copy.capabilities.save(kindLabel)}
         onClose={() => setDrawerOpen(false)}
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setDrawerOpen(false)}>
+              {copy.common.cancel}
+            </Button>
+            <Button type="submit" form={formId}>
+              {copy.capabilities.save(kindLabel)}
+            </Button>
+          </div>
+        )}
       >
         {/* `skills-console-form` is the host console contract; `grid gap-4` covers the
             standalone `sdkwork-mcp-pc` app, whose Tailwind entry defines no contract. */}
-        <form onSubmit={onSubmit} className="skills-console-form grid gap-4">
+        <form id={formId} onSubmit={onSubmit} className="skills-console-form grid gap-4">
           <Field label={copy.capabilities.fields.connector}>
             <SelectInput
               value={
@@ -349,12 +360,6 @@ export function AdminCapabilityPanel({
               </Field>
             </>
           ) : null}
-          <div className="sdkwork-surface-drawer-form-actions">
-            <Button type="button" variant="secondary" onClick={() => setDrawerOpen(false)}>
-              {copy.common.cancel}
-            </Button>
-            <Button type="submit">{copy.capabilities.save(kindLabel)}</Button>
-          </div>
         </form>
       </SurfaceDrawer>
     </div>

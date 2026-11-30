@@ -33,8 +33,24 @@ test('admin uses backend mcpAdmin services', () => {
     path.join(appRoot, 'packages/sdkwork-mcp-pc-admin/src/pages/AdminServersPage.tsx'),
     'utf8',
   );
-  assert.match(servers, /createAdminServer/);
+  assert.match(servers, /listAdminServers/);
+  assert.match(servers, /deleteAdminServer/);
   assert.doesNotMatch(servers, /skillPackages/);
+});
+
+test('admin mounts the create server form as a drawer', () => {
+  const appRootPath = path.join(appRoot, 'packages/sdkwork-mcp-pc-admin/src');
+  const servers = fs.readFileSync(path.join(appRootPath, 'pages/AdminServersPage.tsx'), 'utf8');
+  assert.match(servers, /CreateMcpServerDrawer/);
+  assert.doesNotMatch(servers, /<form/);
+
+  const drawer = fs.readFileSync(
+    path.join(appRootPath, 'components/CreateMcpServerDrawer.tsx'),
+    'utf8',
+  );
+  assert.match(drawer, /createAdminServer/);
+  assert.match(drawer, /<SurfaceDrawer/);
+  assert.doesNotMatch(drawer, /skillPackages/);
 });
 
 test('admin capability panel uses upsert admin services', () => {

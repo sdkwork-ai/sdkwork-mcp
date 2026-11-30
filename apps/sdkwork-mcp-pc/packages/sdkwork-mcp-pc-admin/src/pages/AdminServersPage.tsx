@@ -1,60 +1,30 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isBlank, trim } from '@sdkwork/utils';
 import {
   Badge,
   Button,
-  Field,
   healthTone,
   normalizeAllowedRoleCodes,
   PageHeader,
-  RoleMultiSelect,
   TextInput,
 } from '@sdkwork/mcp-pc-commons';
-import { isDrivePackageRef } from '@sdkwork/mcp-pc-commons/driveUri';
 import {
-  createAdminServer,
-  createMcpServerIconImageService,
   deleteAdminServer,
   listAdminCategories,
   listAdminServers,
-  updateAdminServer,
   useAsyncResource,
   useMCPClients,
   type AdminServerListFilters,
-  type CreateMcpServerCommand,
   type McpServerCategoryRecord,
   type McpServerRecord,
 } from '@sdkwork/mcp-pc-core';
-import {
-  DriveUploadImage,
-  useDriveUploadImageController,
-  useDriveUploadImageSnapshot,
-} from 'sdkwork-drive-pc-upload-image';
 
 import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from '../components/AdminListPagination';
-import { ConfirmModal, SurfaceDrawer } from '../components/SurfaceOverlay.tsx';
+import { CreateMcpServerDrawer } from '../components/CreateMcpServerDrawer.tsx';
+import { ConfirmModal } from '../components/SurfaceOverlay.tsx';
 import { mcpAdminLabel, useMcpAdminCopy, type McpAdminCopy } from '../copy/mcpAdminCopy';
 import { useMcpAdminServersBasePath } from '../routeContext';
-
-/**
- * Seed for a new server. Display name and description are copy so a Chinese
- * console does not prefill English; the key, category code, tag and transport
- * are identifiers and stay untranslated.
- */
-function createServerForm(copy: McpAdminCopy): CreateMcpServerCommand {
-  return {
-    server_key: 'mcp.demo.sample',
-    name: copy.servers.seed.name,
-    description: copy.servers.seed.description,
-    transport: 'stdio',
-    visibility: 'tenant',
-    category_code: 'general',
-    tags: ['demo'],
-    allowed_role_codes: [],
-    icon_ref: '',
-  };
-}
 
 /** Role column summary: an empty assignment means every role. */
 function roleSummary(copy: McpAdminCopy, codes: readonly string[] | null | undefined): string {
@@ -108,9 +78,7 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
   const serversBasePath = useMcpAdminServersBasePath();
-  const [form, setForm] = useState<CreateMcpServerCommand>(() => createServerForm(copy));
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<OwnedServer | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -181,48 +149,6 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
       setPage(totalPages);
     }
   }, [page, totalPages]);
-
-  // Persist-first icon flow: the server record does not exist while the picker
-  // is open, so the controller holds the picked image in `pending` and the
-  // upload runs after `createAdminServer` returns the entity id (DRIVE_SPEC.md
-  // section 18.3 — appResourceId must anchor an existing entity).
-  const iconService = useMemo(() => createMcpServerIconImageService(clients.drive), [clients]);
-  const iconController = useDriveUploadImageController({ service: iconService, accept: ['image/*'] });
-  const iconSnapshot = useDriveUploadImageSnapshot(iconController);
-  const iconRefText = iconSnapshot.values[iconSnapshot.values.length - 1]?.uri ?? '';
-
-  function closeCreateDrawer() {
-    setCreateOpen(false);
-    iconController.clear();
-  }
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      const record = await createAdminServer(clients, {
-        ...form,
-        tags: form.tags?.filter((tag) => !isBlank(trim(tag))),
-      });
-      const uploaded = await iconController.uploadPending({ appResourceId: record.id });
-      const iconRef = uploaded[uploaded.length - 1]?.uri;
-      if (iconRef !== undefined && !isDrivePackageRef(iconRef)) {
-        throw new Error(copy.common.iconRefInvalid);
-      }
-      if (iconRef !== undefined) {
-        await updateAdminServer(clients, record.server_key, { icon_ref: iconRef });
-      }
-      setForm(createServerForm(copy));
-      iconController.clear();
-      setCreateOpen(false);
-      await reload();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   async function confirmDelete() {
     if (!deleteTarget) {
@@ -395,83 +321,16 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
         ) : null}
       </div>
 
-      <SurfaceDrawer
-        open={createOpen}
-        title={copy.servers.drawer.title}
-        description={copy.servers.drawer.description}
-        onClose={closeCreateDrawer}
-      >
-        {/* `skills-console-form` is the host console contract (`display:grid; gap:14px;
-            max-width:40rem`); `grid gap-4` covers the standalone `sdkwork-mcp-pc` app,
-            whose Tailwind entry defines no console contract at all. */}
-        <form onSubmit={onSubmit} className="skills-console-form grid gap-4">
-          <Field label={copy.servers.fields.serverKey}>
-            <TextInput
-              value={form.server_key}
-              onChange={(event) => setForm({ ...form, server_key: event.target.value })}
-              required
-            />
-          </Field>
-          <Field label={copy.servers.fields.name}>
-            <TextInput
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
-              required
-            />
-          </Field>
-          <Field label={copy.servers.fields.transport}>
-            <TextInput
-              value={form.transport}
-              onChange={(event) => setForm({ ...form, transport: event.target.value })}
-              required
-            />
-          </Field>
-          <Field label={copy.servers.fields.categoryCode}>
-            <TextInput
-              value={form.category_code ?? ''}
-              onChange={(event) => setForm({ ...form, category_code: event.target.value })}
-            />
-          </Field>
-          <Field label={copy.servers.fields.tags} hint={copy.servers.fields.tagsHint}>
-            <TextInput
-              value={(form.tags ?? []).join(', ')}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  tags: event.target.value.split(',').map((value) => trim(value)).filter(Boolean),
-                })
-              }
-            />
-          </Field>
-          <RoleMultiSelect
-            value={form.allowed_role_codes ?? []}
-            onChange={(allowed_role_codes) => setForm({ ...form, allowed_role_codes })}
-          />
-          <Field label={copy.servers.fields.icon}>
-            <DriveUploadImage
-              controller={iconController}
-              service={iconService}
-              shape="circle"
-              sizePx={64}
-              accept={['image/*']}
-              copy={copy.icon}
-            />
-            {iconRefText ? (
-              <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
-                {iconRefText}
-              </span>
-            ) : null}
-          </Field>
-          <div className="sdkwork-surface-drawer-form-actions">
-            <Button type="button" variant="secondary" onClick={closeCreateDrawer}>
-              {copy.common.cancel}
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? copy.servers.creating : copy.servers.create}
-            </Button>
-          </div>
-        </form>
-      </SurfaceDrawer>
+      {createOpen ? (
+        <CreateMcpServerDrawer
+          categories={categories ?? []}
+          onClose={() => setCreateOpen(false)}
+          onCreated={async () => {
+            setCreateOpen(false);
+            await reload();
+          }}
+        />
+      ) : null}
 
       <ConfirmModal
         open={deleteTarget != null}
