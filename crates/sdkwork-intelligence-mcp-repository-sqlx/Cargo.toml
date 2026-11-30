@@ -15,5 +15,9 @@ sdkwork-id-core.workspace = true
 sdkwork-intelligence-mcp-service = { workspace = true }
 sdkwork-mcp-contract.workspace = true
 sdkwork-utils-rust.workspace = true
+sdkwork-featured-contract.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

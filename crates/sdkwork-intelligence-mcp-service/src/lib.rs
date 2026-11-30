@@ -1,19 +1,31 @@
+mod featured;
+mod in_memory;
 mod validation;
 
+#[cfg(test)]
+mod featured_tests;
 #[cfg(test)]
 mod validation_tests;
 
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
+use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
     VisibilityPolicyRecord,
 };
-use sdkwork_utils_rust::{trim, CatalogViewFilter};
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
+use sdkwork_utils_rust::{trim, CatalogViewFilter};
 use thiserror::Error;
+
+pub use featured::{
+    is_mcp_featured_scope, validate_featured_shelf_command, FeaturedShelfAdminRecord,
+    FeaturedShelfMemberCommand, UpsertFeaturedShelfCommand, FEATURED_KINDS, FEATURED_MCP_SCOPE,
+    FEATURED_VISIBILITIES,
+};
+pub use in_memory::InMemoryMcpRepository;
 
 /// Empty input clears a nullable field; non-empty input is trimmed and stored.
 fn clearable(value: String) -> Option<String> {
@@ -348,6 +360,44 @@ pub trait McpRepository: Send + Sync {
         &self,
         record: McpInvocationRecord,
     ) -> McpResult<McpInvocationRecord>;
+
+    /// Curated MCP shelves of one scope, each with its members in curation
+    /// order, as consuming surfaces read them (curation only).
+    async fn list_featured_shelves(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+    ) -> McpResult<Vec<FeaturedShelfRecord>>;
+
+    /// Curated MCP shelves of one scope with the visibility and role columns
+    /// Admin edits. The consuming App surface keeps using
+    /// [`Self::list_featured_shelves`], which projects the shared contract
+    /// record only.
+    async fn list_featured_shelves_admin(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+    ) -> McpResult<Vec<FeaturedShelfAdminRecord>>;
+
+    /// Place or replace one shelf together with its whole member set.
+    ///
+    /// Replacing the set keeps curation editing idempotent: the request carries
+    /// the members the shelf should end up with, and a member dropped from the
+    /// list is dropped from the shelf.
+    async fn upsert_featured_shelf(
+        &self,
+        tenant_id: u64,
+        operator_id: u64,
+        command: &UpsertFeaturedShelfCommand,
+    ) -> McpResult<FeaturedShelfAdminRecord>;
+
+    /// Remove one shelf and its members. A missing shelf is not an error.
+    async fn delete_featured_shelf(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+        shelf_code: &str,
+    ) -> McpResult<()>;
 }
 
 pub struct McpService<R: McpRepository> {
@@ -451,10 +501,7 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
-    pub async fn get_visibility_policy(
-        &self,
-        tenant_id: u64,
-    ) -> McpResult<VisibilityPolicyRecord> {
+    pub async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
         self.repository.get_visibility_policy(tenant_id).await
     }
 

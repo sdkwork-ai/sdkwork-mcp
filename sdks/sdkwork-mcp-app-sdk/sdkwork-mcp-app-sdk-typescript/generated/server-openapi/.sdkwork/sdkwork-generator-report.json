@@ -11,34 +11,51 @@
   "status": "ok",
   "mode": "apply",
   "hasChanges": true,
-  "hasDestructiveChanges": false,
-  "changeFingerprint": "bfd1db447d49144aacdef542b5a227331cafe93c32517f7e23eb644fa1ade1a2",
+  "hasDestructiveChanges": true,
+  "changeFingerprint": "f015869d0c71bc57df6559593afb6f64cf2a4b3744524e56881dc4c5db9be4e1",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
+      "api-surface",
       "models"
     ],
     "details": [
       {
+        "area": "api-surface",
+        "paths": [
+          "src/api/mcp.ts"
+        ]
+      },
+      {
         "area": "models",
         "paths": [
+          "src/types/featured-shelf-admin-record.ts",
+          "src/types/featured-shelf-item-record.ts",
+          "src/types/featured-shelf-member-command.ts",
+          "src/types/featured-shelf-record.ts",
+          "src/types/index.d.ts",
           "src/types/index.ts",
-          "src/types/update-visibility-policy-command.ts",
-          "src/types/visibility-policy-record.ts"
+          "src/types/mcp-list-featured-shelves-response.ts",
+          "src/types/update-visibility-policy-command.d.ts",
+          "src/types/upsert-featured-shelf-command.ts",
+          "src/types/visibility-policy-record.d.ts"
         ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: models. Verification is required."
+    "summary": "Detected impact areas: api-surface, models. Verification is required."
   },
   "executionDecision": {
     "schemaVersion": 1,
-    "riskLevel": "medium",
+    "riskLevel": "high",
     "nextAction": "verify",
     "requiresManualReview": false,
     "applyRequiresExpectedFingerprint": false,
     "summary": "Changes have been applied. Run the required verification plan now.",
     "reasons": [
+      "backed-up-generated-files",
+      "deleted-generated-files",
+      "manual-review-required",
       "verification-required"
     ]
   },
@@ -50,7 +67,7 @@
         "id": "verify-check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -68,7 +85,7 @@
         "id": "verify-build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: models.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -87,13 +104,13 @@
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: models. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -111,7 +128,7 @@
         "id": "build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: models.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -141,27 +158,32 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 78,
-    "models": 54,
+    "totalFiles": 84,
+    "models": 60,
     "apis": 1,
-    "types": 56
+    "types": 62
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 3,
+    "writtenFiles": 8,
     "skippedScaffoldFiles": 2,
-    "skippedUnchangedGeneratedFiles": 73,
-    "deletedGeneratedFiles": 0,
+    "skippedUnchangedGeneratedFiles": 74,
+    "deletedGeneratedFiles": 3,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "bfd1db447d49144aacdef542b5a227331cafe93c32517f7e23eb644fa1ade1a2",
+    "changeFingerprint": "f015869d0c71bc57df6559593afb6f64cf2a4b3744524e56881dc4c5db9be4e1",
     "changes": {
       "createdGeneratedFiles": [
-        "src/types/update-visibility-policy-command.ts",
-        "src/types/visibility-policy-record.ts"
+        "src/types/featured-shelf-admin-record.ts",
+        "src/types/featured-shelf-item-record.ts",
+        "src/types/featured-shelf-member-command.ts",
+        "src/types/featured-shelf-record.ts",
+        "src/types/mcp-list-featured-shelves-response.ts",
+        "src/types/upsert-featured-shelf-command.ts"
       ],
       "updatedGeneratedFiles": [
+        "src/api/mcp.ts",
         "src/types/index.ts"
       ],
       "unchangedGeneratedFiles": [
@@ -177,7 +199,6 @@
         "sdkwork-sdk.json",
         "src/api/base.ts",
         "src/api/index.ts",
-        "src/api/mcp.ts",
         "src/api/paths.ts",
         "src/auth/index.ts",
         "src/http/client.ts",
@@ -231,50 +252,74 @@
         "src/types/update-mcp-server-category-command.ts",
         "src/types/update-mcp-server-command.ts",
         "src/types/update-own-mcp-server-command.ts",
+        "src/types/update-visibility-policy-command.ts",
         "src/types/upsert-mcp-connector-command.ts",
         "src/types/upsert-mcp-prompt-command.ts",
         "src/types/upsert-mcp-resource-command.ts",
         "src/types/upsert-mcp-server-category-command.ts",
         "src/types/upsert-mcp-tool-command.ts",
         "src/types/upsert-own-mcp-connector-command.ts",
+        "src/types/visibility-policy-record.ts",
         "tsconfig.json"
       ],
-      "deletedGeneratedFiles": [],
+      "deletedGeneratedFiles": [
+        "src/types/index.d.ts",
+        "src/types/update-visibility-policy-command.d.ts",
+        "src/types/visibility-policy-record.d.ts"
+      ],
       "scaffoldedFiles": [],
       "preservedScaffoldFiles": [
         "custom/build-runtime.mjs",
         "custom/README.md"
       ],
-      "backedUpFiles": []
+      "backedUpFiles": [
+        "src/types/index.d.ts",
+        "src/types/update-visibility-policy-command.d.ts",
+        "src/types/visibility-policy-record.d.ts"
+      ]
     },
     "impact": {
       "schemaVersion": 1,
       "areas": [
+        "api-surface",
         "models"
       ],
       "details": [
         {
+          "area": "api-surface",
+          "paths": [
+            "src/api/mcp.ts"
+          ]
+        },
+        {
           "area": "models",
           "paths": [
+            "src/types/featured-shelf-admin-record.ts",
+            "src/types/featured-shelf-item-record.ts",
+            "src/types/featured-shelf-member-command.ts",
+            "src/types/featured-shelf-record.ts",
+            "src/types/index.d.ts",
             "src/types/index.ts",
-            "src/types/update-visibility-policy-command.ts",
-            "src/types/visibility-policy-record.ts"
+            "src/types/mcp-list-featured-shelves-response.ts",
+            "src/types/update-visibility-policy-command.d.ts",
+            "src/types/upsert-featured-shelf-command.ts",
+            "src/types/visibility-policy-record.d.ts"
           ]
         }
       ],
       "requiresVerification": true,
-      "summary": "Detected impact areas: models. Verification is required."
+      "summary": "Detected impact areas: api-surface, models. Verification is required."
     },
     "verificationPlan": {
       "shouldRun": true,
       "runPhase": "now",
-      "summary": "Detected impact areas: models. Verification is required. Run the required verification commands now against the generated SDK output.",
+      "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
       "steps": [
         {
           "id": "check",
           "title": "Unified package check",
           "required": true,
-          "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+          "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
           "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
@@ -292,7 +337,7 @@
           "id": "build",
           "title": "Unified package build",
           "required": true,
-          "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: models.",
+          "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
           "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
@@ -310,16 +355,23 @@
     },
     "executionDecision": {
       "schemaVersion": 1,
-      "riskLevel": "medium",
+      "riskLevel": "high",
       "nextAction": "verify",
       "requiresManualReview": false,
       "applyRequiresExpectedFingerprint": false,
       "summary": "Changes have been applied. Run the required verification plan now.",
       "reasons": [
+        "backed-up-generated-files",
+        "deleted-generated-files",
+        "manual-review-required",
         "verification-required"
       ]
     },
-    "backedUpFiles": [],
+    "backedUpFiles": [
+      "src/types/index.d.ts",
+      "src/types/update-visibility-policy-command.d.ts",
+      "src/types/visibility-policy-record.d.ts"
+    ],
     "preservedLegacyFiles": false
   }
 }

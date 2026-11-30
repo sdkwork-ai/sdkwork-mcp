@@ -15,7 +15,9 @@ use axum::{
     routing::{delete, get, patch, post, put},
     Json, Router,
 };
-use sdkwork_intelligence_mcp_service::{McpCategoryMoveDirection, McpCategoryUpdate, McpService};
+use sdkwork_intelligence_mcp_service::{
+    McpCategoryMoveDirection, McpCategoryUpdate, McpService, UpsertFeaturedShelfCommand,
+};
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpAuthKind, McpInvocationKind, McpLifecycleStatus,
     McpPublishStatus, McpTransportKind, McpVisibility,
@@ -23,6 +25,10 @@ use sdkwork_mcp_contract::{
 use sdkwork_routes_mcp_shared::record_builders::{
     category_record, connector_record, invocation_record, prompt_record, resource_record,
     tool_record, EntityWriteContext,
+};
+use sdkwork_routes_mcp_shared::{
+    delete_featured_shelf, finish_no_content, list_featured_shelves_admin, mcp_featured_scope,
+    upsert_featured_shelf, FeaturedShelfListQuery,
 };
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
 use serde::Deserialize;
@@ -292,6 +298,14 @@ where
             paths::ADMIN_INVOCATIONS_APPEND,
             post(append_invocation_handler),
         )
+        .route(
+            paths::ADMIN_FEATURED_SHELVES_LIST,
+            get(list_featured_shelves_handler),
+        )
+        .route(
+            paths::ADMIN_FEATURED_SHELF,
+            put(upsert_featured_shelf_handler).delete(delete_featured_shelf_handler),
+        )
 }
 
 pub fn business_router<R>(state: BackendState<R>) -> Router
@@ -377,11 +391,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            sdkwork_routes_mcp_shared::get_visibility_policy(
-                state.service.as_ref(),
-                tenant_id,
-            )
-            .await
+            sdkwork_routes_mcp_shared::get_visibility_policy(state.service.as_ref(), tenant_id)
+                .await
         }
         .await,
     )
@@ -400,8 +411,7 @@ where
     finish_api_json(
         &ctx,
         async {
-            let write_ctx =
-                resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
             sdkwork_routes_mcp_shared::update_visibility_policy(
                 state.service.as_ref(),
                 write_ctx.tenant_id,
@@ -1290,6 +1300,109 @@ where
     )
 }
 
+/// Curated MCP shelf listing.
+///
+/// The unified featured route names the catalog with `?scope=mcp`; a missing
+/// scope defaults to the MCP catalog and any other value is rejected instead of
+/// silently serving an empty page.
+async fn list_featured_shelves_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<FeaturedShelfListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let scope = mcp_featured_scope(query.scope.as_deref())?;
+            list_featured_shelves_admin(state.service.as_ref(), tenant_id, scope, &query.pagination)
+                .await
+        }
+        .await,
+    )
+}
+
+/// Place or replace one curated shelf and its whole member set.
+///
+/// The path names the shelf, so the body cannot redirect the write to another
+/// one: when the body repeats `scope` or `shelfCode`, both must agree.
+async fn upsert_featured_shelf_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path((scope, shelf_code)): Path<(String, String)>,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(mut body): Json<UpsertFeaturedShelfCommand>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            let scope = mcp_featured_scope(Some(scope.as_str()))?;
+            if !body.scope.trim().is_empty() && body.scope.trim() != scope {
+                return Err(sdkwork_routes_mcp_shared::ApiProblem::bad_request(
+                    "scope in the body must match the path".to_string(),
+                ));
+            }
+            if body.shelf_code.trim().is_empty() {
+                body.shelf_code = shelf_code.clone();
+            } else if body.shelf_code.trim() != shelf_code {
+                return Err(sdkwork_routes_mcp_shared::ApiProblem::bad_request(
+                    "shelfCode in the body must match the path".to_string(),
+                ));
+            }
+            body.scope = scope.to_string();
+            body.shelf_code = shelf_code;
+            upsert_featured_shelf(
+                state.service.as_ref(),
+                write_ctx.tenant_id,
+                write_ctx.operator_id,
+                body,
+            )
+            .await
+        }
+        .await,
+    )
+}
+
+/// Remove one curated shelf and its members. A missing shelf is a `204` no-op.
+async fn delete_featured_shelf_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path((scope, shelf_code)): Path<(String, String)>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_no_content(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let scope = mcp_featured_scope(Some(scope.as_str()))?;
+            delete_featured_shelf(
+                state.service.as_ref(),
+                tenant_id,
+                scope,
+                shelf_code.as_str(),
+            )
+            .await
+        }
+        .await,
+    )
+}
+
 pub fn build_router<R>(service: Arc<McpService<R>>, default_tenant_id: u64) -> Router
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Clone + Send + Sync + 'static,
@@ -1360,4 +1473,239 @@ where
     R: sdkwork_intelligence_mcp_service::McpRepository + Clone + Send + Sync + 'static,
 {
     build_router_with_web_framework_from_env(service, default_tenant_id, pool).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::to_bytes;
+    use sdkwork_intelligence_mcp_service::{FeaturedShelfMemberCommand, InMemoryMcpRepository};
+    use sdkwork_routes_mcp_shared::SdkWorkListQuery;
+    use sdkwork_web_core::{ServerRequestId, WebApiSurface, WebAuthMode, WebTransportFacts};
+
+    const TENANT_ID: u64 = 100_001;
+
+    fn request_context() -> WebRequestContext {
+        WebRequestContext {
+            request_id: ServerRequestId("mcp-featured-backend-test".to_owned()),
+            api_surface: WebApiSurface::BackendApi,
+            auth_mode: WebAuthMode::DualToken,
+            principal: None,
+            transport: WebTransportFacts {
+                path: "/backend/v3/api/featured_shelves".to_owned(),
+                method: "GET".to_owned(),
+                auth_token_present: true,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: false,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            locale: None,
+            client_kind: None,
+            operation: None,
+            trace_id: Some("mcp-featured-trace".to_owned()),
+            idempotency_key: None,
+        }
+    }
+
+    fn state() -> BackendState<InMemoryMcpRepository> {
+        BackendState {
+            service: Arc::new(McpService::new(InMemoryMcpRepository::new())),
+            default_tenant_id: TENANT_ID,
+            readiness: None,
+        }
+    }
+
+    fn command(kind: &str, members: &[&str]) -> UpsertFeaturedShelfCommand {
+        UpsertFeaturedShelfCommand {
+            scope: "mcp".to_string(),
+            shelf_code: "editor-picks".to_string(),
+            kind: kind.to_string(),
+            title: "Editor picks".to_string(),
+            description: None,
+            title_locales: serde_json::json!({}),
+            description_locales: serde_json::json!({}),
+            artwork_url: None,
+            sort_order: 10,
+            visibility: Some("public".to_string()),
+            allowed_role_codes: Vec::new(),
+            members: members
+                .iter()
+                .enumerate()
+                .map(|(index, key)| FeaturedShelfMemberCommand {
+                    item_key: (*key).to_string(),
+                    sort_order: i32::try_from(index).unwrap_or(0) * 10,
+                    install_with_collection: true,
+                    display_name: None,
+                    display_description: None,
+                })
+                .collect(),
+        }
+    }
+
+    async fn json_body(response: Response) -> serde_json::Value {
+        let bytes = to_bytes(response.into_body(), 1_000_000)
+            .await
+            .expect("read response body");
+        serde_json::from_slice(&bytes).expect("response body is JSON")
+    }
+
+    fn shelf_path() -> Path<(String, String)> {
+        Path(("mcp".to_string(), "editor-picks".to_string()))
+    }
+
+    fn list_query() -> Query<FeaturedShelfListQuery> {
+        Query(FeaturedShelfListQuery {
+            pagination: SdkWorkListQuery::default(),
+            scope: Some("mcp".to_string()),
+        })
+    }
+
+    /// Mounting the business router registers the featured-shelf GET/PUT/DELETE
+    /// routes next to the catalog routes; axum panics on an overlapping method
+    /// route, so constructing the router is the regression guard for the shared
+    /// path carrying both PUT and DELETE.
+    #[test]
+    fn featured_routes_mount_without_overlapping_paths() {
+        let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));
+        let _router = business_router(BackendState {
+            service,
+            default_tenant_id: 1,
+            readiness: None,
+        });
+    }
+
+    /// The full curation contract over the HTTP layer: a single-item shelf with
+    /// two members is rejected, a collection keeps its member order, a repeated
+    /// PUT replaces the set without duplicating the shelf, and DELETE removes the
+    /// shelf and its members with a `204`.
+    #[tokio::test]
+    async fn featured_shelf_put_is_validated_idempotent_and_cascades_on_delete() {
+        let state = state();
+
+        let rejected = upsert_featured_shelf_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            shelf_path(),
+            None,
+            Json(command("item", &["mcp.demo.alpha", "mcp.demo.beta"])),
+        )
+        .await;
+        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+
+        let placed = upsert_featured_shelf_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            shelf_path(),
+            None,
+            Json(command(
+                "collection",
+                &["mcp.demo.beta", "mcp.demo.gamma", "mcp.demo.alpha"],
+            )),
+        )
+        .await;
+        assert_eq!(placed.status(), StatusCode::OK);
+        let placed_body = json_body(placed).await;
+        let shelf_id = placed_body["data"]["item"]["id"]
+            .as_str()
+            .expect("shelf id is a string")
+            .to_string();
+        assert_eq!(
+            placed_body["data"]["item"]["items"]
+                .as_array()
+                .expect("items array")
+                .iter()
+                .map(|item| item["itemKey"].as_str().expect("item key"))
+                .collect::<Vec<_>>(),
+            ["mcp.demo.beta", "mcp.demo.gamma", "mcp.demo.alpha"],
+            "the request order (its sortOrder values) is the curation order"
+        );
+
+        let replacement = upsert_featured_shelf_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            shelf_path(),
+            None,
+            Json(command("collection", &["mcp.demo.beta"])),
+        )
+        .await;
+        assert_eq!(replacement.status(), StatusCode::OK);
+        let replacement_body = json_body(replacement).await;
+        assert_eq!(replacement_body["data"]["item"]["id"], shelf_id);
+        assert_eq!(
+            replacement_body["data"]["item"]["items"]
+                .as_array()
+                .expect("items array")
+                .len(),
+            1
+        );
+
+        let listed = list_featured_shelves_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            list_query(),
+            None,
+        )
+        .await;
+        assert_eq!(listed.status(), StatusCode::OK);
+        let listed_body = json_body(listed).await;
+        assert_eq!(
+            listed_body["data"]["items"]
+                .as_array()
+                .expect("items array")
+                .len(),
+            1
+        );
+        assert_eq!(listed_body["data"]["items"][0]["shelfCode"], "editor-picks");
+
+        let removed = delete_featured_shelf_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            shelf_path(),
+            None,
+        )
+        .await;
+        assert_eq!(removed.status(), StatusCode::NO_CONTENT);
+
+        let after_delete = list_featured_shelves_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state),
+            HeaderMap::new(),
+            list_query(),
+            None,
+        )
+        .await;
+        let after_body = json_body(after_delete).await;
+        assert_eq!(
+            after_body["data"]["items"]
+                .as_array()
+                .expect("items array")
+                .len(),
+            0
+        );
+    }
+
+    /// A scope this store does not own is rejected before the store is touched,
+    /// instead of silently serving an empty MCP page.
+    #[tokio::test]
+    async fn featured_shelf_read_rejects_a_foreign_scope() {
+        let response = list_featured_shelves_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state()),
+            HeaderMap::new(),
+            Query(FeaturedShelfListQuery {
+                pagination: SdkWorkListQuery::default(),
+                scope: Some("skill".to_string()),
+            }),
+            None,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
 }

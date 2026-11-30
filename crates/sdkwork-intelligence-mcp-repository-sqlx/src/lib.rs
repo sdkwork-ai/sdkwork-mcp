@@ -3,14 +3,17 @@ mod json_util;
 mod postgres;
 
 use async_trait::async_trait;
-use sdkwork_intelligence_mcp_service::{McpRepository, McpResult};
+use sdkwork_featured_contract::FeaturedShelfRecord;
+use sdkwork_intelligence_mcp_service::{
+    FeaturedShelfAdminRecord, McpRepository, McpResult, UpsertFeaturedShelfCommand,
+};
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord,
     McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
     VisibilityPolicyRecord,
 };
-use sdkwork_utils_rust::CatalogViewFilter;
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
+use sdkwork_utils_rust::CatalogViewFilter;
 use sqlx::PgPool;
 
 #[derive(Clone)]
@@ -52,14 +55,8 @@ impl McpRepository for SqlxMcpRepository {
         user_id: u64,
         visibility: &VisibilityFilter,
     ) -> McpResult<Vec<McpServerRecord>> {
-        postgres::list_catalog_servers(
-            &self.pool,
-            tenant_id,
-            organization_id,
-            user_id,
-            visibility,
-        )
-        .await
+        postgres::list_catalog_servers(&self.pool, tenant_id, organization_id, user_id, visibility)
+            .await
     }
 
     async fn list_catalog_servers_page(
@@ -125,10 +122,7 @@ impl McpRepository for SqlxMcpRepository {
         .await
     }
 
-    async fn get_visibility_policy(
-        &self,
-        tenant_id: u64,
-    ) -> McpResult<VisibilityPolicyRecord> {
+    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
         postgres::get_visibility_policy(&self.pool, tenant_id).await
     }
 
@@ -409,5 +403,39 @@ impl McpRepository for SqlxMcpRepository {
         record: McpInvocationRecord,
     ) -> McpResult<McpInvocationRecord> {
         postgres::append_invocation(&self.pool, record).await
+    }
+
+    async fn list_featured_shelves(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+    ) -> McpResult<Vec<FeaturedShelfRecord>> {
+        postgres::list_featured_shelves(&self.pool, tenant_id, scope).await
+    }
+
+    async fn list_featured_shelves_admin(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+    ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
+        postgres::list_featured_shelves_admin(&self.pool, tenant_id, scope).await
+    }
+
+    async fn upsert_featured_shelf(
+        &self,
+        tenant_id: u64,
+        operator_id: u64,
+        command: &UpsertFeaturedShelfCommand,
+    ) -> McpResult<FeaturedShelfAdminRecord> {
+        postgres::upsert_featured_shelf(&self.pool, tenant_id, operator_id, command).await
+    }
+
+    async fn delete_featured_shelf(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+        shelf_code: &str,
+    ) -> McpResult<()> {
+        postgres::delete_featured_shelf(&self.pool, tenant_id, scope, shelf_code).await
     }
 }

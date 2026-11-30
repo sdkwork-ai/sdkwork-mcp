@@ -25,7 +25,7 @@
   "baseUrl": "http://127.0.0.1:18100",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 18,
+  "ownerOnlyOperationCount": 19,
   "operations": [
     {
       "method": "POST",
@@ -76,6 +76,11 @@
       "method": "GET",
       "operationId": "mcp.listCategories",
       "path": "/app/v3/api/mcp/categories"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcp.listFeaturedShelves",
+      "path": "/app/v3/api/featured_shelves"
     },
     {
       "method": "GET",

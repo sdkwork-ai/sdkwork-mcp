@@ -12,23 +12,23 @@ pub use http::{
     resolve_tenant_id, resolve_tenant_id_from_context, SharedMcpService, TENANT_HEADER,
 };
 pub use list_query::{
-    McpAdminPromptListQuery, McpAdminResourceListQuery, McpAdminToolListQuery,
-    McpInvocationListQuery, SdkWorkListQuery,
+    FeaturedShelfListQuery, McpAdminPromptListQuery, McpAdminResourceListQuery,
+    McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
 };
 pub use response::{
-    finish_api_json, item_data, ok_json, page_data, page_data_from_total, paginate_items,
-    ApiProblem, ApiResult,
+    finish_api_json, finish_no_content, item_data, ok_json, page_data, page_data_from_total,
+    paginate_items, ApiProblem, ApiResult,
 };
 pub use service_ops::{
     append_invocation, catalog_visibility, catalog_visible_server, delete_category,
-    delete_connector, delete_prompt,
-    delete_resource, delete_server, delete_tool, get_catalog_entry, get_catalog_server,
-    get_category, get_connector, get_prompt, get_resource, get_server, get_tool,
-    get_visibility_policy,
-    list_catalog_categories, list_catalog_entries, list_catalog_servers, list_categories,
-    list_connectors, list_invocations, list_owned_servers, list_prompts, list_resources,
-    list_servers, list_tools, move_category, update_category, update_visibility_policy,
-    upsert_category, upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
+    delete_connector, delete_featured_shelf, delete_prompt, delete_resource, delete_server,
+    delete_tool, get_catalog_entry, get_catalog_server, get_category, get_connector, get_prompt,
+    get_resource, get_server, get_tool, get_visibility_policy, list_catalog_categories,
+    list_catalog_entries, list_catalog_servers, list_categories, list_connectors,
+    list_featured_shelves, list_featured_shelves_admin, list_invocations, list_owned_servers,
+    list_prompts, list_resources, list_servers, list_tools, mcp_featured_scope, move_category,
+    update_category, update_visibility_policy, upsert_category, upsert_connector,
+    upsert_featured_shelf, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
     CatalogScope,
 };
 

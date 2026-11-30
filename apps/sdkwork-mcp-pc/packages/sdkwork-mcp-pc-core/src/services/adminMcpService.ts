@@ -1,6 +1,7 @@
 import type {
   AppendMcpInvocationCommand,
   CreateMcpServerCommand,
+  FeaturedShelfAdminRecord,
   McpConnectorRecord,
   McpInvocationRecord,
   McpServerCategoryRecord,
@@ -8,6 +9,7 @@ import type {
   MoveMcpServerCategoryCommand,
   UpdateMcpServerCategoryCommand,
   UpdateMcpServerCommand,
+  UpsertFeaturedShelfCommand,
   UpsertMcpConnectorCommand,
   UpsertMcpPromptCommand,
   UpsertMcpResourceCommand,
@@ -233,4 +235,62 @@ export async function appendAdminInvocation(
   command: AppendMcpInvocationCommand,
 ) {
   return clients.backend.mcp.mcpAdmin.appendInvocation(command);
+}
+
+/**
+ * Curated MCP shelves, one backend page at a time, with the governance columns
+ * the Admin table and drawer edit (`visibility`, `allowedRoleCodes`).
+ */
+export async function listAdminFeaturedShelves(
+  clients: MCPClients,
+  filters: { page?: number; pageSize?: number; q?: string } = {},
+): Promise<SdkWorkPage<FeaturedShelfAdminRecord>> {
+  const response = await clients.backend.mcp.mcpAdmin.listFeaturedShelves({
+    scope: 'mcp',
+    page: filters.page ?? 1,
+    pageSize: filters.pageSize ?? DEFAULT_ADMIN_LIST_PAGE_SIZE,
+    ...(filters.q === undefined ? {} : { q: filters.q }),
+  });
+  return unwrapSdkWorkPage<FeaturedShelfAdminRecord>(response);
+}
+
+/**
+ * Place or replace one shelf with its whole member set.
+ *
+ * The backend replaces the member set, so this is the same request for a create
+ * and an edit.
+ */
+export async function upsertAdminFeaturedShelf(
+  clients: MCPClients,
+  shelfCode: string,
+  command: UpsertFeaturedShelfCommand,
+): Promise<FeaturedShelfAdminRecord> {
+  return clients.backend.mcp.mcpAdmin.upsertFeaturedShelf('mcp', shelfCode, command);
+}
+
+/** Remove one shelf and its members. A missing shelf is a no-op. */
+export async function deleteAdminFeaturedShelf(
+  clients: MCPClients,
+  shelfCode: string,
+): Promise<void> {
+  return clients.backend.mcp.mcpAdmin.deleteFeaturedShelf('mcp', shelfCode);
+}
+
+/**
+ * Member candidates for a shelf: the admin server registry, walked page by page
+ * (bounded) so the picker offers every `serverKey` instead of one default page.
+ */
+export async function listAdminFeaturedServerCandidates(
+  clients: MCPClients,
+): Promise<McpServerRecord[]> {
+  const collected: McpServerRecord[] = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const response = await listAdminServers(clients, { page, pageSize: 200 });
+    collected.push(...response.items);
+    const total = Number.parseInt(String(response.pageInfo?.totalItems ?? collected.length), 10);
+    if (response.items.length === 0 || !Number.isFinite(total) || collected.length >= total) {
+      break;
+    }
+  }
+  return collected;
 }

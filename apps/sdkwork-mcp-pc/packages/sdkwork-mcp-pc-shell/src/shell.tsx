@@ -8,6 +8,7 @@ const primaryLinks = [
 const adminLinks = [
   { to: '/admin/servers', label: 'Servers' },
   { to: '/admin/categories', label: 'Categories' },
+  { to: '/admin/featured', label: 'Featured' },
   { to: '/admin/invocations', label: 'Invocations' },
 ];
 

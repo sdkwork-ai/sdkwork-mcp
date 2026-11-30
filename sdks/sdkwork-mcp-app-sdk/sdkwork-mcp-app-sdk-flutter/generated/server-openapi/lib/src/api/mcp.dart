@@ -227,6 +227,22 @@ class McpApi {
       return map == null ? null : McpListInvocationsResponse.fromJson(map);
     })();
   }
+
+  /// MCP mcp.listFeaturedShelves
+  Future<McpListFeaturedShelvesResponse?> listFeaturedShelves([int? page, int? pageSize, String? cursor, String? q, String? scope]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('cursor', cursor, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('scope', scope, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/featured_shelves'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : McpListFeaturedShelvesResponse.fromJson(map);
+    })();
+  }
 }
 
 class PathParameterSpec {

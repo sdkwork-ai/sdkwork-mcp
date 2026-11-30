@@ -26,6 +26,9 @@ use sdkwork_routes_mcp_shared::{
     delete_connector, delete_server, list_owned_servers, upsert_connector, upsert_server,
     ApiProblem,
 };
+use sdkwork_routes_mcp_shared::{
+    list_featured_shelves, mcp_featured_scope, FeaturedShelfListQuery,
+};
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
 use serde::Deserialize;
 use sqlx::PgPool;
@@ -131,6 +134,10 @@ where
             delete(delete_own_connector_handler),
         )
         .route(paths::INVOCATIONS_LIST, get(list_invocations_handler))
+        .route(
+            paths::FEATURED_SHELVES_LIST,
+            get(list_featured_shelves_handler),
+        )
 }
 
 pub fn business_router<R>(state: AppState<R>) -> Router
@@ -203,9 +210,7 @@ fn resolve_catalog_scope(
 }
 
 /// Role codes of the authenticated viewer; empty when no context was injected.
-fn resolve_viewer_role_codes(
-    context: Option<&Extension<McpAppRequestContext>>,
-) -> Vec<String> {
+fn resolve_viewer_role_codes(context: Option<&Extension<McpAppRequestContext>>) -> Vec<String> {
     context
         .map(|extension| extension.0.viewer_role_codes.clone())
         .unwrap_or_default()
@@ -386,7 +391,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     &query,
                     // The marketplace only lists the tools the server serves.
                     false,
@@ -418,7 +427,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     tool_key.as_str(),
                 )
                 .await?,
@@ -449,7 +462,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     &query,
                     // The marketplace only lists the resources the server serves.
                     false,
@@ -482,7 +499,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     &query,
                     // The marketplace only lists the prompts the server serves.
                     false,
@@ -514,7 +535,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     resource_key.as_str(),
                 )
                 .await?,
@@ -544,7 +569,11 @@ where
                     state.service.as_ref(),
                     tenant_id,
                     server_id,
-                    Some(CatalogScope::new(organization_id, user_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        user_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     prompt_key.as_str(),
                 )
                 .await?,
@@ -578,11 +607,43 @@ where
                 list_invocations(
                     state.service.as_ref(),
                     tenant_id,
-                    Some(CatalogScope::new(organization_id, actor_id, resolve_viewer_role_codes(context.as_ref()))),
+                    Some(CatalogScope::new(
+                        organization_id,
+                        actor_id,
+                        resolve_viewer_role_codes(context.as_ref()),
+                    )),
                     &query,
                 )
                 .await?,
             )
+        }
+        .await,
+    )
+}
+
+/// Curated MCP shelves for the consuming surfaces.
+///
+/// The unified featured route names the catalog with `?scope=mcp`; a missing
+/// scope defaults to the MCP catalog and any other value is rejected instead of
+/// silently serving an empty page. The payload carries curation only: members
+/// are `serverKey`s the market resolves against the servers it already loaded.
+async fn list_featured_shelves_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<AppState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<FeaturedShelfListQuery>,
+    context: Option<Extension<McpAppRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let scope = mcp_featured_scope(query.scope.as_deref())?;
+            list_featured_shelves(state.service.as_ref(), tenant_id, scope, &query.pagination).await
         }
         .await,
     )
@@ -906,4 +967,128 @@ where
     R: sdkwork_intelligence_mcp_service::McpRepository + Clone + Send + Sync + 'static,
 {
     build_router_with_web_framework_from_env(service, default_tenant_id, pool).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::to_bytes;
+    use sdkwork_intelligence_mcp_service::{
+        FeaturedShelfMemberCommand, InMemoryMcpRepository, UpsertFeaturedShelfCommand,
+    };
+    use sdkwork_web_core::{ServerRequestId, WebApiSurface, WebAuthMode, WebTransportFacts};
+
+    const TENANT_ID: u64 = 100_001;
+
+    fn request_context() -> WebRequestContext {
+        WebRequestContext {
+            request_id: ServerRequestId("mcp-featured-app-test".to_owned()),
+            api_surface: WebApiSurface::AppApi,
+            auth_mode: WebAuthMode::DualToken,
+            principal: None,
+            transport: WebTransportFacts {
+                path: "/app/v3/api/featured_shelves".to_owned(),
+                method: "GET".to_owned(),
+                auth_token_present: true,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: false,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            locale: None,
+            client_kind: None,
+            operation: None,
+            trace_id: Some("mcp-featured-app-trace".to_owned()),
+            idempotency_key: None,
+        }
+    }
+
+    fn state(service: Arc<McpService<InMemoryMcpRepository>>) -> AppState<InMemoryMcpRepository> {
+        AppState {
+            service,
+            default_tenant_id: TENANT_ID,
+            readiness: None,
+        }
+    }
+
+    fn command() -> UpsertFeaturedShelfCommand {
+        UpsertFeaturedShelfCommand {
+            scope: "mcp".to_string(),
+            shelf_code: "editor-picks".to_string(),
+            kind: "collection".to_string(),
+            title: "Editor picks".to_string(),
+            description: None,
+            title_locales: serde_json::json!({}),
+            description_locales: serde_json::json!({}),
+            artwork_url: None,
+            sort_order: 10,
+            visibility: Some("public".to_string()),
+            allowed_role_codes: Vec::new(),
+            members: ["mcp.demo.beta", "mcp.demo.alpha"]
+                .iter()
+                .enumerate()
+                .map(|(index, key)| FeaturedShelfMemberCommand {
+                    item_key: (*key).to_string(),
+                    sort_order: i32::try_from(index).unwrap_or(0) * 10,
+                    install_with_collection: true,
+                    display_name: None,
+                    display_description: None,
+                })
+                .collect(),
+        }
+    }
+
+    /// Mounting the business router registers the unified featured-shelf read
+    /// next to the MCP catalog reads; constructing it is the regression guard
+    /// against an overlapping path or method.
+    #[test]
+    fn featured_shelf_read_mounts_without_overlapping_paths() {
+        let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));
+        let _router = business_router(AppState {
+            service,
+            default_tenant_id: 1,
+            readiness: None,
+        });
+    }
+
+    /// The consuming read returns the unified page shape (`data.items` +
+    /// `data.pageInfo`) and defaults a missing `scope` to the MCP catalog.
+    #[tokio::test]
+    async fn featured_shelf_read_returns_curation_in_page_shape() {
+        let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));
+        service
+            .upsert_featured_shelf(TENANT_ID, 1, &command())
+            .await
+            .expect("seed one shelf");
+
+        let response = list_featured_shelves_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state(service)),
+            HeaderMap::new(),
+            Query(FeaturedShelfListQuery {
+                pagination: SdkWorkListQuery::default(),
+                scope: None,
+            }),
+            None,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = to_bytes(response.into_body(), 1_000_000)
+            .await
+            .expect("read response body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("response body is JSON");
+        assert_eq!(body["data"]["pageInfo"]["totalItems"], "1");
+        assert_eq!(body["data"]["items"][0]["shelfCode"], "editor-picks");
+        assert_eq!(
+            body["data"]["items"][0]["items"]
+                .as_array()
+                .expect("items array")
+                .iter()
+                .map(|item| item["itemKey"].as_str().expect("item key"))
+                .collect::<Vec<_>>(),
+            ["mcp.demo.beta", "mcp.demo.alpha"]
+        );
+    }
 }

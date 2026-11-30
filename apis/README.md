@@ -21,10 +21,14 @@ OpenAPI authorities for **sdkwork-mcp**. Materialized from route crates via `pnp
 | POST | `/backend/v3/api/mcp/servers/{serverId}/prompts` | upsert prompt |
 | GET | `/backend/v3/api/mcp/invocations` | list invocation audit |
 | POST | `/backend/v3/api/mcp/invocations` | append invocation (idempotent via `idempotency_key`) |
+| GET | `/backend/v3/api/featured_shelves` | list curated shelves (`?scope=mcp`) |
+| PUT | `/backend/v3/api/featured_shelves/{scope}/{shelfCode}` | place/replace one shelf and its whole member set |
+| DELETE | `/backend/v3/api/featured_shelves/{scope}/{shelfCode}` | remove one shelf and its members (`204`) |
 
 ## App routes (P1)
 
-Read-only: categories, servers, tools, resources, prompts, invocations.
+Read-only: categories, servers, tools, resources, prompts, invocations, and the
+curated MCP shelves at `GET /app/v3/api/featured_shelves?scope=mcp`.
 
 All list routes accept `SdkWorkListQuery` query parameters: `page` (default 1), `page_size` (default 20, max 200), `q` (free-text filter). Invocation lists also accept optional `server_id`. Success responses use `data.items` + `data.pageInfo` per `API_SPEC.md` section 14.1.
 

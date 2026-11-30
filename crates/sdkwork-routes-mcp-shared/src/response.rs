@@ -108,6 +108,15 @@ pub fn finish_api_json<T: Serialize>(ctx: &WebRequestContext, result: ApiResult<
     }
 }
 
+/// Finishes a `DELETE` that removed a resource: HTTP `204` with no body, or the
+/// mapped problem response (`API_SPEC.md` §15.4).
+pub fn finish_no_content(ctx: &WebRequestContext, result: ApiResult<()>) -> Response {
+    match result {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(problem) => problem.into_response_for(ctx),
+    }
+}
+
 #[derive(Debug)]
 pub struct ApiProblem {
     message: String,

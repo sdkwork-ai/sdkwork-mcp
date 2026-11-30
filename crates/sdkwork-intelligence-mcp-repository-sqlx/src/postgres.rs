@@ -1,15 +1,19 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use sdkwork_intelligence_mcp_service::{McpResult, McpServiceError};
-use sdkwork_mcp_contract::{
-    McpAuthKind, McpCatalogEntryRecord, McpCatalogPromptRecord, McpCatalogServerRecord,
-    McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind, McpInvocationRecord,
-    McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
-    McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind, McpVisibility,
-    VisibilityPolicyRecord, normalize_allowed_role_codes,
+use sdkwork_featured_contract::{FeaturedShelfItemRecord, FeaturedShelfRecord};
+use sdkwork_intelligence_mcp_service::{
+    FeaturedShelfAdminRecord, McpResult, McpServiceError, UpsertFeaturedShelfCommand,
+    FEATURED_MCP_SCOPE,
 };
-use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
+use sdkwork_mcp_contract::{
+    normalize_allowed_role_codes, McpAuthKind, McpCatalogEntryRecord, McpCatalogPromptRecord,
+    McpCatalogServerRecord, McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind,
+    McpInvocationRecord, McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
+    McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind, McpVisibility,
+    VisibilityPolicyRecord,
+};
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
+use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 
 use crate::entity_ids::{new_mcp_snowflake_id, new_mcp_uuid};
@@ -37,7 +41,7 @@ const SERVER_SELECT: &str = r#"
     published_connector_id, health_status, last_checked_at, last_error_masked,
     lifecycle_status, tags_json,
     COALESCE((
-        SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+        SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
         FROM mcp_visibility_grant vg
         WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
     ), '[]') AS allowed_role_codes_json,
@@ -118,7 +122,7 @@ const SERVER_PAGE_SQL: &str = r#"
         published_connector_id, health_status, last_checked_at, last_error_masked,
         lifecycle_status, tags_json,
         COALESCE((
-            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
             FROM mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
@@ -163,7 +167,7 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
         published_connector_id, health_status, last_checked_at, last_error_masked,
         lifecycle_status, tags_json,
         COALESCE((
-            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)::text
+            SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
             FROM mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
@@ -1799,15 +1803,13 @@ async fn replace_visibility_grants(
         .await
         .map_err(map_sqlx)?;
     }
-    sqlx::query(
-        "UPDATE ai_mcp_server SET role_restricted = $3 WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant)
-    .bind(resource)
-    .bind(!grants.is_empty())
-    .execute(&mut **tx)
-    .await
-    .map_err(map_sqlx)?;
+    sqlx::query("UPDATE ai_mcp_server SET role_restricted = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant)
+        .bind(resource)
+        .bind(!grants.is_empty())
+        .execute(&mut **tx)
+        .await
+        .map_err(map_sqlx)?;
     Ok(())
 }
 
@@ -1879,7 +1881,13 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
         .await
         .map_err(map_sqlx)?;
     let server_id = row.try_get::<i64, _>("id").map_err(map_sqlx)? as u64;
-    replace_visibility_grants(&mut tx, record.tenant_id, server_id, &record.allowed_role_codes).await?;
+    replace_visibility_grants(
+        &mut tx,
+        record.tenant_id,
+        server_id,
+        &record.allowed_role_codes,
+    )
+    .await?;
     tx.commit().await.map_err(map_sqlx)?;
     get_server(pool, record.tenant_id, &record.server_key).await
 }
@@ -2635,6 +2643,344 @@ pub async fn append_invocation(
         .await
         .map_err(map_sqlx)?;
     row_to_invocation(&row)
+}
+
+/// Curated MCP shelves of one scope, each with its members in curation order.
+///
+/// The consuming surface reads this projection; the Admin surface needs the
+/// governance columns too and reads [`list_featured_shelves_admin`].
+pub async fn list_featured_shelves(
+    pool: &PgPool,
+    tenant_id: u64,
+    scope: &str,
+) -> McpResult<Vec<FeaturedShelfRecord>> {
+    Ok(list_featured_shelves_admin(pool, tenant_id, scope)
+        .await?
+        .into_iter()
+        .map(|record| record.shelf)
+        .collect())
+}
+
+/// Curated MCP shelves of one scope including the visibility and role columns
+/// Admin edits.
+///
+/// The shelf rows carry the copy and the presentation kind, the member rows
+/// carry the MCP `serverKey`s. The store reads them in two queries and groups
+/// the members by shelf, so a catalog renders a collection without ever loading
+/// a record it did not ask for.
+pub async fn list_featured_shelves_admin(
+    pool: &PgPool,
+    tenant_id: u64,
+    scope: &str,
+) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
+    let shelf_rows = sqlx::query(
+        r#"
+        SELECT id, uuid, shelf_code, scope, kind, title, description,
+               title_locales_json::text AS title_locales_json,
+               description_locales_json::text AS description_locales_json,
+               artwork_url, sort_order, visibility,
+               allowed_role_codes_json::text AS allowed_role_codes_json
+        FROM mcp_featured_shelf
+        WHERE tenant_id = $1 AND scope = $2 AND lifecycle_status = 1
+        ORDER BY sort_order ASC, shelf_code ASC
+        "#,
+    )
+    .bind(tenant_id as i64)
+    .bind(scope)
+    .fetch_all(pool)
+    .await
+    .map_err(map_sqlx)?;
+
+    if shelf_rows.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let item_rows = sqlx::query(
+        r#"
+        SELECT item.featured_id, item.item_key, item.sort_order,
+               item.install_with_collection, item.display_name, item.display_description
+        FROM mcp_featured_shelf_item AS item
+        JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
+        WHERE shelf.tenant_id = $1 AND shelf.scope = $2
+          AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
+        ORDER BY item.sort_order ASC, item.item_key ASC
+        "#,
+    )
+    .bind(tenant_id as i64)
+    .bind(scope)
+    .fetch_all(pool)
+    .await
+    .map_err(map_sqlx)?;
+
+    let mut items_by_shelf: BTreeMap<i64, Vec<FeaturedShelfItemRecord>> = BTreeMap::new();
+    for row in item_rows.iter() {
+        let featured_id: i64 = row.try_get("featured_id").map_err(map_sqlx)?;
+        items_by_shelf
+            .entry(featured_id)
+            .or_default()
+            .push(FeaturedShelfItemRecord {
+                item_key: row.try_get("item_key").map_err(map_sqlx)?,
+                sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+                install_with_collection: row
+                    .try_get("install_with_collection")
+                    .map_err(map_sqlx)?,
+                display_name: row.try_get("display_name").map_err(map_sqlx)?,
+                display_description: row.try_get("display_description").map_err(map_sqlx)?,
+            });
+    }
+
+    let mut shelves = Vec::with_capacity(shelf_rows.len());
+    for row in shelf_rows.iter() {
+        let id: i64 = row.try_get("id").map_err(map_sqlx)?;
+        let title_locales: String = row.try_get("title_locales_json").map_err(map_sqlx)?;
+        let description_locales: String =
+            row.try_get("description_locales_json").map_err(map_sqlx)?;
+        let allowed_role_codes: String =
+            row.try_get("allowed_role_codes_json").map_err(map_sqlx)?;
+        shelves.push(FeaturedShelfAdminRecord {
+            shelf: FeaturedShelfRecord {
+                id: id.to_string(),
+                uuid: row.try_get("uuid").map_err(map_sqlx)?,
+                shelf_code: row.try_get("shelf_code").map_err(map_sqlx)?,
+                scope: row.try_get("scope").map_err(map_sqlx)?,
+                kind: row.try_get("kind").map_err(map_sqlx)?,
+                title: row.try_get("title").map_err(map_sqlx)?,
+                description: row.try_get("description").map_err(map_sqlx)?,
+                title_locales: parse_json_value(&title_locales, "featured title locales")?,
+                description_locales: parse_json_value(
+                    &description_locales,
+                    "featured description locales",
+                )?,
+                artwork_url: row.try_get("artwork_url").map_err(map_sqlx)?,
+                sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+                items: items_by_shelf.remove(&id).unwrap_or_default(),
+            },
+            visibility: row.try_get("visibility").map_err(map_sqlx)?,
+            allowed_role_codes: string_list_from_json(
+                &allowed_role_codes,
+                "featured allowed role codes",
+            )?,
+        });
+    }
+    Ok(shelves)
+}
+
+/// Place or replace one shelf and its whole member set.
+///
+/// The shelf row is upserted on `(tenant, scope, shelf_code)`, then the member
+/// set is replaced: members still listed are updated, members no longer listed
+/// are removed, and a removal is the same request as an edit. Everything runs in
+/// one transaction so a reader never sees a shelf with half of its members.
+pub async fn upsert_featured_shelf(
+    pool: &PgPool,
+    tenant_id: u64,
+    operator_id: u64,
+    command: &UpsertFeaturedShelfCommand,
+) -> McpResult<FeaturedShelfAdminRecord> {
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
+    let visibility = command.visibility.as_deref().unwrap_or("public");
+    let roles = string_list_to_json(
+        &normalize_allowed_role_codes(&command.allowed_role_codes),
+        "featured shelf roles",
+    )?;
+    let title_locales =
+        json_value_to_string(command.title_locales.clone(), "featured title locales")?;
+    let description_locales = json_value_to_string(
+        command.description_locales.clone(),
+        "featured description locales",
+    )?;
+
+    let row = sqlx::query(
+        r#"
+        INSERT INTO mcp_featured_shelf (
+            id, uuid, tenant_id, organization_id, shelf_code, scope, kind, title, description,
+            title_locales_json, description_locales_json, artwork_url, sort_order, visibility,
+            allowed_role_codes_json, version, created_by, updated_by
+        )
+        VALUES ($1, $2, $3, 0, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13,
+                $14::jsonb, 1, $15, $15)
+        ON CONFLICT (tenant_id, scope, shelf_code) DO UPDATE SET
+            kind = EXCLUDED.kind,
+            title = EXCLUDED.title,
+            description = EXCLUDED.description,
+            title_locales_json = EXCLUDED.title_locales_json,
+            description_locales_json = EXCLUDED.description_locales_json,
+            artwork_url = EXCLUDED.artwork_url,
+            sort_order = EXCLUDED.sort_order,
+            visibility = EXCLUDED.visibility,
+            allowed_role_codes_json = EXCLUDED.allowed_role_codes_json,
+            lifecycle_status = 1,
+            deleted_at = NULL,
+            version = mcp_featured_shelf.version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = EXCLUDED.updated_by
+        RETURNING id, uuid, shelf_code, scope, kind, title, description,
+                  title_locales_json::text AS title_locales_json,
+                  description_locales_json::text AS description_locales_json,
+                  artwork_url, sort_order, visibility,
+                  allowed_role_codes_json::text AS allowed_role_codes_json
+        "#,
+    )
+    .bind(new_mcp_snowflake_id() as i64)
+    .bind(new_mcp_uuid())
+    .bind(tenant_id as i64)
+    .bind(command.shelf_code.trim())
+    .bind(FEATURED_MCP_SCOPE)
+    .bind(command.kind.as_str())
+    .bind(command.title.trim())
+    .bind(command.description.as_deref())
+    .bind(title_locales)
+    .bind(description_locales)
+    .bind(command.artwork_url.as_deref())
+    .bind(command.sort_order)
+    .bind(visibility)
+    .bind(roles)
+    .bind(operator_id as i64)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+
+    let shelf_id: i64 = row.try_get("id").map_err(map_sqlx)?;
+
+    // Replace the member set: delete what the command no longer lists, then
+    // upsert the rest in its own order.
+    let keys: Vec<String> = command
+        .members
+        .iter()
+        .map(|member| member.item_key.trim().to_string())
+        .collect();
+    sqlx::query(
+        r#"
+        DELETE FROM mcp_featured_shelf_item
+        WHERE featured_id = $1 AND item_key <> ALL($2::text[])
+        "#,
+    )
+    .bind(shelf_id)
+    .bind(keys.as_slice())
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+
+    for member in &command.members {
+        sqlx::query(
+            r#"
+            INSERT INTO mcp_featured_shelf_item (
+                id, uuid, tenant_id, featured_id, item_key, display_name,
+                display_description, sort_order, install_with_collection, version,
+                created_by, updated_by
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1, $10, $10)
+            ON CONFLICT (featured_id, item_key) DO UPDATE SET
+                display_name = EXCLUDED.display_name,
+                display_description = EXCLUDED.display_description,
+                sort_order = EXCLUDED.sort_order,
+                install_with_collection = EXCLUDED.install_with_collection,
+                lifecycle_status = 1,
+                deleted_at = NULL,
+                version = mcp_featured_shelf_item.version + 1,
+                updated_at = CURRENT_TIMESTAMP,
+                updated_by = EXCLUDED.updated_by
+            "#,
+        )
+        .bind(new_mcp_snowflake_id() as i64)
+        .bind(new_mcp_uuid())
+        .bind(tenant_id as i64)
+        .bind(shelf_id)
+        .bind(member.item_key.trim())
+        .bind(member.display_name.as_deref())
+        .bind(member.display_description.as_deref())
+        .bind(member.sort_order)
+        .bind(member.install_with_collection)
+        .bind(operator_id as i64)
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+
+    tx.commit().await.map_err(map_sqlx)?;
+
+    let title_locales: String = row.try_get("title_locales_json").map_err(map_sqlx)?;
+    let description_locales: String = row.try_get("description_locales_json").map_err(map_sqlx)?;
+    let allowed_role_codes: String = row.try_get("allowed_role_codes_json").map_err(map_sqlx)?;
+    let mut items: Vec<FeaturedShelfItemRecord> = command
+        .members
+        .iter()
+        .map(|member| FeaturedShelfItemRecord {
+            item_key: member.item_key.trim().to_string(),
+            sort_order: member.sort_order,
+            install_with_collection: member.install_with_collection,
+            display_name: member.display_name.clone(),
+            display_description: member.display_description.clone(),
+        })
+        .collect();
+    items.sort_by(|left, right| {
+        left.sort_order
+            .cmp(&right.sort_order)
+            .then_with(|| left.item_key.cmp(&right.item_key))
+    });
+    Ok(FeaturedShelfAdminRecord {
+        shelf: FeaturedShelfRecord {
+            id: shelf_id.to_string(),
+            uuid: row.try_get("uuid").map_err(map_sqlx)?,
+            shelf_code: row.try_get("shelf_code").map_err(map_sqlx)?,
+            scope: row.try_get("scope").map_err(map_sqlx)?,
+            kind: row.try_get("kind").map_err(map_sqlx)?,
+            title: row.try_get("title").map_err(map_sqlx)?,
+            description: row.try_get("description").map_err(map_sqlx)?,
+            title_locales: parse_json_value(&title_locales, "featured title locales")?,
+            description_locales: parse_json_value(
+                &description_locales,
+                "featured description locales",
+            )?,
+            artwork_url: row.try_get("artwork_url").map_err(map_sqlx)?,
+            sort_order: row.try_get("sort_order").map_err(map_sqlx)?,
+            items,
+        },
+        visibility: row.try_get("visibility").map_err(map_sqlx)?,
+        allowed_role_codes: string_list_from_json(
+            &allowed_role_codes,
+            "featured allowed role codes",
+        )?,
+    })
+}
+
+/// Remove one shelf and its members in one transaction.
+///
+/// A missing shelf is a no-op, which makes the delete idempotent just like the
+/// PUT that replaced the member set.
+pub async fn delete_featured_shelf(
+    pool: &PgPool,
+    tenant_id: u64,
+    scope: &str,
+    shelf_code: &str,
+) -> McpResult<()> {
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
+    sqlx::query(
+        r#"
+        DELETE FROM mcp_featured_shelf_item
+        WHERE featured_id IN (
+            SELECT id FROM mcp_featured_shelf
+            WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3
+        )
+        "#,
+    )
+    .bind(tenant_id as i64)
+    .bind(scope)
+    .bind(shelf_code)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    sqlx::query(
+        "DELETE FROM mcp_featured_shelf WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3",
+    )
+    .bind(tenant_id as i64)
+    .bind(scope)
+    .bind(shelf_code)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    tx.commit().await.map_err(map_sqlx)?;
+    Ok(())
 }
 
 #[cfg(test)]

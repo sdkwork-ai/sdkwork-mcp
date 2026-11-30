@@ -23,3 +23,7 @@ pub const SERVER_CONNECTORS_UPSERT: &str = "/app/v3/api/mcp/servers/{serverId}/c
 pub const SERVER_CONNECTORS_DELETE: &str =
     "/app/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}";
 pub const INVOCATIONS_LIST: &str = "/app/v3/api/mcp/invocations";
+
+/// Curated MCP shelves: the unified featured-curation read shared by every
+/// catalog.
+pub const FEATURED_SHELVES_LIST: &str = "/app/v3/api/featured_shelves";

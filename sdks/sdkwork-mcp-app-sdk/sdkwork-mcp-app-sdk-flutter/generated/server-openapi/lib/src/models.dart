@@ -2527,6 +2527,506 @@ class UpsertMcpPromptCommand {
   }
 }
 
+class FeaturedShelfItemRecord {
+  final String itemKey;
+  final int sortOrder;
+  final bool installWithCollection;
+  final String? displayName;
+  final String? displayDescription;
+
+  FeaturedShelfItemRecord({
+    required this.itemKey,
+    required this.sortOrder,
+    required this.installWithCollection,
+    this.displayName,
+    this.displayDescription
+  });
+
+  factory FeaturedShelfItemRecord.fromJson(Map<String, dynamic> json) {
+    return FeaturedShelfItemRecord(
+      itemKey: (() {
+        final value = json['itemKey']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfItemRecord.itemKey is required');
+        }
+        return value;
+      })(),
+      sortOrder: (() {
+        final value = json['sortOrder'];
+        if (value is! int) {
+          throw FormatException('FeaturedShelfItemRecord.sortOrder is required');
+        }
+        return value;
+      })(),
+      installWithCollection: (() {
+        final value = json['installWithCollection'];
+        if (value is! bool) {
+          throw FormatException('FeaturedShelfItemRecord.installWithCollection is required');
+        }
+        return value;
+      })(),
+      displayName: json['displayName']?.toString(),
+      displayDescription: json['displayDescription']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'itemKey': itemKey,
+      'sortOrder': sortOrder,
+      'installWithCollection': installWithCollection,
+      'displayName': displayName,
+      'displayDescription': displayDescription,
+    };
+  }
+}
+
+class FeaturedShelfRecord {
+  final String? id;
+  final String? uuid;
+  final String shelfCode;
+  final String scope;
+  final String kind;
+  final String title;
+  final String? description;
+  final Map<String, String>? titleLocales;
+  final Map<String, String>? descriptionLocales;
+  final String? artworkUrl;
+  final int sortOrder;
+  final List<FeaturedShelfItemRecord> items;
+
+  FeaturedShelfRecord({
+    this.id,
+    this.uuid,
+    required this.shelfCode,
+    required this.scope,
+    required this.kind,
+    required this.title,
+    this.description,
+    this.titleLocales,
+    this.descriptionLocales,
+    this.artworkUrl,
+    required this.sortOrder,
+    required this.items
+  });
+
+  factory FeaturedShelfRecord.fromJson(Map<String, dynamic> json) {
+    return FeaturedShelfRecord(
+      id: json['id']?.toString(),
+      uuid: json['uuid']?.toString(),
+      shelfCode: (() {
+        final value = json['shelfCode']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfRecord.shelfCode is required');
+        }
+        return value;
+      })(),
+      scope: (() {
+        final value = json['scope']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfRecord.scope is required');
+        }
+        return value;
+      })(),
+      kind: (() {
+        final value = json['kind']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfRecord.kind is required');
+        }
+        return value;
+      })(),
+      title: (() {
+        final value = json['title']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfRecord.title is required');
+        }
+        return value;
+      })(),
+      description: json['description']?.toString(),
+      titleLocales: (() {
+        final map = _sdkworkAsMap(json['titleLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      descriptionLocales: (() {
+        final map = _sdkworkAsMap(json['descriptionLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      artworkUrl: json['artworkUrl']?.toString(),
+      sortOrder: (() {
+        final value = json['sortOrder'];
+        if (value is! int) {
+          throw FormatException('FeaturedShelfRecord.sortOrder is required');
+        }
+        return value;
+      })(),
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('FeaturedShelfRecord.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : FeaturedShelfItemRecord.fromJson(map);
+      })())
+            .whereType<FeaturedShelfItemRecord>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'uuid': uuid,
+      'shelfCode': shelfCode,
+      'scope': scope,
+      'kind': kind,
+      'title': title,
+      'description': description,
+      'titleLocales': titleLocales?.map((key, item) => MapEntry(key, item)),
+      'descriptionLocales': descriptionLocales?.map((key, item) => MapEntry(key, item)),
+      'artworkUrl': artworkUrl,
+      'sortOrder': sortOrder,
+      'items': items.map((item) => item.toJson()).toList(),
+    };
+  }
+}
+
+class FeaturedShelfAdminRecord {
+  final String? id;
+  final String? uuid;
+  final String shelfCode;
+  final String scope;
+  final String kind;
+  final String title;
+  final String? description;
+  final Map<String, String>? titleLocales;
+  final Map<String, String>? descriptionLocales;
+  final String? artworkUrl;
+  final int? sortOrder;
+  final List<FeaturedShelfItemRecord> items;
+  final String visibility;
+  final List<String> allowedRoleCodes;
+
+  FeaturedShelfAdminRecord({
+    this.id,
+    this.uuid,
+    required this.shelfCode,
+    required this.scope,
+    required this.kind,
+    required this.title,
+    this.description,
+    this.titleLocales,
+    this.descriptionLocales,
+    this.artworkUrl,
+    this.sortOrder,
+    required this.items,
+    required this.visibility,
+    required this.allowedRoleCodes
+  });
+
+  factory FeaturedShelfAdminRecord.fromJson(Map<String, dynamic> json) {
+    return FeaturedShelfAdminRecord(
+      id: json['id']?.toString(),
+      uuid: json['uuid']?.toString(),
+      shelfCode: (() {
+        final value = json['shelfCode']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfAdminRecord.shelfCode is required');
+        }
+        return value;
+      })(),
+      scope: (() {
+        final value = json['scope']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfAdminRecord.scope is required');
+        }
+        return value;
+      })(),
+      kind: (() {
+        final value = json['kind']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfAdminRecord.kind is required');
+        }
+        return value;
+      })(),
+      title: (() {
+        final value = json['title']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfAdminRecord.title is required');
+        }
+        return value;
+      })(),
+      description: json['description']?.toString(),
+      titleLocales: (() {
+        final map = _sdkworkAsMap(json['titleLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      descriptionLocales: (() {
+        final map = _sdkworkAsMap(json['descriptionLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      artworkUrl: json['artworkUrl']?.toString(),
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('FeaturedShelfAdminRecord.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : FeaturedShelfItemRecord.fromJson(map);
+      })())
+            .whereType<FeaturedShelfItemRecord>()
+            .toList();
+      })(),
+      visibility: (() {
+        final value = json['visibility']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfAdminRecord.visibility is required');
+        }
+        return value;
+      })(),
+      allowedRoleCodes: (() {
+        final list = _sdkworkAsList(json['allowedRoleCodes']);
+        if (list == null) {
+          throw FormatException('FeaturedShelfAdminRecord.allowedRoleCodes is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'uuid': uuid,
+      'shelfCode': shelfCode,
+      'scope': scope,
+      'kind': kind,
+      'title': title,
+      'description': description,
+      'titleLocales': titleLocales?.map((key, item) => MapEntry(key, item)),
+      'descriptionLocales': descriptionLocales?.map((key, item) => MapEntry(key, item)),
+      'artworkUrl': artworkUrl,
+      'sortOrder': sortOrder,
+      'items': items.map((item) => item.toJson()).toList(),
+      'visibility': visibility,
+      'allowedRoleCodes': allowedRoleCodes.map((item) => item).toList(),
+    };
+  }
+}
+
+class FeaturedShelfMemberCommand {
+  final String itemKey;
+  final int? sortOrder;
+  final bool? installWithCollection;
+  final String? displayName;
+  final String? displayDescription;
+
+  FeaturedShelfMemberCommand({
+    required this.itemKey,
+    this.sortOrder,
+    this.installWithCollection,
+    this.displayName,
+    this.displayDescription
+  });
+
+  factory FeaturedShelfMemberCommand.fromJson(Map<String, dynamic> json) {
+    return FeaturedShelfMemberCommand(
+      itemKey: (() {
+        final value = json['itemKey']?.toString();
+        if (value == null) {
+          throw FormatException('FeaturedShelfMemberCommand.itemKey is required');
+        }
+        return value;
+      })(),
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
+      installWithCollection: json['installWithCollection'] is bool ? json['installWithCollection'] : null,
+      displayName: json['displayName']?.toString(),
+      displayDescription: json['displayDescription']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'itemKey': itemKey,
+      'sortOrder': sortOrder,
+      'installWithCollection': installWithCollection,
+      'displayName': displayName,
+      'displayDescription': displayDescription,
+    };
+  }
+}
+
+class UpsertFeaturedShelfCommand {
+  final String? scope;
+  final String? shelfCode;
+  final String kind;
+  final String title;
+  final String? description;
+  final Map<String, String>? titleLocales;
+  final Map<String, String>? descriptionLocales;
+  final String? artworkUrl;
+  final int? sortOrder;
+  final String? visibility;
+  final List<String>? allowedRoleCodes;
+  final List<FeaturedShelfMemberCommand> members;
+
+  UpsertFeaturedShelfCommand({
+    this.scope,
+    this.shelfCode,
+    required this.kind,
+    required this.title,
+    this.description,
+    this.titleLocales,
+    this.descriptionLocales,
+    this.artworkUrl,
+    this.sortOrder,
+    this.visibility,
+    this.allowedRoleCodes,
+    required this.members
+  });
+
+  factory UpsertFeaturedShelfCommand.fromJson(Map<String, dynamic> json) {
+    return UpsertFeaturedShelfCommand(
+      scope: json['scope']?.toString(),
+      shelfCode: json['shelfCode']?.toString(),
+      kind: (() {
+        final value = json['kind']?.toString();
+        if (value == null) {
+          throw FormatException('UpsertFeaturedShelfCommand.kind is required');
+        }
+        return value;
+      })(),
+      title: (() {
+        final value = json['title']?.toString();
+        if (value == null) {
+          throw FormatException('UpsertFeaturedShelfCommand.title is required');
+        }
+        return value;
+      })(),
+      description: json['description']?.toString(),
+      titleLocales: (() {
+        final map = _sdkworkAsMap(json['titleLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      descriptionLocales: (() {
+        final map = _sdkworkAsMap(json['descriptionLocales']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      artworkUrl: json['artworkUrl']?.toString(),
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
+      visibility: json['visibility']?.toString(),
+      allowedRoleCodes: (() {
+        final list = _sdkworkAsList(json['allowedRoleCodes']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      members: (() {
+        final list = _sdkworkAsList(json['members']);
+        if (list == null) {
+          throw FormatException('UpsertFeaturedShelfCommand.members is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : FeaturedShelfMemberCommand.fromJson(map);
+      })())
+            .whereType<FeaturedShelfMemberCommand>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'scope': scope,
+      'shelfCode': shelfCode,
+      'kind': kind,
+      'title': title,
+      'description': description,
+      'titleLocales': titleLocales?.map((key, item) => MapEntry(key, item)),
+      'descriptionLocales': descriptionLocales?.map((key, item) => MapEntry(key, item)),
+      'artworkUrl': artworkUrl,
+      'sortOrder': sortOrder,
+      'visibility': visibility,
+      'allowedRoleCodes': allowedRoleCodes?.map((item) => item).toList(),
+      'members': members.map((item) => item.toJson()).toList(),
+    };
+  }
+}
+
 class VisibilityPolicyRecord {
   final bool roleRestrictionEnabled;
   final String version;
@@ -3432,6 +3932,52 @@ class McpListInvocationsResponse {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('McpListInvocationsResponse.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class McpListFeaturedShelvesResponse {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  McpListFeaturedShelvesResponse({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory McpListFeaturedShelvesResponse.fromJson(Map<String, dynamic> json) {
+    return McpListFeaturedShelvesResponse(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('McpListFeaturedShelvesResponse.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('McpListFeaturedShelvesResponse.data is required');
+        }
+        return map;
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('McpListFeaturedShelvesResponse.traceId is required');
         }
         return value;
       })()

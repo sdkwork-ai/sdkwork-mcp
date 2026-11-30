@@ -1,15 +1,17 @@
+use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_intelligence_mcp_service::{
-    McpCategoryMoveDirection, McpCategoryUpdate, McpRepository, McpService, McpServiceError,
+    FeaturedShelfAdminRecord, McpCategoryMoveDirection, McpCategoryUpdate, McpRepository,
+    McpService, McpServiceError, UpsertFeaturedShelfCommand, FEATURED_MCP_SCOPE,
 };
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
     VisibilityPolicyRecord,
 };
-use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
 use sdkwork_utils_rust::data_visibility::{
     VisibilityFilter, VisibilityPolicy, VisibilityPolicyCache, VisibilityViewer,
 };
+use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
 use std::sync::OnceLock;
 
 use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
@@ -753,6 +755,117 @@ pub async fn upsert_prompt<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<McpPromptRecord>> {
     let saved = service.upsert_prompt(record).await?;
     Ok(item_data(saved))
+}
+
+/// Curated MCP shelves of one scope.
+///
+/// A shelf is a single placement or a collection, and its members are MCP
+/// `serverKey`s this catalog resolves, so the payload carries curation only.
+/// The curated list is small, so the keyword filter and the page window are
+/// applied in memory after one store read, and the page info reports the honest
+/// filtered total.
+pub async fn list_featured_shelves<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    scope: &str,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<FeaturedShelfRecord>> {
+    query.validate()?;
+    let mut shelves = service.list_featured_shelves(tenant_id, scope).await?;
+    if let Some(keyword) = query.search_keyword() {
+        let keyword = keyword.to_lowercase();
+        shelves.retain(|shelf| {
+            shelf.title.to_lowercase().contains(&keyword)
+                || shelf.shelf_code.to_lowercase().contains(&keyword)
+                || shelf
+                    .description
+                    .as_deref()
+                    .is_some_and(|description| description.to_lowercase().contains(&keyword))
+        });
+    }
+    let total = i64::try_from(shelves.len()).unwrap_or(i64::MAX);
+    let page = usize::try_from(query.effective_page()).unwrap_or(1).max(1);
+    let page_size = usize::try_from(query.effective_page_size())
+        .unwrap_or(20)
+        .max(1);
+    let start = page.saturating_sub(1).saturating_mul(page_size);
+    let items = shelves.into_iter().skip(start).take(page_size).collect();
+    Ok(page_data_from_total(items, total, query))
+}
+
+/// Curated MCP shelves plus the governance columns the Admin surface edits.
+///
+/// The curated list is small, so the catalog filters and pages it in memory
+/// after one store read. The page info still reports the honest total, which is
+/// what the Admin table renders.
+pub async fn list_featured_shelves_admin<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    scope: &str,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<FeaturedShelfAdminRecord>> {
+    query.validate()?;
+    let mut shelves = service
+        .list_featured_shelves_admin(tenant_id, scope)
+        .await?;
+    if let Some(keyword) = query.search_keyword() {
+        let keyword = keyword.to_lowercase();
+        shelves.retain(|record| {
+            record.shelf.title.to_lowercase().contains(&keyword)
+                || record.shelf.shelf_code.to_lowercase().contains(&keyword)
+                || record
+                    .shelf
+                    .description
+                    .as_deref()
+                    .is_some_and(|description| description.to_lowercase().contains(&keyword))
+        });
+    }
+    let total = i64::try_from(shelves.len()).unwrap_or(i64::MAX);
+    let page = usize::try_from(query.effective_page()).unwrap_or(1).max(1);
+    let page_size = usize::try_from(query.effective_page_size())
+        .unwrap_or(20)
+        .max(1);
+    let start = page.saturating_sub(1).saturating_mul(page_size);
+    let items = shelves.into_iter().skip(start).take(page_size).collect();
+    Ok(page_data_from_total(items, total, query))
+}
+
+/// Place or replace one shelf and its whole member set.
+pub async fn upsert_featured_shelf<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    operator_id: u64,
+    command: UpsertFeaturedShelfCommand,
+) -> ApiResult<SdkWorkResourceData<FeaturedShelfAdminRecord>> {
+    Ok(item_data(
+        service
+            .upsert_featured_shelf(tenant_id, operator_id, &command)
+            .await?,
+    ))
+}
+
+/// Remove one shelf and its members. A missing shelf is not an error.
+pub async fn delete_featured_shelf<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    scope: &str,
+    shelf_code: &str,
+) -> ApiResult<()> {
+    service
+        .delete_featured_shelf(tenant_id, scope, shelf_code)
+        .await?;
+    Ok(())
+}
+
+/// The only curated catalog this route family serves.
+pub fn mcp_featured_scope(scope: Option<&str>) -> ApiResult<&'static str> {
+    match scope.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(FEATURED_MCP_SCOPE),
+        Some(value) if value == FEATURED_MCP_SCOPE => Ok(FEATURED_MCP_SCOPE),
+        Some(value) => Err(ApiProblem::bad_request(format!(
+            "unsupported featured scope for the MCP catalog: {value}; expected {FEATURED_MCP_SCOPE}"
+        ))),
+    }
 }
 
 #[cfg(test)]

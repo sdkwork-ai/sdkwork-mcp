@@ -13,6 +13,75 @@ const OWNER = "sdkwork-mcp";
 const DOMAIN = "intelligence";
 const TAG = "mcp";
 
+/**
+ * Wire shapes of the shared `sdkwork-featured-contract` records.
+ *
+ * The contract is camelCase on the wire (`shelfCode`, `itemKey`, …), so the
+ * schemas below are the source the generated SDK types come from. The Admin
+ * projection adds the two governance columns the shared consumer record does
+ * not carry.
+ */
+const featuredShelfItemProperties = {
+  itemKey: {
+    type: "string",
+    description: "The owning catalog's key for the record: an MCP `serverKey`.",
+  },
+  sortOrder: {
+    type: "integer",
+    description: "Curation order inside the shelf; lower sorts first.",
+  },
+  installWithCollection: {
+    type: "boolean",
+    description: "Whether a one-click collection install includes this member.",
+  },
+  displayName: {
+    type: "string",
+    nullable: true,
+    description: "Optional copy that overrides the record's own name on this shelf.",
+  },
+  displayDescription: {
+    type: "string",
+    nullable: true,
+    description: "Optional copy that overrides the record's own description on this shelf.",
+  },
+};
+
+const featuredShelfProperties = {
+  id: { type: "string" },
+  uuid: { type: "string" },
+  shelfCode: {
+    type: "string",
+    description: "Stable shelf handle, unique per scope.",
+  },
+  scope: {
+    type: "string",
+    enum: ["mcp"],
+    description: "The catalog this shelf curates; the MCP store serves `mcp`.",
+  },
+  kind: {
+    type: "string",
+    enum: ["item", "collection"],
+    description: "`item` holds exactly one member; `collection` holds at least one.",
+  },
+  title: { type: "string" },
+  description: { type: "string", nullable: true },
+  titleLocales: {
+    type: "object",
+    additionalProperties: { type: "string" },
+  },
+  descriptionLocales: {
+    type: "object",
+    additionalProperties: { type: "string" },
+  },
+  artworkUrl: { type: "string", nullable: true },
+  sortOrder: { type: "integer" },
+  items: {
+    type: "array",
+    items: { $ref: "#/components/schemas/FeaturedShelfItemRecord" },
+    description: "The shelf's members, in curation order.",
+  },
+};
+
 const domainSchemas = {
   McpServerCategoryRecord: {
     type: "object",
@@ -622,6 +691,86 @@ const domainSchemas = {
       enabled: { type: "boolean" },
     },
   },
+  FeaturedShelfItemRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: ["itemKey", "sortOrder", "installWithCollection"],
+    properties: featuredShelfItemProperties,
+  },
+  FeaturedShelfRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: ["shelfCode", "scope", "kind", "title", "sortOrder", "items"],
+    properties: featuredShelfProperties,
+  },
+  FeaturedShelfAdminRecord: {
+    type: "object",
+    additionalProperties: true,
+    required: [
+      "shelfCode",
+      "scope",
+      "kind",
+      "title",
+      "visibility",
+      "allowedRoleCodes",
+      "items",
+    ],
+    properties: {
+      ...featuredShelfProperties,
+      visibility: {
+        type: "string",
+        enum: ["private", "organization", "tenant", "public"],
+      },
+      allowedRoleCodes: {
+        type: "array",
+        items: { type: "string" },
+        description: "IAM role codes allowed to see this shelf. An empty list means every role.",
+      },
+    },
+  },
+  FeaturedShelfMemberCommand: {
+    type: "object",
+    additionalProperties: true,
+    required: ["itemKey"],
+    properties: {
+      itemKey: { type: "string", description: "MCP `serverKey` of the curated member." },
+      sortOrder: { type: "integer", default: 0 },
+      installWithCollection: { type: "boolean", default: true },
+      displayName: { type: "string", nullable: true },
+      displayDescription: { type: "string", nullable: true },
+    },
+  },
+  UpsertFeaturedShelfCommand: {
+    type: "object",
+    additionalProperties: true,
+    required: ["kind", "title", "members"],
+    properties: {
+      scope: { type: "string", enum: ["mcp"] },
+      shelfCode: { type: "string" },
+      kind: { type: "string", enum: ["item", "collection"] },
+      title: { type: "string" },
+      description: { type: "string", nullable: true },
+      titleLocales: { type: "object", additionalProperties: { type: "string" } },
+      descriptionLocales: { type: "object", additionalProperties: { type: "string" } },
+      artworkUrl: { type: "string", nullable: true },
+      sortOrder: { type: "integer", default: 0 },
+      visibility: {
+        type: "string",
+        enum: ["private", "organization", "tenant", "public"],
+        default: "public",
+      },
+      allowedRoleCodes: {
+        type: "array",
+        items: { type: "string" },
+        default: [],
+      },
+      members: {
+        type: "array",
+        items: { $ref: "#/components/schemas/FeaturedShelfMemberCommand" },
+        description: "The whole member set; omitted members are removed from the shelf.",
+      },
+    },
+  },
 };
 
 const schemas = {
@@ -819,6 +968,32 @@ function catalogEntryListParameters() {
   ];
 }
 
+/** The curated catalog scope of a featured-shelves read. */
+function featuredShelfListParameters() {
+  return [
+    ...listQueryParameters(),
+    {
+      name: "scope",
+      in: "query",
+      required: false,
+      description:
+        "Catalog scope whose curated shelves are returned. The MCP service serves `mcp`; omitted defaults to it.",
+      schema: { type: "string", enum: ["mcp"], default: "mcp" },
+    },
+  ];
+}
+
+/** The curated catalog scope named by a featured-shelf write path. */
+function featuredScopeParam() {
+  return {
+    name: "scope",
+    in: "path",
+    required: true,
+    description: "Catalog scope the shelf belongs to. The MCP service serves `mcp`.",
+    schema: { type: "string", enum: ["mcp"] },
+  };
+}
+
 const appRoutes = [
   route("get", "/app/v3/api/mcp/categories", "mcp.listCategories", listResponse("#/components/schemas/McpServerCategoryRecord"), listQueryParameters(), null, "mcp.marketplace.read"),
   route("get", "/app/v3/api/mcp/catalog/entries", "mcp.listCatalogEntries", listResponse("#/components/schemas/McpCatalogEntryRecord"), catalogEntryListParameters(), null, "mcp.marketplace.read"),
@@ -838,6 +1013,7 @@ const appRoutes = [
   route("post", "/app/v3/api/mcp/servers/{serverId}/connectors", "mcp.upsertOwnConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId")], "UpsertOwnMcpConnectorCommand", "mcp.connectors.create"),
   route("delete", "/app/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcp.deleteOwnConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.connectors.delete"),
   route("get", "/app/v3/api/mcp/invocations", "mcp.listInvocations", listResponse("#/components/schemas/McpInvocationRecord"), invocationListParameters(), null, "mcp.invocations.read"),
+  route("get", "/app/v3/api/featured_shelves", "mcp.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfRecord"), featuredShelfListParameters(), null, "mcp.marketplace.read"),
 ];
 
 const backendRoutes = [
@@ -871,6 +1047,9 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/invocations", "mcpAdmin.appendInvocation", resourceResponse("#/components/schemas/McpInvocationRecord"), [], "AppendMcpInvocationCommand", "mcp.admin.invocation.read"),
   route("get", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.getVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], null, "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.updateVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], "UpdateVisibilityPolicyCommand", "mcp.admin.server.manage"),
+  route("get", "/backend/v3/api/featured_shelves", "mcpAdmin.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfAdminRecord"), featuredShelfListParameters(), null, "mcp.admin.marketplace.read"),
+  route("put", "/backend/v3/api/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.upsertFeaturedShelf", resourceResponse("#/components/schemas/FeaturedShelfAdminRecord"), [featuredScopeParam(), pathParam("shelfCode")], "UpsertFeaturedShelfCommand", "mcp.admin.category.manage"),
+  noContentRoute("delete", "/backend/v3/api/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.deleteFeaturedShelf", [featuredScopeParam(), pathParam("shelfCode")], "mcp.admin.category.manage"),
 ];
 
 function ref(name) {
@@ -960,6 +1139,23 @@ function route(
       ...(permission ? { "x-sdkwork-permission": permission } : {}),
     },
   };
+}
+
+/**
+ * A `DELETE` operation that removes a resource: `204` with no body
+ * (`API_SPEC.md` §15.4), with the same problem responses as every other
+ * operation of the surface.
+ */
+function noContentRoute(method, pathKey, operationId, parameters = [], permission = null) {
+  const item = route(method, pathKey, operationId, null, parameters, null, permission);
+  item.operation.responses = {
+    204: { description: "Removed." },
+    400: problemResponse(),
+    401: problemResponse(),
+    403: problemResponse(),
+    404: problemResponse(),
+  };
+  return item;
 }
 
 function documentFor({ authority, routes, serverUrl, title, surface }) {

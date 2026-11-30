@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "cc336519a1a35d9392393067d6f7a50647c58bcc8cf43087ec1d092a74d761a8"
+      "sha256": "ba260d57a493168df1c21fd27d8509ab020cfd8e5c4b263536fb95d5223900b2"
     },
     {
       "path": "src/api/paths.ts",
@@ -103,12 +103,28 @@
       "sha256": "4869607f1a3fbdb9f43bc74736a1d2a60f0d3fa1f6ce99ddc5616568a801ba8a"
     },
     {
+      "path": "src/types/featured-shelf-admin-record.ts",
+      "sha256": "81c3985b77a711571eaf325bd432c39637da830497ce7e835a5074a8b2c8ae7a"
+    },
+    {
+      "path": "src/types/featured-shelf-item-record.ts",
+      "sha256": "485279db5986c71a749b9b45c3629930a9c73dc9fb773d1440996cf559030f0f"
+    },
+    {
+      "path": "src/types/featured-shelf-member-command.ts",
+      "sha256": "f9f5a9fc9a2fda554a5a7ebecc708d2b8cbd2f1384305ac3aa18b10db13d72fe"
+    },
+    {
+      "path": "src/types/featured-shelf-record.ts",
+      "sha256": "0cbefab178c241b9e0b913d2aa7d1ee81e76d9836f869f2c09143781bbe7eb84"
+    },
+    {
       "path": "src/types/field-error.ts",
       "sha256": "7688827a804d5c888fdf626b89e3356832f858e24f0657069b6b842a31ae6907"
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "5710659f9275bb77deba5ef76475437d091da1bfc1f68cb69fc4eb703f179557"
+      "sha256": "71078bc78cf5afba40823b54ebcfaa2d11b07aab0d65b9a705887d24c95338a7"
     },
     {
       "path": "src/types/mcp-catalog-entry-record.ts",
@@ -169,6 +185,10 @@
     {
       "path": "src/types/mcp-list-categories-response.ts",
       "sha256": "2d327b76d0e94621a08f56028629a74f5bc5a25d37b30a4acdad5f82ab19ce55"
+    },
+    {
+      "path": "src/types/mcp-list-featured-shelves-response.ts",
+      "sha256": "755b8c1d67baff564da6197692eeccfa9c438b3508d8693dd972e63754f437e5"
     },
     {
       "path": "src/types/mcp-list-invocations-response.ts",
@@ -281,6 +301,10 @@
     {
       "path": "src/types/update-visibility-policy-command.ts",
       "sha256": "75b3f23a0028594784f9da3aaff5bbbe4c5df87b7c18cfe3d6cb9ddddeb00264"
+    },
+    {
+      "path": "src/types/upsert-featured-shelf-command.ts",
+      "sha256": "e88d51785ebb802b5e66d7df149e4895d3b91bc351f0ce1cd3e61507a24d398a"
     },
     {
       "path": "src/types/upsert-mcp-connector-command.ts",

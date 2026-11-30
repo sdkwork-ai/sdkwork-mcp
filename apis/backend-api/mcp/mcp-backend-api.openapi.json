@@ -3810,6 +3810,391 @@
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-permission": "mcp.admin.server.manage"
       }
+    },
+    "/backend/v3/api/featured_shelves": {
+      "get": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP mcpAdmin.listFeaturedShelves",
+        "operationId": "mcpAdmin.listFeaturedShelves",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "One-based page index for offset pagination. Default 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "description": "Page size for offset pagination. Default 20, maximum 200.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor token from a previous list response pageInfo.nextCursor.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Generic free-text search keyword.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Catalog scope whose curated shelves are returned. The MCP service serves `mcp`; omitted defaults to it.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mcp"
+              ],
+              "default": "mcp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "items",
+                            "pageInfo"
+                          ],
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/FeaturedShelfAdminRecord"
+                              }
+                            },
+                            "pageInfo": {
+                              "$ref": "#/components/schemas/PageInfo"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "mcpAdmin",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.marketplace.read"
+      }
+    },
+    "/backend/v3/api/featured_shelves/{scope}/{shelfCode}": {
+      "put": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP mcpAdmin.upsertFeaturedShelf",
+        "operationId": "mcpAdmin.upsertFeaturedShelf",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "description": "Catalog scope the shelf belongs to. The MCP service serves `mcp`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mcp"
+              ]
+            }
+          },
+          {
+            "name": "shelfCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertFeaturedShelfCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "item"
+                          ],
+                          "properties": {
+                            "item": {
+                              "$ref": "#/components/schemas/FeaturedShelfAdminRecord"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "mcpAdmin",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.category.manage"
+      },
+      "delete": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP mcpAdmin.deleteFeaturedShelf",
+        "operationId": "mcpAdmin.deleteFeaturedShelf",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "description": "Catalog scope the shelf belongs to. The MCP service serves `mcp`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mcp"
+              ]
+            }
+          },
+          {
+            "name": "shelfCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "mcpAdmin",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.category.manage"
+      }
     }
   },
   "components": {
@@ -5261,6 +5646,307 @@
           },
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "FeaturedShelfItemRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "itemKey",
+          "sortOrder",
+          "installWithCollection"
+        ],
+        "properties": {
+          "itemKey": {
+            "type": "string",
+            "description": "The owning catalog's key for the record: an MCP `serverKey`."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Curation order inside the shelf; lower sorts first."
+          },
+          "installWithCollection": {
+            "type": "boolean",
+            "description": "Whether a one-click collection install includes this member."
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional copy that overrides the record's own name on this shelf."
+          },
+          "displayDescription": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional copy that overrides the record's own description on this shelf."
+          }
+        }
+      },
+      "FeaturedShelfRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "shelfCode",
+          "scope",
+          "kind",
+          "title",
+          "sortOrder",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "shelfCode": {
+            "type": "string",
+            "description": "Stable shelf handle, unique per scope."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mcp"
+            ],
+            "description": "The catalog this shelf curates; the MCP store serves `mcp`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "item",
+              "collection"
+            ],
+            "description": "`item` holds exactly one member; `collection` holds at least one."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "descriptionLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "artworkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedShelfItemRecord"
+            },
+            "description": "The shelf's members, in curation order."
+          }
+        }
+      },
+      "FeaturedShelfAdminRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "shelfCode",
+          "scope",
+          "kind",
+          "title",
+          "visibility",
+          "allowedRoleCodes",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "shelfCode": {
+            "type": "string",
+            "description": "Stable shelf handle, unique per scope."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mcp"
+            ],
+            "description": "The catalog this shelf curates; the MCP store serves `mcp`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "item",
+              "collection"
+            ],
+            "description": "`item` holds exactly one member; `collection` holds at least one."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "descriptionLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "artworkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedShelfItemRecord"
+            },
+            "description": "The shelf's members, in curation order."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization",
+              "tenant",
+              "public"
+            ]
+          },
+          "allowedRoleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IAM role codes allowed to see this shelf. An empty list means every role."
+          }
+        }
+      },
+      "FeaturedShelfMemberCommand": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "itemKey"
+        ],
+        "properties": {
+          "itemKey": {
+            "type": "string",
+            "description": "MCP `serverKey` of the curated member."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "default": 0
+          },
+          "installWithCollection": {
+            "type": "boolean",
+            "default": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayDescription": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UpsertFeaturedShelfCommand": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "title",
+          "members"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mcp"
+            ]
+          },
+          "shelfCode": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "item",
+              "collection"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "descriptionLocales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "artworkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "default": 0
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization",
+              "tenant",
+              "public"
+            ],
+            "default": "public"
+          },
+          "allowedRoleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedShelfMemberCommand"
+            },
+            "description": "The whole member set; omitted members are removed from the shelf."
           }
         }
       },

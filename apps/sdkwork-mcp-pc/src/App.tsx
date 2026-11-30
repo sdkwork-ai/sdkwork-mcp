@@ -6,6 +6,7 @@ import {
   AdminInvocationsPage,
   AdminServerDetailPage,
   AdminServersPage,
+  McpFeaturedPage,
 } from '@sdkwork/mcp-pc-admin';
 import { ConsoleMCPPage } from '@sdkwork/mcp-pc-console';
 import { MyMcpServersPage, RegisterMcpServerPage } from '@sdkwork/mcp-pc-console-mcp';
@@ -71,6 +72,17 @@ export function App() {
                   runtime={runtime}
                 >
                   <AdminInvocationsPage />
+                </AdminPermissionGate>
+              }
+            />
+            <Route
+              path="/admin/featured"
+              element={
+                <AdminPermissionGate
+                  permission={MCP_ADMIN_PERMISSIONS.categoryManage}
+                  runtime={runtime}
+                >
+                  <McpFeaturedPage />
                 </AdminPermissionGate>
               }
             />

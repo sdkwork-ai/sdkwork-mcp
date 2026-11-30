@@ -2154,6 +2154,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-featured-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-iam-bootstrap"
 version = "0.1.0"
 dependencies = [
@@ -2242,12 +2250,14 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "sdkwork-featured-contract",
  "sdkwork-id-core",
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",
  "serde_json",
  "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -2257,10 +2267,13 @@ dependencies = [
  "async-trait",
  "regex-lite",
  "sdkwork-drive-contract",
+ "sdkwork-featured-contract",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",
+ "serde",
  "serde_json",
  "thiserror 1.0.69",
+ "tokio",
 ]
 
 [[package]]
@@ -2301,6 +2314,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -2318,6 +2332,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -2325,6 +2340,7 @@ name = "sdkwork-routes-mcp-shared"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "sdkwork-featured-contract",
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",

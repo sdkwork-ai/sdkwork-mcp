@@ -9,16 +9,18 @@
     "protocol": "http",
     "packageName": "sdkwork-mcp-backend-sdk-generated-typescript"
   },
-  "changeFingerprint": "cbb10f45d4394fe26c76c2d8f6fa2c9f6feee0deb6c8149a1f893ecce3b104fb",
+  "changeFingerprint": "000814dd524f1b4b0ec62703757c5f18d6fe4db93b1b5ade6beb03fc3b03581f",
   "changes": {
     "createdGeneratedFiles": [
-      "src/types/mcp-admin-get-visibility-policy-response.ts",
-      "src/types/mcp-admin-update-visibility-policy-response.ts",
-      "src/types/update-visibility-policy-command.ts",
-      "src/types/visibility-policy-record.ts"
+      "src/types/featured-shelf-admin-record.ts",
+      "src/types/featured-shelf-item-record.ts",
+      "src/types/featured-shelf-member-command.ts",
+      "src/types/featured-shelf-record.ts",
+      "src/types/mcp-admin-list-featured-shelves-response.ts",
+      "src/types/mcp-admin-upsert-featured-shelf-response.ts",
+      "src/types/upsert-featured-shelf-command.ts"
     ],
     "updatedGeneratedFiles": [
-      "README.md",
       "src/api/mcp.ts",
       "src/types/index.ts"
     ],
@@ -31,6 +33,7 @@
       "CHANGELOG.md",
       "LICENSE",
       "package.json",
+      "README.md",
       "sdkwork-sdk.json",
       "src/api/base.ts",
       "src/api/index.ts",
@@ -58,6 +61,7 @@
       "src/types/mcp-admin-get-prompt-response.ts",
       "src/types/mcp-admin-get-resource-response.ts",
       "src/types/mcp-admin-get-tool-response.ts",
+      "src/types/mcp-admin-get-visibility-policy-response.ts",
       "src/types/mcp-admin-list-categories-response.ts",
       "src/types/mcp-admin-list-connectors-response.ts",
       "src/types/mcp-admin-list-invocations-response.ts",
@@ -68,6 +72,7 @@
       "src/types/mcp-admin-move-category-response.ts",
       "src/types/mcp-admin-update-category-response.ts",
       "src/types/mcp-admin-update-server-response.ts",
+      "src/types/mcp-admin-update-visibility-policy-response.ts",
       "src/types/mcp-admin-upsert-category-response.ts",
       "src/types/mcp-admin-upsert-connector-response.ts",
       "src/types/mcp-admin-upsert-prompt-response.ts",
@@ -97,16 +102,26 @@
       "src/types/update-mcp-server-category-command.ts",
       "src/types/update-mcp-server-command.ts",
       "src/types/update-own-mcp-server-command.ts",
+      "src/types/update-visibility-policy-command.ts",
       "src/types/upsert-mcp-connector-command.ts",
       "src/types/upsert-mcp-prompt-command.ts",
       "src/types/upsert-mcp-resource-command.ts",
       "src/types/upsert-mcp-server-category-command.ts",
       "src/types/upsert-mcp-tool-command.ts",
       "src/types/upsert-own-mcp-connector-command.ts",
+      "src/types/visibility-policy-record.ts",
       "tsconfig.json"
     ],
     "deletedGeneratedFiles": [
-      "src/api/mcp.d.ts"
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-get-visibility-policy-response.d.ts",
+      "src/types/mcp-admin-list-prompts-response.d.ts",
+      "src/types/mcp-admin-list-resources-response.d.ts",
+      "src/types/mcp-admin-list-tools-response.d.ts",
+      "src/types/mcp-admin-update-visibility-policy-response.d.ts",
+      "src/types/update-visibility-policy-command.d.ts",
+      "src/types/visibility-policy-record.d.ts"
     ],
     "scaffoldedFiles": [],
     "preservedScaffoldFiles": [
@@ -114,15 +129,22 @@
       "custom/README.md"
     ],
     "backedUpFiles": [
-      "src/api/mcp.d.ts"
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-get-visibility-policy-response.d.ts",
+      "src/types/mcp-admin-list-prompts-response.d.ts",
+      "src/types/mcp-admin-list-resources-response.d.ts",
+      "src/types/mcp-admin-list-tools-response.d.ts",
+      "src/types/mcp-admin-update-visibility-policy-response.d.ts",
+      "src/types/update-visibility-policy-command.d.ts",
+      "src/types/visibility-policy-record.d.ts"
     ]
   },
   "impact": {
     "schemaVersion": 1,
     "areas": [
       "api-surface",
-      "models",
-      "documentation"
+      "models"
     ],
     "details": [
       {
@@ -135,33 +157,38 @@
       {
         "area": "models",
         "paths": [
+          "src/types/featured-shelf-admin-record.ts",
+          "src/types/featured-shelf-item-record.ts",
+          "src/types/featured-shelf-member-command.ts",
+          "src/types/featured-shelf-record.ts",
+          "src/types/index.d.ts",
           "src/types/index.ts",
-          "src/types/mcp-admin-get-visibility-policy-response.ts",
-          "src/types/mcp-admin-update-visibility-policy-response.ts",
-          "src/types/update-visibility-policy-command.ts",
-          "src/types/visibility-policy-record.ts"
-        ]
-      },
-      {
-        "area": "documentation",
-        "paths": [
-          "README.md"
+          "src/types/mcp-admin-get-visibility-policy-response.d.ts",
+          "src/types/mcp-admin-list-featured-shelves-response.ts",
+          "src/types/mcp-admin-list-prompts-response.d.ts",
+          "src/types/mcp-admin-list-resources-response.d.ts",
+          "src/types/mcp-admin-list-tools-response.d.ts",
+          "src/types/mcp-admin-update-visibility-policy-response.d.ts",
+          "src/types/mcp-admin-upsert-featured-shelf-response.ts",
+          "src/types/update-visibility-policy-command.d.ts",
+          "src/types/upsert-featured-shelf-command.ts",
+          "src/types/visibility-policy-record.d.ts"
         ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required."
+    "summary": "Detected impact areas: api-surface, models. Verification is required."
   },
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, documentation.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -179,7 +206,7 @@
         "id": "build",
         "title": "Unified package build",
         "required": true,
-        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, documentation.",
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [

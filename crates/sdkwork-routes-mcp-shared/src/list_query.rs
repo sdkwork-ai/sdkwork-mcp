@@ -78,6 +78,15 @@ impl SdkWorkListQuery {
     }
 }
 
+/// Curated-shelf list query: the shared list window plus the catalog `scope`.
+#[derive(Debug, Default, Deserialize)]
+pub struct FeaturedShelfListQuery {
+    #[serde(flatten)]
+    pub pagination: SdkWorkListQuery,
+    /// The curated catalog scope; the MCP route defaults it to `mcp`.
+    pub scope: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -292,6 +301,26 @@ mod tests {
             .parse()
             .expect("uri parses");
         assert!(axum::extract::Query::<McpInvocationListQuery>::try_from_uri(&uri).is_err());
+    }
+
+    /// The unified featured-shelves route carries the catalog scope beside the
+    /// standard list window, and the nested flatten keeps both parseable from
+    /// the URL.
+    #[test]
+    fn featured_shelf_query_parses_scope_and_paging() {
+        use axum::http::Uri;
+
+        let uri: Uri = "/api/v1/featured_shelves?scope=mcp&page=2&page_size=10&q=editor"
+            .parse()
+            .expect("uri parses");
+        let axum::extract::Query(query) =
+            axum::extract::Query::<FeaturedShelfListQuery>::try_from_uri(&uri)
+                .expect("featured shelf query deserializes");
+        assert_eq!(query.scope.as_deref(), Some("mcp"));
+        assert_eq!(query.pagination.page, Some(2));
+        assert_eq!(query.pagination.effective_page_size(), 10);
+        assert_eq!(query.pagination.search_keyword(), Some("editor"));
+        assert!(query.pagination.validate().is_ok());
     }
 
     fn admin_tool_query(wire_query: &str) -> McpAdminToolListQuery {

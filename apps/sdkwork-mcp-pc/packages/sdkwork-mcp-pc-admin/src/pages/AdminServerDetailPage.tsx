@@ -37,7 +37,12 @@ const defaultConnector: UpsertMcpConnectorCommand = {
 
 type AdminTab = 'connectors' | 'capabilities' | 'settings';
 
-export function AdminServerDetailPage() {
+export function AdminServerDetailPage({
+  assignableRoles,
+}: {
+  /** Tenant IAM role catalog supplied by the host. */
+  assignableRoles?: readonly { code: string; label: string }[];
+} = {}) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
   const serversBasePath = useMcpAdminServersBasePath();
@@ -310,7 +315,12 @@ export function AdminServerDetailPage() {
       ) : (
         <div className="data-surface">
           <div className="table-frame">
-            <AdminServerSettingsPanel server={server} serverKey={serverKey} onSaved={reload} />
+            <AdminServerSettingsPanel
+              server={server}
+              serverKey={serverKey}
+              onSaved={reload}
+              assignableRoles={assignableRoles}
+            />
           </div>
         </div>
       )}

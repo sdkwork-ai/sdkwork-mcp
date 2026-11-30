@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 30,
+  "ownerOnlyOperationCount": 33,
   "operations": [
     {
       "method": "POST",
@@ -41,6 +41,11 @@
       "method": "DELETE",
       "operationId": "mcpAdmin.deleteConnector",
       "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "mcpAdmin.deleteFeaturedShelf",
+      "path": "/backend/v3/api/featured_shelves/{scope}/{shelfCode}"
     },
     {
       "method": "DELETE",
@@ -104,6 +109,11 @@
     },
     {
       "method": "GET",
+      "operationId": "mcpAdmin.listFeaturedShelves",
+      "path": "/backend/v3/api/featured_shelves"
+    },
+    {
+      "method": "GET",
       "operationId": "mcpAdmin.listInvocations",
       "path": "/backend/v3/api/mcp/invocations"
     },
@@ -156,6 +166,11 @@
       "method": "POST",
       "operationId": "mcpAdmin.upsertConnector",
       "path": "/backend/v3/api/mcp/servers/{serverId}/connectors"
+    },
+    {
+      "method": "PUT",
+      "operationId": "mcpAdmin.upsertFeaturedShelf",
+      "path": "/backend/v3/api/featured_shelves/{scope}/{shelfCode}"
     },
     {
       "method": "POST",

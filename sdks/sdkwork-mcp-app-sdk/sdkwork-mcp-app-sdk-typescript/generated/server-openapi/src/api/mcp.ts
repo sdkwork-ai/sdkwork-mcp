@@ -1,7 +1,7 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { CreateOwnMcpServerCommand, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, PageInfo, UpdateOwnMcpServerCommand, UpsertOwnMcpConnectorCommand } from '../types';
+import type { CreateOwnMcpServerCommand, FeaturedShelfRecord, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, PageInfo, UpdateOwnMcpServerCommand, UpsertOwnMcpConnectorCommand } from '../types';
 
 
 export interface McpListCategoriesParams {
@@ -62,6 +62,14 @@ export interface McpListInvocationsParams {
   cursor?: string;
   q?: string;
   serverId?: string;
+}
+
+export interface McpListFeaturedShelvesParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+  scope?: 'mcp';
 }
 
 export class McpApi {
@@ -212,6 +220,18 @@ export class McpApi {
       { name: 'server_id', value: params?.serverId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<{ items: McpInvocationRecord[]; pageInfo: PageInfo; }>(appendQueryString(appApiPath(`/mcp/invocations`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP mcp.listFeaturedShelves */
+  async listFeaturedShelves(params?: McpListFeaturedShelvesParams, requestOptions?: ApiRequestOptions): Promise<{ items: FeaturedShelfRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'scope', value: params?.scope, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: FeaturedShelfRecord[]; pageInfo: PageInfo; }>(appendQueryString(appApiPath(`/featured_shelves`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
 }
 

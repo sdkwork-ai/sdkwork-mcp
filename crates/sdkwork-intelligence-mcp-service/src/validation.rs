@@ -258,22 +258,33 @@ pub fn validate_server_record(record: &McpServerRecord) -> McpResult<()> {
     }
     validate_transport_kind(record.transport)?;
     validate_visibility(record.visibility)?;
-    if record.allowed_role_codes.len() > 64 {
+    validate_role_codes(&record.allowed_role_codes)?;
+    if let Some(icon_ref) = record.icon_ref.as_deref() {
+        validate_icon_ref(icon_ref)?;
+    }
+    Ok(())
+}
+
+/// Validates a canonical IAM role-code assignment list.
+///
+/// Codes are trimmed before matching, so an operator-supplied list with
+/// surrounding whitespace is accepted and normalized by the caller.
+pub fn validate_role_codes(codes: &[String]) -> McpResult<()> {
+    if codes.len() > 64 {
         return Err(McpServiceError::InvalidArgument(
             "allowed_role_codes cannot contain more than 64 entries".to_string(),
         ));
     }
     let role_code_pattern = regex_lite::Regex::new(ROLE_CODE_PATTERN)
         .map_err(|error| McpServiceError::Repository(error.to_string()))?;
-    for code in &record.allowed_role_codes {
-        if !role_code_pattern.is_match(&trim(code)) {
+    for code in codes {
+        // The store normalizes case before it persists a grant, so validation
+        // accepts the operator's spelling and checks the canonical form.
+        if !role_code_pattern.is_match(&trim(code).to_ascii_lowercase()) {
             return Err(McpServiceError::InvalidArgument(format!(
                 "invalid allowed role code: {code}"
             )));
         }
-    }
-    if let Some(icon_ref) = record.icon_ref.as_deref() {
-        validate_icon_ref(icon_ref)?;
     }
     Ok(())
 }

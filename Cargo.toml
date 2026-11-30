@@ -68,3 +68,4 @@ sdkwork-database-drift = { path = "../sdkwork-database/crates/sdkwork-database-d
 sdkwork-utils-rust = { path = "../sdkwork-utils/packages/sdkwork-utils-rust" }
 sdkwork-drive-contract = { path = "../sdkwork-drive/crates/sdkwork-drive-contract" }
 sdkwork-id-core = { path = "../sdkwork-id/crates/sdkwork-id-core" }
+sdkwork-featured-contract = { path = "../sdkwork-appbase/crates/sdkwork-featured-contract" }

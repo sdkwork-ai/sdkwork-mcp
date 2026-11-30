@@ -28,6 +28,7 @@ import { CreateMcpServerDrawer } from '../components/CreateMcpServerDrawer.tsx';
 import { ConfirmModal } from '../components/SurfaceOverlay.tsx';
 import { mcpAdminLabel, useMcpAdminCopy, type McpAdminCopy } from '../copy/mcpAdminCopy';
 import { useMcpAdminServersBasePath } from '../routeContext';
+import { McpFeaturedPage } from './AdminFeaturedPage';
 
 /** Role column summary: an empty assignment means every role. */
 function roleSummary(copy: McpAdminCopy, codes: readonly string[] | null | undefined): string {
@@ -65,6 +66,11 @@ function activeCategoryOptions(
 /** Data-scope selector of the catalog list; `mine` = the operator's roles. */
 type RoleScope = 'all' | 'mine';
 
+/** Top-level view of the MCP administration page. */
+type AdminServersView = 'catalog' | 'featured';
+
+const ADMIN_SERVERS_VIEWS: readonly AdminServersView[] = ['catalog', 'featured'];
+
 export interface AdminServersPageProps {
   /**
    * IAM role codes of the signed-in operator, supplied by the composing host.
@@ -75,9 +81,14 @@ export interface AdminServersPageProps {
    * because a scope the host cannot name would silently empty the table.
    */
   roleCodes?: readonly string[];
+  /** Tenant IAM role catalog supplied by the host. */
+  assignableRoles?: readonly { code: string; label: string }[];
 }
 
-export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {}) {
+export function AdminServersPage({
+  roleCodes = [],
+  assignableRoles,
+}: AdminServersPageProps = {}) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
   const serversBasePath = useMcpAdminServersBasePath();
@@ -92,6 +103,7 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
   const [pageSize, setPageSize] = useState<number>(DEFAULT_ADMIN_LIST_PAGE_SIZE);
   const [policy, setPolicy] = useState<VisibilityPolicyRecord | null>(null);
   const [policySaving, setPolicySaving] = useState(false);
+  const [activeView, setActiveView] = useState<AdminServersView>('catalog');
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
@@ -204,17 +216,68 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
     }
   }
 
+  // Switching views dismisses catalog overlays so a drawer opened for the list
+  // never reappears when the operator returns, and a stale error does not leak
+  // into the curated view.
+  function changeView(view: AdminServersView) {
+    setActiveView(view);
+    setCreateOpen(false);
+    setDeleteTarget(null);
+    setError(null);
+  }
+
+  const header = (
+    <PageHeader dense
+      title={copy.servers.title}
+      description={copy.servers.description}
+      actions={activeView === 'catalog' ? (
+        <Button type="button" onClick={() => setCreateOpen(true)}>
+          {copy.servers.create}
+        </Button>
+      ) : undefined}
+    />
+  );
+
+  // The page-level switcher keeps curation reachable from the catalog it
+  // curates. The standalone `/admin/featured` route stays mounted as well.
+  const viewTabs = (
+    <div
+      className="flex flex-wrap items-center gap-1"
+      role="group"
+      aria-label={copy.servers.tabs.ariaLabel}
+    >
+      {ADMIN_SERVERS_VIEWS.map((view) => (
+        <button
+          key={view}
+          type="button"
+          aria-pressed={activeView === view}
+          className={
+            activeView === view
+              ? 'rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white'
+              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+          }
+          onClick={() => changeView(view)}
+        >
+          {view === 'catalog' ? copy.servers.tabs.catalog : copy.servers.tabs.featured}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (activeView === 'featured') {
+    return (
+      <div className="embedded-fill-page">
+        {header}
+        {viewTabs}
+        <McpFeaturedPage assignableRoles={assignableRoles} />
+      </div>
+    );
+  }
+
   return (
     <div className="embedded-fill-page">
-      <PageHeader dense
-        title={copy.servers.title}
-        description={copy.servers.description}
-        actions={(
-          <Button type="button" onClick={() => setCreateOpen(true)}>
-            {copy.servers.create}
-          </Button>
-        )}
-      />
+      {header}
+      {viewTabs}
       {error || loadError ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {error ?? loadError ?? ''}
@@ -395,6 +458,7 @@ export function AdminServersPage({ roleCodes = [] }: AdminServersPageProps = {})
       {createOpen ? (
         <CreateMcpServerDrawer
           categories={categories ?? []}
+          assignableRoles={assignableRoles}
           onClose={() => setCreateOpen(false)}
           onCreated={async () => {
             setCreateOpen(false);

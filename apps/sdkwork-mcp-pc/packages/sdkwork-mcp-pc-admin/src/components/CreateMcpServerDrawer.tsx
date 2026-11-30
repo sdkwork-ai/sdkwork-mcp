@@ -59,6 +59,8 @@ export interface CreateMcpServerDrawerProps {
    * The owning list page reloads its query and unmounts the drawer here.
    */
   onCreated: () => Promise<void>;
+  /** Tenant IAM role catalog supplied by the host. */
+  assignableRoles?: readonly { code: string; label: string }[];
 }
 
 /**
@@ -76,6 +78,7 @@ export function CreateMcpServerDrawer({
   categories,
   onClose,
   onCreated,
+  assignableRoles,
 }: CreateMcpServerDrawerProps) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
@@ -240,6 +243,7 @@ export function CreateMcpServerDrawer({
         <RoleMultiSelect
           value={form.allowed_role_codes ?? []}
           onChange={(allowed_role_codes) => setForm({ ...form, allowed_role_codes })}
+          roles={assignableRoles}
         />
         <Field label={copy.servers.fields.icon}>
           <DriveUploadImage

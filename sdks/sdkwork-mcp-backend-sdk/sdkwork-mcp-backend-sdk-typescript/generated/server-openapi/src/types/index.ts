@@ -33,6 +33,11 @@ export type { UpsertOwnMcpConnectorCommand } from './upsert-own-mcp-connector-co
 export type { UpsertMcpToolCommand } from './upsert-mcp-tool-command';
 export type { UpsertMcpResourceCommand } from './upsert-mcp-resource-command';
 export type { UpsertMcpPromptCommand } from './upsert-mcp-prompt-command';
+export type { FeaturedShelfItemRecord } from './featured-shelf-item-record';
+export type { FeaturedShelfRecord } from './featured-shelf-record';
+export type { FeaturedShelfAdminRecord } from './featured-shelf-admin-record';
+export type { FeaturedShelfMemberCommand } from './featured-shelf-member-command';
+export type { UpsertFeaturedShelfCommand } from './upsert-featured-shelf-command';
 export type { VisibilityPolicyRecord } from './visibility-policy-record';
 export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-command';
 export type { McpAdminListCategoriesResponse } from './mcp-admin-list-categories-response';
@@ -65,3 +70,5 @@ export type { McpAdminListInvocationsResponse } from './mcp-admin-list-invocatio
 export type { McpAdminAppendInvocationResponse } from './mcp-admin-append-invocation-response';
 export type { McpAdminGetVisibilityPolicyResponse } from './mcp-admin-get-visibility-policy-response';
 export type { McpAdminUpdateVisibilityPolicyResponse } from './mcp-admin-update-visibility-policy-response';
+export type { McpAdminListFeaturedShelvesResponse } from './mcp-admin-list-featured-shelves-response';
+export type { McpAdminUpsertFeaturedShelfResponse } from './mcp-admin-upsert-featured-shelf-response';

@@ -11,21 +11,25 @@ import { useRoleMultiSelectCopy } from './roleMultiSelectCopy';
 export function RoleMultiSelect({
   value,
   onChange,
+  roles: catalog,
   disabled = false,
 }: {
   value: readonly string[];
   onChange: (next: string[]) => void;
+  /** Tenant IAM role catalog; falls back to the built-in set. */
+  roles?: readonly McpAssignableRole[];
   disabled?: boolean;
 }) {
   const copy = useRoleMultiSelectCopy();
   const selected = new Set(value);
   const allRoles = value.length === 0;
-  const known = new Set(MCP_ASSIGNABLE_ROLES.map((role) => role.code));
+  const baseRoles = catalog && catalog.length > 0 ? catalog : MCP_ASSIGNABLE_ROLES;
+  const known = new Set(baseRoles.map((role) => role.code));
   const extras: McpAssignableRole[] = [...selected]
     .filter((code) => !known.has(code))
     .sort()
     .map((code) => ({ code, label: copy.customRole }));
-  const roles = [...MCP_ASSIGNABLE_ROLES, ...extras];
+  const roles = [...baseRoles, ...extras];
 
   return (
     <fieldset

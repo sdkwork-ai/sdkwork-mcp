@@ -44,10 +44,12 @@ export function AdminServerSettingsPanel({
   server,
   serverKey,
   onSaved,
+  assignableRoles,
 }: {
   server: McpServerRecord;
   serverKey: string;
   onSaved: () => Promise<void>;
+  assignableRoles?: readonly { code: string; label: string }[];
 }) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
@@ -161,6 +163,7 @@ export function AdminServerSettingsPanel({
         <RoleMultiSelect
           value={form.allowed_role_codes ?? []}
           onChange={(allowed_role_codes) => setForm({ ...form, allowed_role_codes })}
+          roles={assignableRoles}
         />
         <Field label={copy.settings.fields.icon}>
           <DriveUploadImage

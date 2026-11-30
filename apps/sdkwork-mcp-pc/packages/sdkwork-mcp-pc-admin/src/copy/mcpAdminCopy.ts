@@ -27,7 +27,8 @@ export type McpAdminLabelGroup =
   | 'visibility'
   | 'publishStatus'
   | 'capabilityKind'
-  | 'riskLevel';
+  | 'riskLevel'
+  | 'featuredKind';
 
 /** Localized label table for one wire-value group. */
 type LabelMap = Readonly<Record<string, string | undefined>>;
@@ -73,6 +74,10 @@ const LABELS_EN: Readonly<Record<McpAdminLabelGroup, LabelMap>> = {
     medium: 'medium',
     high: 'high',
   },
+  featuredKind: {
+    item: 'Single item',
+    collection: 'Collection',
+  },
 };
 
 const LABELS_ZH: Readonly<Record<McpAdminLabelGroup, LabelMap>> = {
@@ -116,6 +121,10 @@ const LABELS_ZH: Readonly<Record<McpAdminLabelGroup, LabelMap>> = {
     medium: '中',
     high: '高',
   },
+  featuredKind: {
+    item: '单项',
+    collection: '集合',
+  },
 };
 
 /**
@@ -144,6 +153,11 @@ const en = {
     title: 'MCP Servers',
     description:
       'Register MCP servers, transport metadata, visibility, and drive-backed icons.',
+    tabs: {
+      ariaLabel: 'MCP administration views',
+      catalog: 'Catalog',
+      featured: 'Featured',
+    },
     loading: 'Loading servers…',
     create: 'Create server',
     creating: 'Creating…',
@@ -410,6 +424,124 @@ const en = {
     footer: (count: number) =>
       `Showing ${count} recent rows. Sensitive payload fields remain governed by redaction policy.`,
   },
+  featured: {
+    title: 'Featured curation',
+    description:
+      'Curate the MCP marketplace with single-item placements and ordered collections.',
+    loading: 'Loading featured shelves…',
+    create: 'New shelf',
+    refresh: 'Refresh',
+    searchLabel: 'Search shelves',
+    searchPlaceholder: 'title, shelf code, description',
+    table: {
+      shelf: 'Shelf',
+      kind: 'Kind',
+      members: 'Members',
+      sort: 'Sort',
+      visibility: 'Visibility',
+      roles: 'Roles',
+      actions: 'Actions',
+      allRoles: 'All roles',
+      memberCount: (count: number) => `${count} ${count === 1 ? 'member' : 'members'}`,
+    },
+    actions: {
+      edit: 'Edit',
+      delete: 'Delete',
+    },
+    notices: {
+      created: (title: string) => `Shelf “${title}” created`,
+      updated: (title: string) => `Shelf “${title}” updated`,
+      deleted: (title: string) => `Shelf “${title}” deleted`,
+    },
+    empty: {
+      title: 'No featured shelves yet',
+      description: 'Create the first shelf to curate what the marketplace shows.',
+      action: 'New shelf',
+    },
+    noResults: {
+      title: 'No matching shelves',
+      description: 'Adjust the keyword to see more rows.',
+      clear: 'Clear search',
+    },
+    confirmDelete: (title: string) =>
+      `Delete shelf “${title}”? Its members are removed with it.`,
+    drawer: {
+      createTitle: 'New featured shelf',
+      createSubtitle: 'Place one item or an ordered collection on the marketplace.',
+      editTitle: (title: string) => `Edit ${title}`,
+      editSubtitle: (shelfCode: string) => shelfCode,
+      sections: {
+        identityTitle: 'Shelf',
+        identityDescription: 'The shelf code is the stable handle; the kind decides the layout.',
+        presentationTitle: 'Presentation',
+        presentationDescription: 'The copy and cover visitors see in the marketplace.',
+        membersTitle: 'Members',
+        membersDescription: 'Choose MCP servers and the order the shelf renders them in.',
+        governanceTitle: 'Visibility',
+        governanceDescription: 'Which visitors and roles may see this shelf.',
+      },
+      fields: {
+        shelfCode: 'Shelf code',
+        kind: 'Kind',
+        title: 'Title',
+        description: 'Description',
+        artworkUrl: 'Cover image URL',
+        sortOrder: 'Sort order',
+        visibility: 'Visible scope',
+        roles: 'Visible roles',
+      },
+      placeholders: {
+        shelfCode: 'editor-picks',
+        title: 'Editor picks',
+        description: 'Why this shelf matters…',
+        artworkUrl: 'https://…',
+      },
+      hints: {
+        shelfCode: 'Lowercase letters, digits, hyphen or underscore; 2-128 characters.',
+        shelfCodeImmutable: 'The shelf code is the handle and cannot be changed.',
+        kindItem: 'A single-item shelf holds exactly one member.',
+        kindCollection: 'A collection holds one or more members in order.',
+        sortOrder: 'Lower values appear first on the marketplace.',
+        artworkUrl: 'Optional image URL used as the shelf cover.',
+      },
+      members: {
+        pick: 'Add a server',
+        pickPlaceholder: 'Select an MCP server',
+        add: 'Add member',
+        empty: 'No members yet. Add the MCP servers this shelf curates.',
+        moveUp: 'Move up',
+        moveDown: 'Move down',
+        remove: 'Remove member',
+        displayName: 'Display name',
+        displayDescription: 'Display description',
+        installWithCollection: 'Install with the collection',
+        itemLimit: 'A single-item shelf keeps exactly one member. Remove the others or switch to a collection.',
+        missing: 'This server is no longer in the registry.',
+      },
+      cancel: 'Cancel',
+      create: 'Create shelf',
+      save: 'Save shelf',
+      saving: 'Saving…',
+      errors: {
+        codeRequired: 'Enter a shelf code.',
+        codeInvalid: 'Use lowercase letters, digits, hyphen or underscore; 2-128 characters.',
+        titleRequired: 'Enter a shelf title.',
+        sortInvalid: 'Sort order must be a whole number between 0 and 9999.',
+        membersRequired: 'Add at least one member.',
+        itemMembers: 'A single-item shelf holds exactly one member.',
+        duplicateMember: 'Each server can appear only once on a shelf.',
+        artworkInvalid: 'The cover must be an http(s) URL.',
+      },
+    },
+    pagination: {
+      previous: 'Previous page',
+      next: 'Next page',
+      pageSize: 'Rows per page',
+      page: (page: number, totalPages: number) => `Page ${page} / ${totalPages}`,
+      showing: (start: number, end: number, total: number) =>
+        `Showing ${start} - ${end} of ${total}`,
+    },
+  },
   capabilities: {
     requiresConnector: {
       title: 'Add a connector first',
@@ -481,6 +613,11 @@ const zh: McpAdminCopy = {
   servers: {
     title: 'MCP 服务',
     description: '注册 MCP 服务，维护传输方式、可见范围与 Drive 存储的图标。',
+    tabs: {
+      ariaLabel: 'MCP 管理视图',
+      catalog: '目录',
+      featured: '精选管理',
+    },
     loading: '正在加载服务…',
     create: '创建服务',
     creating: '创建中…',
@@ -739,6 +876,121 @@ const zh: McpAdminCopy = {
     },
     server: (serverId) => `服务 ${serverId}`,
     footer: (count) => `显示最近 ${count} 条记录。敏感负载字段仍按脱敏策略处理。`,
+  },
+  featured: {
+    title: '精选管理',
+    description: '用单项精选与有序集合维护 MCP 市场的展示内容。',
+    loading: '正在加载精选位…',
+    create: '新建精选',
+    refresh: '刷新',
+    searchLabel: '搜索精选',
+    searchPlaceholder: '标题、精选编码、描述',
+    table: {
+      shelf: '精选位',
+      kind: '类型',
+      members: '成员',
+      sort: '排序',
+      visibility: '可见范围',
+      roles: '可见角色',
+      actions: '操作',
+      allRoles: '所有角色',
+      memberCount: (count) => `${count} 个成员`,
+    },
+    actions: {
+      edit: '编辑',
+      delete: '删除',
+    },
+    notices: {
+      created: (title) => `精选“${title}”已创建`,
+      updated: (title) => `精选“${title}”已更新`,
+      deleted: (title) => `精选“${title}”已删除`,
+    },
+    empty: {
+      title: '还没有精选位',
+      description: '创建第一个精选位，配置市场展示的内容。',
+      action: '新建精选',
+    },
+    noResults: {
+      title: '没有匹配的精选',
+      description: '调整关键词后再试。',
+      clear: '清除搜索',
+    },
+    confirmDelete: (title) => `确定删除精选“${title}”吗？其成员会一并删除。`,
+    drawer: {
+      createTitle: '新建精选',
+      createSubtitle: '在市场放置一个单项或一组有序集合。',
+      editTitle: (title) => `编辑 ${title}`,
+      editSubtitle: (shelfCode) => shelfCode,
+      sections: {
+        identityTitle: '精选位',
+        identityDescription: '精选编码是稳定标识，类型决定展示形态。',
+        presentationTitle: '展示',
+        presentationDescription: '访客在市场看到的标题、描述与封面。',
+        membersTitle: '成员',
+        membersDescription: '选择 MCP 服务并设置展示顺序。',
+        governanceTitle: '可见性',
+        governanceDescription: '哪些访客与角色可以看到这个精选位。',
+      },
+      fields: {
+        shelfCode: '精选编码',
+        kind: '类型',
+        title: '标题',
+        description: '描述',
+        artworkUrl: '封面图片 URL',
+        sortOrder: '排序值',
+        visibility: '可见范围',
+        roles: '可见角色',
+      },
+      placeholders: {
+        shelfCode: 'editor-picks',
+        title: '编辑精选',
+        description: '这个精选位的意义…',
+        artworkUrl: 'https://…',
+      },
+      hints: {
+        shelfCode: '小写字母、数字、连字符或下划线；2-128 个字符。',
+        shelfCodeImmutable: '精选编码是稳定标识，创建后不可修改。',
+        kindItem: '单项精选恰好包含 1 个成员。',
+        kindCollection: '集合按顺序包含 1 个或多个成员。',
+        sortOrder: '数值越小越靠前。',
+        artworkUrl: '可选，作为精选位封面的图片 URL。',
+      },
+      members: {
+        pick: '添加服务',
+        pickPlaceholder: '选择一个 MCP 服务',
+        add: '添加成员',
+        empty: '还没有成员；添加这个精选位要展示的 MCP 服务。',
+        moveUp: '上移',
+        moveDown: '下移',
+        remove: '移除成员',
+        displayName: '展示名称',
+        displayDescription: '展示描述',
+        installWithCollection: '随集合安装',
+        itemLimit: '单项精选只能有 1 个成员；请移除多余的成员或切换为集合。',
+        missing: '该服务已不在注册表中。',
+      },
+      cancel: '取消',
+      create: '创建精选',
+      save: '保存精选',
+      saving: '保存中…',
+      errors: {
+        codeRequired: '请输入精选编码。',
+        codeInvalid: '请使用小写字母、数字、连字符或下划线；2-128 个字符。',
+        titleRequired: '请输入精选标题。',
+        sortInvalid: '排序值必须是 0-9999 的整数。',
+        membersRequired: '请至少添加 1 个成员。',
+        itemMembers: '单项精选恰好包含 1 个成员。',
+        duplicateMember: '同一个服务在一个精选位中只能出现一次。',
+        artworkInvalid: '封面必须是 http(s) URL。',
+      },
+    },
+    pagination: {
+      previous: '上一页',
+      next: '下一页',
+      pageSize: '每页行数',
+      page: (page, totalPages) => `第 ${page} / ${totalPages} 页`,
+      showing: (start, end, total) => `显示第 ${start} - ${end} 条，共 ${total} 条`,
+    },
   },
   capabilities: {
     requiresConnector: {

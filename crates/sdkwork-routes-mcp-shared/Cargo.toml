@@ -13,6 +13,7 @@ axum.workspace = true
 sdkwork-intelligence-mcp-service = { workspace = true }
 sdkwork-mcp-contract.workspace = true
 sdkwork-utils-rust.workspace = true
+sdkwork-featured-contract.workspace = true
 sdkwork-web-bootstrap = { workspace = true }
 sdkwork-web-core.workspace = true
 serde.workspace = true

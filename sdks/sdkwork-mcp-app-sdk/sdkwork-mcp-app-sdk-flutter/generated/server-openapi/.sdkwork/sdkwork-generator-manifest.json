@@ -40,7 +40,7 @@
     },
     {
       "path": "lib/src/api/mcp.dart",
-      "sha256": "4b3b725a7215f77fabf396a021494b7f781d3f134425bc34935adf9943d27c1b"
+      "sha256": "f0aa07e4e5e3dd8e3f8aa1e9ee89f6ada46f5f438c087765341b5110b3dc1575"
     },
     {
       "path": "lib/src/api/paths.dart",
@@ -56,7 +56,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "0edec390a18f5bce2c9255cfa5976fe3810fb77037bb0c479228e2141cde58d2"
+      "sha256": "1cd6ec36fbc312be3c20ca0af29502ed10304f410a86ad819625122faa2ff35b"
     },
     {
       "path": "LICENSE",

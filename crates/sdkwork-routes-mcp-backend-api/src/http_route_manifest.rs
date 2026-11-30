@@ -206,6 +206,24 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "mcpAdmin.appendInvocation",
         PERM_ADMIN_INVOCATION_READ,
     ),
+    admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/featured_shelves",
+        "mcpAdmin.listFeaturedShelves",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    abuse_sensitive_admin_route(
+        HttpMethod::Put,
+        "/backend/v3/api/featured_shelves/{scope}/{shelfCode}",
+        "mcpAdmin.upsertFeaturedShelf",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    abuse_sensitive_admin_route(
+        HttpMethod::Delete,
+        "/backend/v3/api/featured_shelves/{scope}/{shelfCode}",
+        "mcpAdmin.deleteFeaturedShelf",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
 ];
 
 pub fn backend_route_manifest() -> HttpRouteManifest {

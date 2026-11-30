@@ -36,3 +36,8 @@ pub const ADMIN_PROMPT_DELETE: &str = "/backend/v3/api/mcp/servers/{serverId}/pr
 pub const ADMIN_INVOCATIONS_LIST: &str = "/backend/v3/api/mcp/invocations";
 pub const ADMIN_INVOCATIONS_APPEND: &str = "/backend/v3/api/mcp/invocations";
 pub const ADMIN_VISIBILITY_POLICY: &str = "/backend/v3/api/mcp/visibility_policy";
+
+/// Curated MCP shelves: the unified featured-curation route family shared by
+/// every catalog.
+pub const ADMIN_FEATURED_SHELVES_LIST: &str = "/backend/v3/api/featured_shelves";
+pub const ADMIN_FEATURED_SHELF: &str = "/backend/v3/api/featured_shelves/{scope}/{shelfCode}";

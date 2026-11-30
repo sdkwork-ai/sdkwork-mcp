@@ -13,12 +13,17 @@ export type {
 
 export type {
   CreateMcpServerCommand,
+  FeaturedShelfAdminRecord,
+  FeaturedShelfItemRecord,
+  FeaturedShelfMemberCommand,
+  FeaturedShelfRecord,
   UpdateMcpServerCommand,
   UpsertMcpServerCategoryCommand,
   UpsertMcpConnectorCommand,
   UpsertMcpToolCommand,
   UpsertMcpResourceCommand,
   UpsertMcpPromptCommand,
+  UpsertFeaturedShelfCommand,
   AppendMcpInvocationCommand,
 } from '@sdkwork/mcp-backend-sdk';
 
@@ -77,6 +82,10 @@ export {
   listAdminInvocations,
   type AdminServerListFilters,
   appendAdminInvocation,
+  listAdminFeaturedShelves,
+  listAdminFeaturedServerCandidates,
+  upsertAdminFeaturedShelf,
+  deleteAdminFeaturedShelf,
   getAdminVisibilityPolicy,
   updateAdminVisibilityPolicy,
 } from './services/adminMcpService';

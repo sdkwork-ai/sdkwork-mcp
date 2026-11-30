@@ -122,6 +122,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "mcp.listInvocations",
         PERM_INVOCATIONS_READ,
     ),
+    mcp_route(
+        HttpMethod::Get,
+        "/app/v3/api/featured_shelves",
+        "mcp.listFeaturedShelves",
+        PERM_MARKETPLACE_READ,
+    ),
 ];
 
 pub fn app_route_manifest() -> HttpRouteManifest {

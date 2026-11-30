@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "bb634564dd3689cb3afc77c4f80e3de96a1cf3b07bd62ffc64378e21c95494cf"
+      "sha256": "29416194bfbc95bfe840cc425ecb423de1fce6ae05252fd0b1e5dcc55b7fb9ca"
     },
     {
       "path": "src/api/paths.ts",
@@ -103,12 +103,28 @@
       "sha256": "4869607f1a3fbdb9f43bc74736a1d2a60f0d3fa1f6ce99ddc5616568a801ba8a"
     },
     {
+      "path": "src/types/featured-shelf-admin-record.ts",
+      "sha256": "81c3985b77a711571eaf325bd432c39637da830497ce7e835a5074a8b2c8ae7a"
+    },
+    {
+      "path": "src/types/featured-shelf-item-record.ts",
+      "sha256": "485279db5986c71a749b9b45c3629930a9c73dc9fb773d1440996cf559030f0f"
+    },
+    {
+      "path": "src/types/featured-shelf-member-command.ts",
+      "sha256": "f9f5a9fc9a2fda554a5a7ebecc708d2b8cbd2f1384305ac3aa18b10db13d72fe"
+    },
+    {
+      "path": "src/types/featured-shelf-record.ts",
+      "sha256": "0cbefab178c241b9e0b913d2aa7d1ee81e76d9836f869f2c09143781bbe7eb84"
+    },
+    {
       "path": "src/types/field-error.ts",
       "sha256": "7688827a804d5c888fdf626b89e3356832f858e24f0657069b6b842a31ae6907"
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "33cf750efa9efc70a92ab9aace2eb72188939eb2fc07090731fe586e8cf331fe"
+      "sha256": "2be16a3a81726a8977c9ea1d5c3fcd26430ab00a4d1ddaab946d8dd5131580f5"
     },
     {
       "path": "src/types/mcp-admin-append-invocation-response.ts",
@@ -175,6 +191,10 @@
       "sha256": "d7139b6a04257b014e8cc0350c1ad520cf73d0dc8c5e084a7d29d82efb5c9e91"
     },
     {
+      "path": "src/types/mcp-admin-list-featured-shelves-response.ts",
+      "sha256": "6b951853ba245f605bd500f5664338a2e4ef1862dae2a0fbf481d857f645af33"
+    },
+    {
       "path": "src/types/mcp-admin-list-invocations-response.ts",
       "sha256": "116debbe18e4bea66ec197c4aa337784be00067b9b8410a1bd41f5797aa95303"
     },
@@ -217,6 +237,10 @@
     {
       "path": "src/types/mcp-admin-upsert-connector-response.ts",
       "sha256": "ba34c9c5849585e5e86c0d808e1c41cbf53ab5c97f8589356df98cd6e066aac5"
+    },
+    {
+      "path": "src/types/mcp-admin-upsert-featured-shelf-response.ts",
+      "sha256": "8ad7937525756cd042f481cdc90fcabbc58f6d30d9f85fcae53a023727902b0b"
     },
     {
       "path": "src/types/mcp-admin-upsert-prompt-response.ts",
@@ -329,6 +353,10 @@
     {
       "path": "src/types/update-visibility-policy-command.ts",
       "sha256": "75b3f23a0028594784f9da3aaff5bbbe4c5df87b7c18cfe3d6cb9ddddeb00264"
+    },
+    {
+      "path": "src/types/upsert-featured-shelf-command.ts",
+      "sha256": "e88d51785ebb802b5e66d7df149e4895d3b91bc351f0ce1cd3e61507a24d398a"
     },
     {
       "path": "src/types/upsert-mcp-connector-command.ts",
