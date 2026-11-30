@@ -37,7 +37,7 @@ pub const ADMIN_INVOCATIONS_LIST: &str = "/backend/v3/api/mcp/invocations";
 pub const ADMIN_INVOCATIONS_APPEND: &str = "/backend/v3/api/mcp/invocations";
 pub const ADMIN_VISIBILITY_POLICY: &str = "/backend/v3/api/mcp/visibility_policy";
 
-/// Curated MCP shelves: the unified featured-curation route family shared by
-/// every catalog.
-pub const ADMIN_FEATURED_SHELVES_LIST: &str = "/backend/v3/api/featured_shelves";
-pub const ADMIN_FEATURED_SHELF: &str = "/backend/v3/api/featured_shelves/{scope}/{shelfCode}";
+/// Curated MCP shelves: MCP's own catalog segment under the admin prefix, so a
+/// composed gateway can mount every catalog's featured route family side by side.
+pub const ADMIN_FEATURED_SHELVES_LIST: &str = "/backend/v3/api/mcp/featured_shelves";
+pub const ADMIN_FEATURED_SHELF: &str = "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}";

@@ -21,9 +21,9 @@ OpenAPI authorities for **sdkwork-mcp**. Materialized from route crates via `pnp
 | POST | `/backend/v3/api/mcp/servers/{serverId}/prompts` | upsert prompt |
 | GET | `/backend/v3/api/mcp/invocations` | list invocation audit |
 | POST | `/backend/v3/api/mcp/invocations` | append invocation (idempotent via `idempotency_key`) |
-| GET | `/backend/v3/api/featured_shelves` | list curated shelves (`?scope=mcp`) |
-| PUT | `/backend/v3/api/featured_shelves/{scope}/{shelfCode}` | place/replace one shelf and its whole member set |
-| DELETE | `/backend/v3/api/featured_shelves/{scope}/{shelfCode}` | remove one shelf and its members (`204`) |
+| GET | `/backend/v3/api/mcp/featured_shelves` | list curated shelves (`?scope=mcp`) |
+| PUT | `/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}` | place/replace one shelf and its whole member set |
+| DELETE | `/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}` | remove one shelf and its members (`204`) |
 
 ## App routes (P1)
 

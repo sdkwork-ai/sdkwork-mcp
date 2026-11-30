@@ -79,9 +79,9 @@ test('featured shelf routes are declared on both surfaces', () => {
   assert.match(appManifest, /mcp\.listFeaturedShelves/);
   assert.match(appOpenapi, /"operationId": "mcp\.listFeaturedShelves"/);
 
-  // The unified paths, not a catalog-local variant.
-  assert.match(backendManifest, /"\/backend\/v3\/api\/featured_shelves"/);
-  assert.match(backendManifest, /"\/backend\/v3\/api\/featured_shelves\/\{scope\}\/\{shelfCode\}"/);
+  // The MCP catalog segment, so a composed gateway owns no shared featured path.
+  assert.match(backendManifest, /"\/backend\/v3\/api\/mcp\/featured_shelves"/);
+  assert.match(backendManifest, /"\/backend\/v3\/api\/mcp\/featured_shelves\/\{scope\}\/\{shelfCode\}"/);
   assert.match(appManifest, /"\/app\/v3\/api\/featured_shelves"/);
 });
 

@@ -1492,7 +1492,7 @@ mod tests {
             auth_mode: WebAuthMode::DualToken,
             principal: None,
             transport: WebTransportFacts {
-                path: "/backend/v3/api/featured_shelves".to_owned(),
+                path: "/backend/v3/api/mcp/featured_shelves".to_owned(),
                 method: "GET".to_owned(),
                 auth_token_present: true,
                 access_token_present: true,
@@ -1564,8 +1564,8 @@ mod tests {
 
     /// Mounting the business router registers the featured-shelf GET/PUT/DELETE
     /// routes next to the catalog routes; axum panics on an overlapping method
-    /// route, so constructing the router is the regression guard for the shared
-    /// path carrying both PUT and DELETE.
+    /// route, so constructing the router is the regression guard for the
+    /// featured-shelf path carrying both PUT and DELETE.
     #[test]
     fn featured_routes_mount_without_overlapping_paths() {
         let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));

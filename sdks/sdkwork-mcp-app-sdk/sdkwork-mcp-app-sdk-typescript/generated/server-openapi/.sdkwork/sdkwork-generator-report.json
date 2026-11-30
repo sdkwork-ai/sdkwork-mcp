@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": true,
-  "changeFingerprint": "f015869d0c71bc57df6559593afb6f64cf2a4b3744524e56881dc4c5db9be4e1",
+  "changeFingerprint": "4777709b79cf4975607616aef8f64d3791f40b1ba7ae48741cb87097ff7fbda8",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -23,22 +23,19 @@
       {
         "area": "api-surface",
         "paths": [
-          "src/api/mcp.ts"
+          "src/api/mcp.d.ts"
         ]
       },
       {
         "area": "models",
         "paths": [
-          "src/types/featured-shelf-admin-record.ts",
-          "src/types/featured-shelf-item-record.ts",
-          "src/types/featured-shelf-member-command.ts",
-          "src/types/featured-shelf-record.ts",
+          "src/types/featured-shelf-admin-record.d.ts",
+          "src/types/featured-shelf-item-record.d.ts",
+          "src/types/featured-shelf-member-command.d.ts",
+          "src/types/featured-shelf-record.d.ts",
           "src/types/index.d.ts",
-          "src/types/index.ts",
-          "src/types/mcp-list-featured-shelves-response.ts",
-          "src/types/update-visibility-policy-command.d.ts",
-          "src/types/upsert-featured-shelf-command.ts",
-          "src/types/visibility-policy-record.d.ts"
+          "src/types/mcp-list-featured-shelves-response.d.ts",
+          "src/types/upsert-featured-shelf-command.d.ts"
         ]
       }
     ],
@@ -167,25 +164,15 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 8,
+    "writtenFiles": 0,
     "skippedScaffoldFiles": 2,
-    "skippedUnchangedGeneratedFiles": 74,
-    "deletedGeneratedFiles": 3,
+    "skippedUnchangedGeneratedFiles": 82,
+    "deletedGeneratedFiles": 8,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "f015869d0c71bc57df6559593afb6f64cf2a4b3744524e56881dc4c5db9be4e1",
+    "changeFingerprint": "4777709b79cf4975607616aef8f64d3791f40b1ba7ae48741cb87097ff7fbda8",
     "changes": {
-      "createdGeneratedFiles": [
-        "src/types/featured-shelf-admin-record.ts",
-        "src/types/featured-shelf-item-record.ts",
-        "src/types/featured-shelf-member-command.ts",
-        "src/types/featured-shelf-record.ts",
-        "src/types/mcp-list-featured-shelves-response.ts",
-        "src/types/upsert-featured-shelf-command.ts"
-      ],
-      "updatedGeneratedFiles": [
-        "src/api/mcp.ts",
-        "src/types/index.ts"
-      ],
+      "createdGeneratedFiles": [],
+      "updatedGeneratedFiles": [],
       "unchangedGeneratedFiles": [
         "bin/publish-core.mjs",
         "bin/publish.ps1",
@@ -199,6 +186,7 @@
         "sdkwork-sdk.json",
         "src/api/base.ts",
         "src/api/index.ts",
+        "src/api/mcp.ts",
         "src/api/paths.ts",
         "src/auth/index.ts",
         "src/http/client.ts",
@@ -209,7 +197,12 @@
         "src/types/common.ts",
         "src/types/create-mcp-server-command.ts",
         "src/types/create-own-mcp-server-command.ts",
+        "src/types/featured-shelf-admin-record.ts",
+        "src/types/featured-shelf-item-record.ts",
+        "src/types/featured-shelf-member-command.ts",
+        "src/types/featured-shelf-record.ts",
         "src/types/field-error.ts",
+        "src/types/index.ts",
         "src/types/mcp-catalog-entry-record.ts",
         "src/types/mcp-catalog-prompt-record.ts",
         "src/types/mcp-catalog-server-record.ts",
@@ -225,6 +218,7 @@
         "src/types/mcp-invocation-record.ts",
         "src/types/mcp-list-catalog-entries-response.ts",
         "src/types/mcp-list-categories-response.ts",
+        "src/types/mcp-list-featured-shelves-response.ts",
         "src/types/mcp-list-invocations-response.ts",
         "src/types/mcp-list-owned-servers-response.ts",
         "src/types/mcp-list-prompts-response.ts",
@@ -253,6 +247,7 @@
         "src/types/update-mcp-server-command.ts",
         "src/types/update-own-mcp-server-command.ts",
         "src/types/update-visibility-policy-command.ts",
+        "src/types/upsert-featured-shelf-command.ts",
         "src/types/upsert-mcp-connector-command.ts",
         "src/types/upsert-mcp-prompt-command.ts",
         "src/types/upsert-mcp-resource-command.ts",
@@ -263,9 +258,14 @@
         "tsconfig.json"
       ],
       "deletedGeneratedFiles": [
+        "src/api/mcp.d.ts",
+        "src/types/featured-shelf-admin-record.d.ts",
+        "src/types/featured-shelf-item-record.d.ts",
+        "src/types/featured-shelf-member-command.d.ts",
+        "src/types/featured-shelf-record.d.ts",
         "src/types/index.d.ts",
-        "src/types/update-visibility-policy-command.d.ts",
-        "src/types/visibility-policy-record.d.ts"
+        "src/types/mcp-list-featured-shelves-response.d.ts",
+        "src/types/upsert-featured-shelf-command.d.ts"
       ],
       "scaffoldedFiles": [],
       "preservedScaffoldFiles": [
@@ -273,9 +273,14 @@
         "custom/README.md"
       ],
       "backedUpFiles": [
+        "src/api/mcp.d.ts",
+        "src/types/featured-shelf-admin-record.d.ts",
+        "src/types/featured-shelf-item-record.d.ts",
+        "src/types/featured-shelf-member-command.d.ts",
+        "src/types/featured-shelf-record.d.ts",
         "src/types/index.d.ts",
-        "src/types/update-visibility-policy-command.d.ts",
-        "src/types/visibility-policy-record.d.ts"
+        "src/types/mcp-list-featured-shelves-response.d.ts",
+        "src/types/upsert-featured-shelf-command.d.ts"
       ]
     },
     "impact": {
@@ -288,22 +293,19 @@
         {
           "area": "api-surface",
           "paths": [
-            "src/api/mcp.ts"
+            "src/api/mcp.d.ts"
           ]
         },
         {
           "area": "models",
           "paths": [
-            "src/types/featured-shelf-admin-record.ts",
-            "src/types/featured-shelf-item-record.ts",
-            "src/types/featured-shelf-member-command.ts",
-            "src/types/featured-shelf-record.ts",
+            "src/types/featured-shelf-admin-record.d.ts",
+            "src/types/featured-shelf-item-record.d.ts",
+            "src/types/featured-shelf-member-command.d.ts",
+            "src/types/featured-shelf-record.d.ts",
             "src/types/index.d.ts",
-            "src/types/index.ts",
-            "src/types/mcp-list-featured-shelves-response.ts",
-            "src/types/update-visibility-policy-command.d.ts",
-            "src/types/upsert-featured-shelf-command.ts",
-            "src/types/visibility-policy-record.d.ts"
+            "src/types/mcp-list-featured-shelves-response.d.ts",
+            "src/types/upsert-featured-shelf-command.d.ts"
           ]
         }
       ],
@@ -368,9 +370,14 @@
       ]
     },
     "backedUpFiles": [
+      "src/api/mcp.d.ts",
+      "src/types/featured-shelf-admin-record.d.ts",
+      "src/types/featured-shelf-item-record.d.ts",
+      "src/types/featured-shelf-member-command.d.ts",
+      "src/types/featured-shelf-record.d.ts",
       "src/types/index.d.ts",
-      "src/types/update-visibility-policy-command.d.ts",
-      "src/types/visibility-policy-record.d.ts"
+      "src/types/mcp-list-featured-shelves-response.d.ts",
+      "src/types/upsert-featured-shelf-command.d.ts"
     ],
     "preservedLegacyFiles": false
   }

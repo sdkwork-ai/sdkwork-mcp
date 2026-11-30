@@ -3811,7 +3811,7 @@
         "x-sdkwork-permission": "mcp.admin.server.manage"
       }
     },
-    "/backend/v3/api/featured_shelves": {
+    "/backend/v3/api/mcp/featured_shelves": {
       "get": {
         "tags": [
           "mcp"
@@ -3978,7 +3978,7 @@
         "x-sdkwork-permission": "mcp.admin.marketplace.read"
       }
     },
-    "/backend/v3/api/featured_shelves/{scope}/{shelfCode}": {
+    "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}": {
       "put": {
         "tags": [
           "mcp"

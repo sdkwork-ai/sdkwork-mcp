@@ -1047,9 +1047,9 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/invocations", "mcpAdmin.appendInvocation", resourceResponse("#/components/schemas/McpInvocationRecord"), [], "AppendMcpInvocationCommand", "mcp.admin.invocation.read"),
   route("get", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.getVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], null, "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/visibility_policy", "mcpAdmin.updateVisibilityPolicy", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], "UpdateVisibilityPolicyCommand", "mcp.admin.server.manage"),
-  route("get", "/backend/v3/api/featured_shelves", "mcpAdmin.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfAdminRecord"), featuredShelfListParameters(), null, "mcp.admin.marketplace.read"),
-  route("put", "/backend/v3/api/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.upsertFeaturedShelf", resourceResponse("#/components/schemas/FeaturedShelfAdminRecord"), [featuredScopeParam(), pathParam("shelfCode")], "UpsertFeaturedShelfCommand", "mcp.admin.category.manage"),
-  noContentRoute("delete", "/backend/v3/api/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.deleteFeaturedShelf", [featuredScopeParam(), pathParam("shelfCode")], "mcp.admin.category.manage"),
+  route("get", "/backend/v3/api/mcp/featured_shelves", "mcpAdmin.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfAdminRecord"), featuredShelfListParameters(), null, "mcp.admin.marketplace.read"),
+  route("put", "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.upsertFeaturedShelf", resourceResponse("#/components/schemas/FeaturedShelfAdminRecord"), [featuredScopeParam(), pathParam("shelfCode")], "UpsertFeaturedShelfCommand", "mcp.admin.category.manage"),
+  noContentRoute("delete", "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}", "mcpAdmin.deleteFeaturedShelf", [featuredScopeParam(), pathParam("shelfCode")], "mcp.admin.category.manage"),
 ];
 
 function ref(name) {

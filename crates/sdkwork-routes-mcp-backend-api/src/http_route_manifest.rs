@@ -208,19 +208,19 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     admin_route(
         HttpMethod::Get,
-        "/backend/v3/api/featured_shelves",
+        "/backend/v3/api/mcp/featured_shelves",
         "mcpAdmin.listFeaturedShelves",
         PERM_ADMIN_MARKETPLACE_READ,
     ),
     abuse_sensitive_admin_route(
         HttpMethod::Put,
-        "/backend/v3/api/featured_shelves/{scope}/{shelfCode}",
+        "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}",
         "mcpAdmin.upsertFeaturedShelf",
         PERM_ADMIN_CATEGORY_MANAGE,
     ),
     abuse_sensitive_admin_route(
         HttpMethod::Delete,
-        "/backend/v3/api/featured_shelves/{scope}/{shelfCode}",
+        "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}",
         "mcpAdmin.deleteFeaturedShelf",
         PERM_ADMIN_CATEGORY_MANAGE,
     ),

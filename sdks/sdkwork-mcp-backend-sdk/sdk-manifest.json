@@ -45,7 +45,7 @@
     {
       "method": "DELETE",
       "operationId": "mcpAdmin.deleteFeaturedShelf",
-      "path": "/backend/v3/api/featured_shelves/{scope}/{shelfCode}"
+      "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}"
     },
     {
       "method": "DELETE",
@@ -110,7 +110,7 @@
     {
       "method": "GET",
       "operationId": "mcpAdmin.listFeaturedShelves",
-      "path": "/backend/v3/api/featured_shelves"
+      "path": "/backend/v3/api/mcp/featured_shelves"
     },
     {
       "method": "GET",
@@ -170,7 +170,7 @@
     {
       "method": "PUT",
       "operationId": "mcpAdmin.upsertFeaturedShelf",
-      "path": "/backend/v3/api/featured_shelves/{scope}/{shelfCode}"
+      "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}"
     },
     {
       "method": "POST",

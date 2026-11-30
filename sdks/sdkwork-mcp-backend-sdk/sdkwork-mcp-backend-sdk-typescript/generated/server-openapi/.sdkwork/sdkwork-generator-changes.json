@@ -9,20 +9,11 @@
     "protocol": "http",
     "packageName": "sdkwork-mcp-backend-sdk-generated-typescript"
   },
-  "changeFingerprint": "000814dd524f1b4b0ec62703757c5f18d6fe4db93b1b5ade6beb03fc3b03581f",
+  "changeFingerprint": "847cb92a9a26f4804a249f7712fd47462dc3c48192db1ee4fcbec2f55dd90941",
   "changes": {
-    "createdGeneratedFiles": [
-      "src/types/featured-shelf-admin-record.ts",
-      "src/types/featured-shelf-item-record.ts",
-      "src/types/featured-shelf-member-command.ts",
-      "src/types/featured-shelf-record.ts",
-      "src/types/mcp-admin-list-featured-shelves-response.ts",
-      "src/types/mcp-admin-upsert-featured-shelf-response.ts",
-      "src/types/upsert-featured-shelf-command.ts"
-    ],
+    "createdGeneratedFiles": [],
     "updatedGeneratedFiles": [
-      "src/api/mcp.ts",
-      "src/types/index.ts"
+      "src/api/mcp.ts"
     ],
     "unchangedGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -47,7 +38,12 @@
       "src/types/common.ts",
       "src/types/create-mcp-server-command.ts",
       "src/types/create-own-mcp-server-command.ts",
+      "src/types/featured-shelf-admin-record.ts",
+      "src/types/featured-shelf-item-record.ts",
+      "src/types/featured-shelf-member-command.ts",
+      "src/types/featured-shelf-record.ts",
       "src/types/field-error.ts",
+      "src/types/index.ts",
       "src/types/mcp-admin-append-invocation-response.ts",
       "src/types/mcp-admin-create-server-response.ts",
       "src/types/mcp-admin-delete-category-response.ts",
@@ -64,6 +60,7 @@
       "src/types/mcp-admin-get-visibility-policy-response.ts",
       "src/types/mcp-admin-list-categories-response.ts",
       "src/types/mcp-admin-list-connectors-response.ts",
+      "src/types/mcp-admin-list-featured-shelves-response.ts",
       "src/types/mcp-admin-list-invocations-response.ts",
       "src/types/mcp-admin-list-prompts-response.ts",
       "src/types/mcp-admin-list-resources-response.ts",
@@ -75,6 +72,7 @@
       "src/types/mcp-admin-update-visibility-policy-response.ts",
       "src/types/mcp-admin-upsert-category-response.ts",
       "src/types/mcp-admin-upsert-connector-response.ts",
+      "src/types/mcp-admin-upsert-featured-shelf-response.ts",
       "src/types/mcp-admin-upsert-prompt-response.ts",
       "src/types/mcp-admin-upsert-resource-response.ts",
       "src/types/mcp-admin-upsert-tool-response.ts",
@@ -103,6 +101,7 @@
       "src/types/update-mcp-server-command.ts",
       "src/types/update-own-mcp-server-command.ts",
       "src/types/update-visibility-policy-command.ts",
+      "src/types/upsert-featured-shelf-command.ts",
       "src/types/upsert-mcp-connector-command.ts",
       "src/types/upsert-mcp-prompt-command.ts",
       "src/types/upsert-mcp-resource-command.ts",
@@ -114,14 +113,14 @@
     ],
     "deletedGeneratedFiles": [
       "src/api/mcp.d.ts",
+      "src/types/featured-shelf-admin-record.d.ts",
+      "src/types/featured-shelf-item-record.d.ts",
+      "src/types/featured-shelf-member-command.d.ts",
+      "src/types/featured-shelf-record.d.ts",
       "src/types/index.d.ts",
-      "src/types/mcp-admin-get-visibility-policy-response.d.ts",
-      "src/types/mcp-admin-list-prompts-response.d.ts",
-      "src/types/mcp-admin-list-resources-response.d.ts",
-      "src/types/mcp-admin-list-tools-response.d.ts",
-      "src/types/mcp-admin-update-visibility-policy-response.d.ts",
-      "src/types/update-visibility-policy-command.d.ts",
-      "src/types/visibility-policy-record.d.ts"
+      "src/types/mcp-admin-list-featured-shelves-response.d.ts",
+      "src/types/mcp-admin-upsert-featured-shelf-response.d.ts",
+      "src/types/upsert-featured-shelf-command.d.ts"
     ],
     "scaffoldedFiles": [],
     "preservedScaffoldFiles": [
@@ -130,14 +129,14 @@
     ],
     "backedUpFiles": [
       "src/api/mcp.d.ts",
+      "src/types/featured-shelf-admin-record.d.ts",
+      "src/types/featured-shelf-item-record.d.ts",
+      "src/types/featured-shelf-member-command.d.ts",
+      "src/types/featured-shelf-record.d.ts",
       "src/types/index.d.ts",
-      "src/types/mcp-admin-get-visibility-policy-response.d.ts",
-      "src/types/mcp-admin-list-prompts-response.d.ts",
-      "src/types/mcp-admin-list-resources-response.d.ts",
-      "src/types/mcp-admin-list-tools-response.d.ts",
-      "src/types/mcp-admin-update-visibility-policy-response.d.ts",
-      "src/types/update-visibility-policy-command.d.ts",
-      "src/types/visibility-policy-record.d.ts"
+      "src/types/mcp-admin-list-featured-shelves-response.d.ts",
+      "src/types/mcp-admin-upsert-featured-shelf-response.d.ts",
+      "src/types/upsert-featured-shelf-command.d.ts"
     ]
   },
   "impact": {
@@ -157,22 +156,14 @@
       {
         "area": "models",
         "paths": [
-          "src/types/featured-shelf-admin-record.ts",
-          "src/types/featured-shelf-item-record.ts",
-          "src/types/featured-shelf-member-command.ts",
-          "src/types/featured-shelf-record.ts",
+          "src/types/featured-shelf-admin-record.d.ts",
+          "src/types/featured-shelf-item-record.d.ts",
+          "src/types/featured-shelf-member-command.d.ts",
+          "src/types/featured-shelf-record.d.ts",
           "src/types/index.d.ts",
-          "src/types/index.ts",
-          "src/types/mcp-admin-get-visibility-policy-response.d.ts",
-          "src/types/mcp-admin-list-featured-shelves-response.ts",
-          "src/types/mcp-admin-list-prompts-response.d.ts",
-          "src/types/mcp-admin-list-resources-response.d.ts",
-          "src/types/mcp-admin-list-tools-response.d.ts",
-          "src/types/mcp-admin-update-visibility-policy-response.d.ts",
-          "src/types/mcp-admin-upsert-featured-shelf-response.ts",
-          "src/types/update-visibility-policy-command.d.ts",
-          "src/types/upsert-featured-shelf-command.ts",
-          "src/types/visibility-policy-record.d.ts"
+          "src/types/mcp-admin-list-featured-shelves-response.d.ts",
+          "src/types/mcp-admin-upsert-featured-shelf-response.d.ts",
+          "src/types/upsert-featured-shelf-command.d.ts"
         ]
       }
     ],
