@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isBlank, trim } from '@sdkwork/utils';
 import {
@@ -83,11 +83,20 @@ export interface AdminServersPageProps {
   roleCodes?: readonly string[];
   /** Tenant IAM role catalog supplied by the host. */
   assignableRoles?: readonly { code: string; label: string }[];
+  /**
+   * Host-provided curated-placement actions for one server row.
+   *
+   * "Set featured" and "add to collection" are console-level placements owned
+   * by the composing host, so the catalog renders the slot it fills instead of
+   * reaching into another package's transport.
+   */
+  serverActions?: (server: McpServerRecord) => ReactNode;
 }
 
 export function AdminServersPage({
   roleCodes = [],
   assignableRoles,
+  serverActions,
 }: AdminServersPageProps = {}) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
@@ -430,9 +439,12 @@ export function AdminServersPage({
                     <td>{mcpAdminLabel(copy, 'visibility', server.visibility)}</td>
                     <td>{roleSummary(copy, server.allowed_role_codes)}</td>
                     <td>
-                      <Button variant="danger" onClick={() => setDeleteTarget(server)}>
-                        {copy.common.delete}
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {serverActions?.(server)}
+                        <Button variant="danger" onClick={() => setDeleteTarget(server)}>
+                          {copy.common.delete}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}

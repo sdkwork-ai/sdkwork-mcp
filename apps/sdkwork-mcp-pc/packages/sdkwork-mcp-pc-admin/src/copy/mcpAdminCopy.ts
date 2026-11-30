@@ -615,7 +615,7 @@ const zh: McpAdminCopy = {
     description: '注册 MCP 服务，维护传输方式、可见范围与 Drive 存储的图标。',
     tabs: {
       ariaLabel: 'MCP 管理视图',
-      catalog: '目录',
+      catalog: 'MCP',
       featured: '精选管理',
     },
     loading: '正在加载服务…',
