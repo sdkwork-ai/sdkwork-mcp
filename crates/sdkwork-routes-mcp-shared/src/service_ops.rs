@@ -7,7 +7,10 @@ use sdkwork_mcp_contract::{
     VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
-use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
+use sdkwork_utils_rust::data_visibility::{
+    VisibilityFilter, VisibilityPolicy, VisibilityPolicyCache, VisibilityViewer,
+};
+use std::sync::OnceLock;
 
 use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
 use crate::response::{item_data, page_data_from_total, paginate_items, ApiProblem, ApiResult};
@@ -208,16 +211,34 @@ impl CatalogScope {
     }
 }
 
+/// Consumer policy lookups are read-mostly; one entry per tenant.
+fn visibility_policy_cache() -> &'static VisibilityPolicyCache {
+    static POLICY_CACHE: OnceLock<VisibilityPolicyCache> = OnceLock::new();
+    POLICY_CACHE.get_or_init(|| VisibilityPolicyCache::new(30, 4096))
+}
+
+fn invalidate_visibility_policy_cache(tenant_id: u64) {
+    visibility_policy_cache().invalidate("mcp", tenant_id);
+}
+
 /// Loads the tenant policy and pairs it with the authenticated viewer's roles.
 pub async fn catalog_visibility<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     viewer_role_codes: &[String],
 ) -> ApiResult<VisibilityFilter> {
-    let record = service.get_visibility_policy(tenant_id).await?;
-    let policy = VisibilityPolicy {
-        role_restriction_enabled: record.role_restriction_enabled,
-        version: record.version,
+    let cache = visibility_policy_cache();
+    let policy = match cache.get("mcp", tenant_id) {
+        Some(policy) => policy,
+        None => {
+            let record = service.get_visibility_policy(tenant_id).await?;
+            let policy = VisibilityPolicy {
+                role_restriction_enabled: record.role_restriction_enabled,
+                version: record.version,
+            };
+            cache.insert("mcp", tenant_id, policy.clone());
+            policy
+        }
     };
     Ok(VisibilityFilter::new(
         &policy,
@@ -373,16 +394,16 @@ pub async fn update_visibility_policy<R: McpRepository>(
     expected_version: u64,
     updated_by: u64,
 ) -> ApiResult<SdkWorkResourceData<VisibilityPolicyRecord>> {
-    Ok(item_data(
-        service
-            .update_visibility_policy(
-                tenant_id,
-                role_restriction_enabled,
-                expected_version,
-                updated_by,
-            )
-            .await?,
-    ))
+    let record = service
+        .update_visibility_policy(
+            tenant_id,
+            role_restriction_enabled,
+            expected_version,
+            updated_by,
+        )
+        .await?;
+    invalidate_visibility_policy_cache(tenant_id);
+    Ok(item_data(record))
 }
 
 pub async fn get_server<R: McpRepository>(
