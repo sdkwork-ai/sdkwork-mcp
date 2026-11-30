@@ -80,7 +80,7 @@
     {
       "method": "GET",
       "operationId": "mcp.listFeaturedShelves",
-      "path": "/app/v3/api/featured_shelves"
+      "path": "/app/v3/api/mcp/featured_shelves"
     },
     {
       "method": "GET",

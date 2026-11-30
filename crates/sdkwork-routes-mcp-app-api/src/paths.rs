@@ -26,4 +26,4 @@ pub const INVOCATIONS_LIST: &str = "/app/v3/api/mcp/invocations";
 
 /// Curated MCP shelves: the unified featured-curation read shared by every
 /// catalog.
-pub const FEATURED_SHELVES_LIST: &str = "/app/v3/api/featured_shelves";
+pub const FEATURED_SHELVES_LIST: &str = "/app/v3/api/mcp/featured_shelves";

@@ -987,7 +987,7 @@ mod tests {
             auth_mode: WebAuthMode::DualToken,
             principal: None,
             transport: WebTransportFacts {
-                path: "/app/v3/api/featured_shelves".to_owned(),
+                path: "/app/v3/api/mcp/featured_shelves".to_owned(),
                 method: "GET".to_owned(),
                 auth_token_present: true,
                 access_token_present: true,

@@ -2465,7 +2465,7 @@
         "x-sdkwork-permission": "mcp.invocations.read"
       }
     },
-    "/app/v3/api/featured_shelves": {
+    "/app/v3/api/mcp/featured_shelves": {
       "get": {
         "tags": [
           "mcp"

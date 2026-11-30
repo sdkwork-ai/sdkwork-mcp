@@ -1013,7 +1013,7 @@ const appRoutes = [
   route("post", "/app/v3/api/mcp/servers/{serverId}/connectors", "mcp.upsertOwnConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId")], "UpsertOwnMcpConnectorCommand", "mcp.connectors.create"),
   route("delete", "/app/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcp.deleteOwnConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.connectors.delete"),
   route("get", "/app/v3/api/mcp/invocations", "mcp.listInvocations", listResponse("#/components/schemas/McpInvocationRecord"), invocationListParameters(), null, "mcp.invocations.read"),
-  route("get", "/app/v3/api/featured_shelves", "mcp.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfRecord"), featuredShelfListParameters(), null, "mcp.marketplace.read"),
+  route("get", "/app/v3/api/mcp/featured_shelves", "mcp.listFeaturedShelves", listResponse("#/components/schemas/FeaturedShelfRecord"), featuredShelfListParameters(), null, "mcp.marketplace.read"),
 ];
 
 const backendRoutes = [

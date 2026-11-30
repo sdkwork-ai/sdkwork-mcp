@@ -124,7 +124,7 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     mcp_route(
         HttpMethod::Get,
-        "/app/v3/api/featured_shelves",
+        "/app/v3/api/mcp/featured_shelves",
         "mcp.listFeaturedShelves",
         PERM_MARKETPLACE_READ,
     ),
