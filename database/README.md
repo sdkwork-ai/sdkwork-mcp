@@ -109,7 +109,7 @@ Seed rows use reserved deterministic ids (see `catalog/README.md`), never runtim
 
 This module is in **initialization state** for greenfield deployments:
 
-1. **Baseline** — `database/ddl/baseline/{engine}/0001_mcp_baseline.sql` contains the full DDL snapshot, including the connector catalog tables added for contract `1.2.0`.
+1. **Baseline** — `database/ddl/baseline/{engine}/0001_mcp_baseline.sql` contains the full DDL snapshot.
 2. **Migrations** — `database/migrations/{engine}/` is reserved for post-GA incremental schema changes only. It is intentionally empty at initialization.
 3. **Drift** — run `pnpm db:drift:check` before release.
 
@@ -118,8 +118,6 @@ This module is in **initialization state** for greenfield deployments:
 ```bash
 pnpm run db:validate
 pnpm run db:materialize:contract
-pnpm run db:catalog-seed
-pnpm run db:catalog-seed:check
 pnpm run db:plan
 pnpm run db:init
 pnpm run db:migrate
