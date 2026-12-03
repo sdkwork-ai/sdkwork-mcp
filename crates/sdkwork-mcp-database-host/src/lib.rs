@@ -52,6 +52,23 @@ pub async fn bootstrap_mcp_database(pool: DatabasePool) -> Result<McpDatabaseHos
             .map_err(|error| format!("mcp database migrate failed: {error}"))?;
     }
 
+    // A deployed database is migrated but never initialized otherwise: without
+    // this the server, category and connector-catalog seeds stay unapplied and
+    // the connector market serves empty pages, so there is nothing to link. The
+    // lifecycle ledger makes the step a no-op once the seeds are recorded.
+    if options.seed_on_boot {
+        let applied = orchestrator
+            .seed(&options.seed_locale, &options.seed_profile)
+            .await
+            .map_err(|error| format!("mcp database seed failed: {error}"))?;
+        tracing::info!(
+            locale = %options.seed_locale.0,
+            profile = %options.seed_profile.0,
+            applied,
+            "mcp database seed applied"
+        );
+    }
+
     // DATABASE_SPEC §35: readiness must fail when required migrations are
     // missing or the schema drifts from the contract. Drift is observation only
     // (DATABASE_FRAMEWORK_SPEC §4.2); repair runs `db:migrate`. The mcp module is
