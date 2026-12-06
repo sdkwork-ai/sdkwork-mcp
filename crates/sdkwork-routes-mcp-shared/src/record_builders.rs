@@ -51,6 +51,8 @@ pub fn server_record(
         tags: vec![],
         allowed_role_codes: vec![],
         icon_ref: None,
+        cover_ref: String::new(),
+        screenshot_refs: vec![],
         published_at: None,
         deprecated_at: None,
         version: 0,

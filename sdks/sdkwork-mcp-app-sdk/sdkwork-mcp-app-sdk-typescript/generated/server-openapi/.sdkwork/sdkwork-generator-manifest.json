@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "ba260d57a493168df1c21fd27d8509ab020cfd8e5c4b263536fb95d5223900b2"
+      "sha256": "16b018aba8b13591f8fcf592da4c2103cfce133e95c81d9d8645e40758f88eed"
     },
     {
       "path": "src/api/paths.ts",
@@ -96,11 +96,11 @@
     },
     {
       "path": "src/types/create-mcp-server-command.ts",
-      "sha256": "a7f996abfa485457d132105a2de3754ae0cdf64f65ab7ce64e8b94815c075a84"
+      "sha256": "a3bad04bad5873614cd71678120dfcfbf0b1e12699466e749946aa00ba77e6b6"
     },
     {
       "path": "src/types/create-own-mcp-server-command.ts",
-      "sha256": "4869607f1a3fbdb9f43bc74736a1d2a60f0d3fa1f6ce99ddc5616568a801ba8a"
+      "sha256": "b03a43723ed871363cdab7a9a6ba590e58ab7614bbad401c61f71d406008dcb1"
     },
     {
       "path": "src/types/featured-shelf-admin-record.ts",
@@ -228,7 +228,7 @@
     },
     {
       "path": "src/types/mcp-server-record.ts",
-      "sha256": "9a3b39814da467fda433ca1e45435e250c788ccc7211cbd5c02be1ad89ff435c"
+      "sha256": "0ff4de8490e61adfb04763880b82859a72c9da3f7e874d8f95d7d1e2a431356c"
     },
     {
       "path": "src/types/mcp-tool-record.ts",
@@ -292,11 +292,11 @@
     },
     {
       "path": "src/types/update-mcp-server-command.ts",
-      "sha256": "6d0e8ead9e52919f61b93b1405fbb3377f4453020a4b826f68fd573f33c6f1e2"
+      "sha256": "18ffad2b0892aaf69f492dadc0a9c9d476307b02d51f69da860ed1596bb54df8"
     },
     {
       "path": "src/types/update-own-mcp-server-command.ts",
-      "sha256": "d1b2ca636027bf770317451e1a61f1948523a6f0781240f6266d025ac2f1d4e8"
+      "sha256": "f661d6b925e189bd15ea153e3743806613f2a14f1918c487c476def4651c61a5"
     },
     {
       "path": "src/types/update-visibility-policy-command.ts",

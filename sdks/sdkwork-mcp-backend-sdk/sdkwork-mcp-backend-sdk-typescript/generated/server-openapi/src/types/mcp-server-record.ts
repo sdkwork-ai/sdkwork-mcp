@@ -16,4 +16,8 @@ export interface McpServerRecord {
   allowed_role_codes: string[];
   /** Canonical sdkwork-drive node reference. */
   icon_ref?: string | null;
+  /** Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; empty when unset. */
+  cover_ref?: string;
+  /** Up to eight screenshot references rendered like an app store gallery. */
+  screenshot_refs?: string[];
 }

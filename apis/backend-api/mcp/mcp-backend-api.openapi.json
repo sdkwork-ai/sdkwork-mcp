@@ -4634,6 +4634,23 @@
             "nullable": true,
             "description": "Canonical sdkwork-drive node reference.",
             "pattern": "^drive://spaces/[^/]+/nodes/[^/]+$"
+          },
+          "cover_ref": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$",
+            "description": "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; empty when unset."
+          },
+          "screenshot_refs": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$"
+            },
+            "default": [],
+            "description": "Up to eight screenshot references rendered like an app store gallery."
           }
         }
       },
@@ -5226,6 +5243,23 @@
           "icon_ref": {
             "type": "string",
             "pattern": "^drive://spaces/[^/]+/nodes/[^/]+$"
+          },
+          "cover_ref": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$",
+            "description": "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; omitted or empty means no cover."
+          },
+          "screenshot_refs": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$"
+            },
+            "default": [],
+            "description": "Screenshot references rendered like an app store gallery; at most eight."
           }
         }
       },
@@ -5269,6 +5303,22 @@
           "icon_ref": {
             "type": "string",
             "pattern": "^drive://spaces/[^/]+/nodes/[^/]+$"
+          },
+          "cover_ref": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$",
+            "description": "Omitted leaves the stored cover unchanged; an empty string clears it."
+          },
+          "screenshot_refs": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$"
+            },
+            "description": "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them."
           },
           "lifecycle_status": {
             "type": "string"
@@ -5468,6 +5518,23 @@
           "icon_ref": {
             "type": "string",
             "pattern": "^drive://spaces/[^/]+/nodes/[^/]+$"
+          },
+          "cover_ref": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$",
+            "description": "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; omitted or empty means no cover."
+          },
+          "screenshot_refs": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$"
+            },
+            "default": [],
+            "description": "Screenshot references rendered like an app store gallery; at most eight."
           }
         }
       },
@@ -5500,6 +5567,22 @@
           "icon_ref": {
             "type": "string",
             "pattern": "^drive://spaces/[^/]+/nodes/[^/]+$"
+          },
+          "cover_ref": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$",
+            "description": "Omitted leaves the stored cover unchanged; an empty string clears it."
+          },
+          "screenshot_refs": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$"
+            },
+            "description": "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them."
           }
         }
       },

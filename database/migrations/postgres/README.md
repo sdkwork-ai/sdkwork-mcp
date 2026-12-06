@@ -9,3 +9,6 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 - `0006_mcp_featured_shelves` adds the MCP featured-curation store
   (`mcp_featured_shelf` + `mcp_featured_shelf_item`) used by the unified
   featured-shelf backend and app routes. The scope is fixed to `mcp`.
+- `0007_mcp_server_media_refs` adds `ai_mcp_server.cover_ref` (single cover
+  image, empty when unset) and `ai_mcp_server.screenshot_refs` (JSONB array of
+  at most eight screenshot references), the marketplace presentation media.

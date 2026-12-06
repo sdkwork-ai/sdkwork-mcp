@@ -546,6 +546,13 @@ impl<R: McpRepository> McpService<R> {
     }
 
     pub async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
+        let mut record = record;
+        record.cover_ref = trim(record.cover_ref.as_str());
+        record.screenshot_refs = record
+            .screenshot_refs
+            .iter()
+            .map(|value| trim(value.as_str()))
+            .collect();
         validation::validate_server_record(&record)?;
         self.repository.upsert_server(record).await
     }

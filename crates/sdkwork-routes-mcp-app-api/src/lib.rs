@@ -66,6 +66,9 @@ struct CreateOwnServerRequest {
     category_code: Option<String>,
     tags: Vec<String>,
     icon_ref: Option<String>,
+    cover_ref: Option<String>,
+    #[serde(default)]
+    screenshot_refs: Vec<String>,
 }
 
 /// App-api self-service server update. Publication fields (visibility,
@@ -79,6 +82,11 @@ struct UpdateOwnServerRequest {
     category_code: Option<String>,
     tags: Option<Vec<String>>,
     icon_ref: Option<String>,
+    /// Omitted leaves the stored cover unchanged; an empty string clears it.
+    cover_ref: Option<String>,
+    /// Full replacement list; omitted leaves the gallery unchanged, an empty
+    /// array clears it.
+    screenshot_refs: Option<Vec<String>>,
 }
 
 /// App-api self-service connector upsert. Publish/lifecycle status default to
@@ -735,6 +743,8 @@ where
             record.category_code = body.category_code;
             record.tags = body.tags;
             record.icon_ref = body.icon_ref;
+            record.cover_ref = body.cover_ref.unwrap_or_default();
+            record.screenshot_refs = body.screenshot_refs;
             ok_json(upsert_server(state.service.as_ref(), record).await?)
         }
         .await,
@@ -781,6 +791,12 @@ where
             }
             if let Some(value) = body.icon_ref {
                 record.icon_ref = Some(value);
+            }
+            if let Some(value) = body.cover_ref {
+                record.cover_ref = value;
+            }
+            if let Some(value) = body.screenshot_refs {
+                record.screenshot_refs = value;
             }
             ok_json(upsert_server(state.service.as_ref(), record).await?)
         }

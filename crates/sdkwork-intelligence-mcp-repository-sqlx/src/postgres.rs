@@ -45,7 +45,7 @@ const SERVER_SELECT: &str = r#"
         FROM mcp_visibility_grant vg
         WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
     ), '[]') AS allowed_role_codes_json,
-    icon_ref, published_at, deprecated_at,
+    icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
     version, created_at, updated_at, created_by, updated_by, deleted_at
 "#;
 
@@ -126,7 +126,7 @@ const SERVER_PAGE_SQL: &str = r#"
             FROM mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
-        icon_ref, published_at, deprecated_at,
+        icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
         version, created_at, updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server
@@ -171,7 +171,7 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
             FROM mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
-        icon_ref, published_at, deprecated_at,
+        icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
         version, created_at, updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server
@@ -636,6 +636,11 @@ fn row_to_server(row: &sqlx::postgres::PgRow) -> McpResult<McpServerRecord> {
             "allowed_role_codes_json",
         )?,
         icon_ref: row.try_get("icon_ref").map_err(map_sqlx)?,
+        cover_ref: row.try_get("cover_ref").map_err(map_sqlx)?,
+        screenshot_refs: string_list_from_json(
+            read_json_string(row, "screenshot_refs")?.as_str(),
+            "screenshot_refs",
+        )?,
         published_at: row
             .try_get::<Option<chrono::DateTime<chrono::Utc>>, _>("published_at")
             .map_err(map_sqlx)?
@@ -1817,6 +1822,10 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
     let id = resolve_entity_id(record.id);
     let uuid = resolve_entity_uuid(&record.uuid);
     let tags_json = bind_json_string(&string_list_to_json(&record.tags, "tags")?, "tags_json")?;
+    let screenshot_refs_json = bind_json_string(
+        &string_list_to_json(&record.screenshot_refs, "screenshot_refs")?,
+        "screenshot_refs",
+    )?;
     let mut tx = pool.begin().await.map_err(map_sqlx)?;
     let query = format!(
         r#"
@@ -1824,10 +1833,10 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
             id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
             category_id, category_code, transport, visibility, data_scope, latest_connector_id,
             published_connector_id, health_status, lifecycle_status, tags_json,
-            role_restricted, icon_ref, version, created_by, updated_by
+            role_restricted, icon_ref, cover_ref, screenshot_refs, version, created_by, updated_by
         ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-            $19, $20, $21, $22, $23
+            $19, $20, $21, $22, $23, $24, $25
         )
         ON CONFLICT (tenant_id, server_key) DO UPDATE SET
             organization_id = EXCLUDED.organization_id,
@@ -1846,6 +1855,8 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
             tags_json = EXCLUDED.tags_json,
             role_restricted = EXCLUDED.role_restricted,
             icon_ref = EXCLUDED.icon_ref,
+            cover_ref = EXCLUDED.cover_ref,
+            screenshot_refs = EXCLUDED.screenshot_refs,
             version = ai_mcp_server.version + 1,
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
@@ -1874,6 +1885,8 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
         .bind(tags_json)
         .bind(!record.allowed_role_codes.is_empty())
         .bind(&record.icon_ref)
+        .bind(&record.cover_ref)
+        .bind(screenshot_refs_json)
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)

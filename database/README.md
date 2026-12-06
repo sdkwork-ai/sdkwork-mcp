@@ -86,6 +86,14 @@ see and use the server. An empty array is the default and means every role.
 Role codes follow `^[a-z][a-z0-9_.-]{0,127}$` and are stored normalized by the
 application; a GIN index serves role-membership filtering.
 
+## Presentation media
+
+`ai_mcp_server.cover_ref` is the single cover image reference (empty when unset)
+and `ai_mcp_server.screenshot_refs` is a JSONB array of at most eight screenshot
+references rendered like an app store gallery. Both accept a canonical
+`drive://spaces/{spaceId}/nodes/{nodeId}` reference or an `http(s)` URL; the
+application validates the bound and rejects other schemes or empty entries.
+
 ## Bootstrap
 
 ```bash

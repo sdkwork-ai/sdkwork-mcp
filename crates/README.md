@@ -22,7 +22,7 @@ Rust workspace members for **sdkwork-mcp** (MCP platform backend).
 - Entity lifecycle: `lifecycle_status`; connector publish: `publish_status`
 - HTTP success bodies use `SdkWorkApiResponse`; lists use `data.items` + `data.pageInfo` with `SdkWorkListQuery` (`page`, `page_size`, `q`); singles use `data.item`
 - Route crates delegate business logic to `sdkwork-routes-mcp-shared` (no duplicated HTTP/service glue)
-- File icons: PC admin uploads through `@sdkwork/drive-app-sdk`; service layer validates `icon_ref` via `sdkwork-drive-contract`
+- Catalog media: PC admin uploads icons, covers, and screenshots through `@sdkwork/drive-app-sdk`; the service layer validates `icon_ref`, `cover_ref`, and `screenshot_refs` via `sdkwork-drive-contract`
 
 ## Verification
 

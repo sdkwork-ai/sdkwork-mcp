@@ -14,6 +14,35 @@ const DOMAIN = "intelligence";
 const TAG = "mcp";
 
 /**
+ * Catalog media reference patterns (`DRIVE_SPEC.md` §18 / `API_SPEC.md` §13):
+ * a canonical sdkwork-drive node URI or an http(s) URL. The cover may be empty
+ * ("no cover"); a screenshot entry may not.
+ */
+const SCREENSHOT_REF_PATTERN = "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$";
+const COVER_REF_PATTERN = "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$";
+
+/** Single cover image reference of an MCP server. */
+function coverRefProperty(description) {
+  return {
+    type: "string",
+    maxLength: 512,
+    pattern: COVER_REF_PATTERN,
+    description,
+  };
+}
+
+/** Bounded screenshot gallery of an MCP server. */
+function screenshotRefsProperty(description, defaultValue) {
+  return {
+    type: "array",
+    maxItems: 8,
+    items: { type: "string", maxLength: 512, pattern: SCREENSHOT_REF_PATTERN },
+    ...(defaultValue === undefined ? {} : { default: defaultValue }),
+    description,
+  };
+}
+
+/**
  * Wire shapes of the shared `sdkwork-featured-contract` records.
  *
  * The contract is camelCase on the wire (`shelfCode`, `itemKey`, …), so the
@@ -161,6 +190,13 @@ const domainSchemas = {
         description: "Canonical sdkwork-drive node reference.",
         pattern: "^drive://spaces/[^/]+/nodes/[^/]+$",
       },
+      cover_ref: coverRefProperty(
+        "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; empty when unset.",
+      ),
+      screenshot_refs: screenshotRefsProperty(
+        "Up to eight screenshot references rendered like an app store gallery.",
+        [],
+      ),
     },
   },
   McpConnectorRecord: {
@@ -508,6 +544,13 @@ const domainSchemas = {
           "IAM role codes allowed to see and use this server. An empty list means every role (the default).",
       },
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      cover_ref: coverRefProperty(
+        "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; omitted or empty means no cover.",
+      ),
+      screenshot_refs: screenshotRefsProperty(
+        "Screenshot references rendered like an app store gallery; at most eight.",
+        [],
+      ),
     },
   },
   UpdateMcpServerCommand: {
@@ -528,6 +571,12 @@ const domainSchemas = {
           "Full replacement role-code list. Omitted leaves the assignment unchanged; an empty list means every role.",
       },
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      cover_ref: coverRefProperty(
+        "Omitted leaves the stored cover unchanged; an empty string clears it.",
+      ),
+      screenshot_refs: screenshotRefsProperty(
+        "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them.",
+      ),
       lifecycle_status: { type: "string" },
     },
   },
@@ -615,6 +664,13 @@ const domainSchemas = {
       category_code: { type: "string" },
       tags: { type: "array", items: { type: "string" } },
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      cover_ref: coverRefProperty(
+        "Catalog cover image: canonical sdkwork-drive node reference or an http(s) URL; omitted or empty means no cover.",
+      ),
+      screenshot_refs: screenshotRefsProperty(
+        "Screenshot references rendered like an app store gallery; at most eight.",
+        [],
+      ),
     },
   },
   UpdateOwnMcpServerCommand: {
@@ -628,6 +684,12 @@ const domainSchemas = {
       category_code: { type: "string" },
       tags: { type: "array", items: { type: "string" } },
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
+      cover_ref: coverRefProperty(
+        "Omitted leaves the stored cover unchanged; an empty string clears it.",
+      ),
+      screenshot_refs: screenshotRefsProperty(
+        "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them.",
+      ),
     },
   },
   UpsertOwnMcpConnectorCommand: {

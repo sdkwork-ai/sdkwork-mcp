@@ -20,6 +20,10 @@ const MAX_CATEGORY_TAG_LENGTH: usize = 64;
 const MAX_CATEGORY_ATTRIBUTES: usize = 50;
 const MAX_ATTRIBUTE_KEY_LENGTH: usize = 64;
 const MAX_ATTRIBUTE_VALUE_LENGTH: usize = 512;
+/// Longest catalog media reference a server may persist.
+pub const MAX_MEDIA_REF_LENGTH: usize = 512;
+/// Largest screenshot gallery of one MCP server.
+pub const MAX_SERVER_SCREENSHOTS: usize = 8;
 
 pub fn validate_category_code(category_code: &str) -> McpResult<()> {
     validate_entity_key(category_code, "category_code")
@@ -262,7 +266,75 @@ pub fn validate_server_record(record: &McpServerRecord) -> McpResult<()> {
     if let Some(icon_ref) = record.icon_ref.as_deref() {
         validate_icon_ref(icon_ref)?;
     }
+    validate_cover_ref(record.cover_ref.as_str())?;
+    validate_screenshot_refs(&record.screenshot_refs)?;
     Ok(())
+}
+
+/// Validates the single cover image of a server.
+///
+/// An empty value is valid and means "no cover"; a present value must be a
+/// canonical sdkwork-drive URI or an `http(s)` URL and fit the column limit.
+pub fn validate_cover_ref(cover_ref: &str) -> McpResult<()> {
+    let normalized = trim(cover_ref);
+    if normalized.is_empty() {
+        return Ok(());
+    }
+    validate_media_ref("cover_ref", normalized.as_str())
+}
+
+/// Validates the screenshot gallery of a server: at most
+/// [`MAX_SERVER_SCREENSHOTS`] non-empty references, each a canonical
+/// sdkwork-drive URI or an `http(s)` URL.
+pub fn validate_screenshot_refs(screenshot_refs: &[String]) -> McpResult<()> {
+    if screenshot_refs.len() > MAX_SERVER_SCREENSHOTS {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "screenshot_refs cannot contain more than {MAX_SERVER_SCREENSHOTS} entries"
+        )));
+    }
+    for value in screenshot_refs {
+        let normalized = trim(value.as_str());
+        if normalized.is_empty() {
+            return Err(McpServiceError::InvalidArgument(
+                "screenshot_refs must not contain empty entries".to_string(),
+            ));
+        }
+        validate_media_ref("screenshot_refs", normalized.as_str())?;
+    }
+    Ok(())
+}
+
+/// One catalog media reference: a canonical sdkwork-drive URI or an `http(s)`
+/// URL. Any other scheme, an empty host and embedded whitespace are rejected.
+fn validate_media_ref(field: &str, value: &str) -> McpResult<()> {
+    if value.chars().count() > MAX_MEDIA_REF_LENGTH {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "{field} must be at most {MAX_MEDIA_REF_LENGTH} characters"
+        )));
+    }
+    if value.starts_with("drive://") {
+        DriveUri::parse(value).map_err(|error| {
+            McpServiceError::InvalidArgument(format!(
+                "{field} must be a canonical sdkwork-drive URI: {error}"
+            ))
+        })?;
+        return Ok(());
+    }
+    let http_rest = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"));
+    match http_rest {
+        Some(rest)
+            if !rest.is_empty()
+                && !rest.starts_with('/')
+                && !rest.chars().any(char::is_whitespace) =>
+        {
+            Ok(())
+        }
+        _ => Err(McpServiceError::InvalidArgument(format!(
+            "{field} must be a canonical sdkwork-drive URI or an http(s) URL"
+        ))),
+    }
 }
 
 /// Validates a canonical IAM role-code assignment list.

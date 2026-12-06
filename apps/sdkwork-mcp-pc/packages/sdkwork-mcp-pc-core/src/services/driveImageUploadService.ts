@@ -2,6 +2,7 @@ import type { SdkworkDriveAppClient } from '@sdkwork/drive-app-sdk';
 import {
   createDriveNodesImagePreviewReader,
   createDriveUploadImageService,
+  type DriveUploadImageDeclaration,
   type DriveUploadImageService,
 } from '@sdkwork/drive-upload-image-core';
 import { isBlank, trim } from '@sdkwork/utils';
@@ -10,7 +11,10 @@ import {
   resolveMCPDriveSpaceId,
 } from '@sdkwork/mcp-pc-commons/runtime';
 
-import { MCP_SERVER_ICON_UPLOAD } from '../sdk/uploadDeclaration';
+import {
+  MCP_SERVER_ICON_UPLOAD,
+  MCP_SERVER_MEDIA_UPLOAD,
+} from '../sdk/uploadDeclaration';
 
 function nonEmptyEnv(value: string | undefined): string | undefined {
   if (value === undefined) {
@@ -35,11 +39,32 @@ function nonEmptyEnv(value: string | undefined): string | undefined {
 export function createMcpServerIconImageService(
   driveClient: SdkworkDriveAppClient,
 ): DriveUploadImageService {
+  return createMcpServerImageService(driveClient, MCP_SERVER_ICON_UPLOAD);
+}
+
+/**
+ * Binds the shared Drive image-upload core to the MCP server presentation
+ * media upload intent (cover image and screenshot gallery).
+ *
+ * The values come from the same application upload declaration as the icon
+ * upload, so call sites never compose upload intent inline and a cover or a
+ * screenshot is attributed to the declared `mcp.server_media` purpose.
+ */
+export function createMcpServerMediaImageService(
+  driveClient: SdkworkDriveAppClient,
+): DriveUploadImageService {
+  return createMcpServerImageService(driveClient, MCP_SERVER_MEDIA_UPLOAD);
+}
+
+function createMcpServerImageService(
+  driveClient: SdkworkDriveAppClient,
+  declaration: DriveUploadImageDeclaration,
+): DriveUploadImageService {
   const spaceId = nonEmptyEnv(resolveMCPDriveSpaceId());
   const parentNodeId = nonEmptyEnv(resolveMCPDriveParentNodeId());
   return createDriveUploadImageService({
     uploader: driveClient.uploader,
-    declaration: MCP_SERVER_ICON_UPLOAD,
+    declaration,
     previewReader: createDriveNodesImagePreviewReader(driveClient.drive.nodes),
     ...(spaceId === undefined ? {} : { spaceId }),
     ...(parentNodeId === undefined ? {} : { parentNodeId }),

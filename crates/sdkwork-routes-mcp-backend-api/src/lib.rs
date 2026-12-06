@@ -72,6 +72,9 @@ struct CreateServerRequest {
     #[serde(default)]
     allowed_role_codes: Vec<String>,
     icon_ref: Option<String>,
+    cover_ref: Option<String>,
+    #[serde(default)]
+    screenshot_refs: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -86,6 +89,11 @@ struct UpdateServerRequest {
     /// Full replacement list; omitted leaves the assignment unchanged.
     allowed_role_codes: Option<Vec<String>>,
     icon_ref: Option<String>,
+    /// Omitted leaves the stored cover unchanged; an empty string clears it.
+    cover_ref: Option<String>,
+    /// Full replacement list; omitted leaves the gallery unchanged, an empty
+    /// array clears it.
+    screenshot_refs: Option<Vec<String>>,
     lifecycle_status: Option<McpLifecycleStatus>,
 }
 
@@ -457,6 +465,8 @@ where
             record.tags = body.tags;
             record.allowed_role_codes = normalize_allowed_role_codes(&body.allowed_role_codes);
             record.icon_ref = body.icon_ref;
+            record.cover_ref = body.cover_ref.unwrap_or_default();
+            record.screenshot_refs = body.screenshot_refs;
             ok_json(upsert_server(state.service.as_ref(), record).await?)
         }
         .await,
@@ -512,6 +522,12 @@ where
             }
             if let Some(value) = body.icon_ref {
                 record.icon_ref = Some(value);
+            }
+            if let Some(value) = body.cover_ref {
+                record.cover_ref = value;
+            }
+            if let Some(value) = body.screenshot_refs {
+                record.screenshot_refs = value;
             }
             ok_json(upsert_server(state.service.as_ref(), record).await?)
         }

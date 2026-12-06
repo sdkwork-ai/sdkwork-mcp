@@ -73,6 +73,13 @@ pub struct McpServerRecord {
     /// every role, which is the default.
     pub allowed_role_codes: Vec<String>,
     pub icon_ref: Option<String>,
+    /// Catalog cover image reference: a canonical `drive://` URI or an
+    /// `http(s)` URL. Empty when the server has no cover.
+    #[serde(default)]
+    pub cover_ref: String,
+    /// Up to eight screenshot references rendered like an app store gallery.
+    #[serde(default)]
+    pub screenshot_refs: Vec<String>,
     pub published_at: Option<String>,
     pub deprecated_at: Option<String>,
     pub version: u64,

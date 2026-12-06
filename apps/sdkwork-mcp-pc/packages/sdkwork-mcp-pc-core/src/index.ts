@@ -50,6 +50,7 @@ export {
   MCP_UPLOAD_DECLARATIONS,
   MCP_SERVER_ASSET_UPLOAD,
   MCP_SERVER_ICON_UPLOAD,
+  MCP_SERVER_MEDIA_UPLOAD,
   type McpUploadDeclarationEntry,
 } from './sdk/uploadDeclaration';
 
@@ -101,6 +102,7 @@ export {
 
 export {
   createMcpServerIconImageService,
+  createMcpServerMediaImageService,
 } from './services/driveImageUploadService';
 
 export { useAsyncResource } from './hooks/useAsyncResource';

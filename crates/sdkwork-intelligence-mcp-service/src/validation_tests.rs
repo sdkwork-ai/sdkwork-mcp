@@ -8,12 +8,38 @@ use std::collections::BTreeMap;
 use crate::validation::{
     descendant_category_ids, normalize_category_attributes, normalize_category_tags,
     validate_category_placement, validate_category_record, validate_connector_record,
-    validate_icon_ref, validate_server_key, validate_server_record, MAX_CATEGORY_DEPTH,
+    validate_cover_ref, validate_icon_ref, validate_screenshot_refs, validate_server_key,
+    validate_server_record, MAX_CATEGORY_DEPTH,
 };
 
 #[test]
 fn accepts_drive_icon_ref() {
     assert!(validate_icon_ref("drive://spaces/mcp-space/nodes/icon-node-1").is_ok());
+}
+
+#[test]
+fn accepts_catalog_media_refs() {
+    assert!(validate_cover_ref("").is_ok());
+    assert!(validate_cover_ref("drive://spaces/mcp-space/nodes/cover-node-1").is_ok());
+    assert!(validate_cover_ref("https://cdn.example.com/mcp/cover.png").is_ok());
+    assert!(validate_screenshot_refs(&[
+        "drive://spaces/mcp-space/nodes/shot-node-1".to_string(),
+        "http://cdn.example.com/mcp/shot-2.png".to_string(),
+    ])
+    .is_ok());
+}
+
+#[test]
+fn rejects_invalid_catalog_media_refs() {
+    assert!(validate_cover_ref("ftp://cdn.example.com/mcp/cover.png").is_err());
+    assert!(validate_cover_ref(&"x".repeat(513)).is_err());
+    assert!(validate_screenshot_refs(&vec![
+        "drive://spaces/mcp-space/nodes/shot-node-1".to_string();
+        9
+    ])
+    .is_err());
+    assert!(validate_screenshot_refs(&["".to_string()]).is_err());
+    assert!(validate_screenshot_refs(&["not-a-media-ref".to_string()]).is_err());
 }
 
 #[test]
@@ -46,6 +72,8 @@ fn accepts_valid_server_record() {
         tags: vec![],
         allowed_role_codes: vec![],
         icon_ref: Some("drive://spaces/mcp-space/nodes/icon-node-1".to_string()),
+        cover_ref: "drive://spaces/mcp-space/nodes/cover-node-1".to_string(),
+        screenshot_refs: vec!["https://cdn.example.com/mcp/shot-1.png".to_string()],
         published_at: None,
         deprecated_at: None,
         version: 1,

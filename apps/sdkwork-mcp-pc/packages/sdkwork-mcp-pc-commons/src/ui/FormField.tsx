@@ -31,13 +31,27 @@ export function Field({
   label,
   children,
   hint,
+  layout = 'inline',
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
+  /**
+   * `inline` puts the label in a fixed leading column beside the control, so a
+   * stack of fields reads as one aligned form and each control sits on a single
+   * left edge. `stacked` keeps the label above the control for a field that
+   * needs the whole width (a long textarea or a rich editor).
+   */
+  layout?: 'inline' | 'stacked';
 }) {
   return (
-    <label className="skills-console-field grid gap-1.5 text-sm">
+    <label
+      className={
+        layout === 'inline'
+          ? 'skills-console-field admin-field--inline text-sm'
+          : 'skills-console-field admin-field--stacked text-sm'
+      }
+    >
       <span className="skills-console-field-label font-medium text-slate-700 dark:text-zinc-300">
         {label}
       </span>

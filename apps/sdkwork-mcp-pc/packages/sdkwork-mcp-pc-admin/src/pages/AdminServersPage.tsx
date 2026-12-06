@@ -6,10 +6,11 @@ import {
   Button,
   healthTone,
   normalizeAllowedRoleCodes,
-  PageHeader,
   TextInput,
 } from '@sdkwork/mcp-pc-commons';
+import { isDrivePackageRef, isHttpMediaRef } from '@sdkwork/mcp-pc-commons/driveUri';
 import {
+  createMcpServerMediaImageService,
   deleteAdminServer,
   getAdminVisibilityPolicy,
   listAdminCategories,
@@ -39,6 +40,106 @@ function roleSummary(copy: McpAdminCopy, codes: readonly string[] | null | undef
 /** One row of the admin server inventory, as the list endpoint returns it. */
 type OwnedServer = McpServerRecord;
 
+type McpMediaPreviewService = ReturnType<typeof createMcpServerMediaImageService>;
+
+/**
+ * One lazily-built preview reader for the whole page.
+ *
+ * A row thumbnail must not construct the Drive-backed upload service on every
+ * render (or every row); the service only needs the shared Drive client, which
+ * is stable for the life of the app. The first row that actually has a `drive://`
+ * cover creates it, and later rows reuse it.
+ */
+let serverCoverPreviewService: McpMediaPreviewService | null = null;
+
+function resolveServerCoverPreviewService(
+  driveClient: Parameters<typeof createMcpServerMediaImageService>[0],
+): McpMediaPreviewService {
+  serverCoverPreviewService ??= createMcpServerMediaImageService(driveClient);
+  return serverCoverPreviewService;
+}
+
+/**
+ * Catalog cover thumbnail of one server row.
+ *
+ * An `http(s)` reference is directly renderable. A `drive://` reference is an
+ * identity, not a URL: it is turned into a transient preview through the Drive
+ * preview reader, and any failure falls back to the same placeholder a row with
+ * no cover uses. The resolved URL is keyed by its source reference so a late
+ * response for a previous row value can never paint the current cell.
+ */
+function ServerCoverThumb({ coverRef }: { coverRef: string }) {
+  const clients = useMCPClients();
+  const normalized = trim(coverRef);
+  const isDriveRef = isDrivePackageRef(normalized);
+  const [preview, setPreview] = useState<{ uri: string; url: string } | null>(null);
+
+  useEffect(() => {
+    if (!isDriveRef) {
+      return undefined;
+    }
+    let active = true;
+    resolveServerCoverPreviewService(clients.drive)
+      .resolvePreview({ uri: normalized })
+      .then((url) => {
+        if (active && url !== null) {
+          setPreview({ uri: normalized, url });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPreview(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [clients.drive, isDriveRef, normalized]);
+
+  if (isHttpMediaRef(normalized)) {
+    return (
+      <img
+        src={normalized}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        className="h-10 w-10 shrink-0 rounded-md border border-slate-200 object-cover dark:border-zinc-700"
+      />
+    );
+  }
+  if (isDriveRef && preview?.uri === normalized) {
+    return (
+      <img
+        src={preview.url}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        className="h-10 w-10 shrink-0 rounded-md border border-slate-200 object-cover dark:border-zinc-700"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-500"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5"
+      >
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m4 16 4.5-4.5a1.5 1.5 0 0 1 2.1 0L15 16" />
+        <circle cx="15.5" cy="9.5" r="1.5" />
+      </svg>
+    </span>
+  );
+}
+
 /**
  * Active category options for the filter select.
  *
@@ -62,9 +163,6 @@ function activeCategoryOptions(
   }
   return options;
 }
-
-/** Data-scope selector of the catalog list; `mine` = the operator's roles. */
-type RoleScope = 'all' | 'mine';
 
 /** Top-level view of the MCP administration page. */
 type AdminServersView = 'catalog' | 'featured';
@@ -107,27 +205,23 @@ export function AdminServersPage({
   const [deleting, setDeleting] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
-  const [roleScope, setRoleScope] = useState<RoleScope>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_ADMIN_LIST_PAGE_SIZE);
   const [policy, setPolicy] = useState<VisibilityPolicyRecord | null>(null);
   const [policySaving, setPolicySaving] = useState(false);
   const [activeView, setActiveView] = useState<AdminServersView>('catalog');
 
-  const usableRoleCodes = useMemo(
-    () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
-    [roleCodes],
-  );
-  const roleScopeCodes = roleScope === 'mine' ? [...usableRoleCodes].sort().join(',') : '';
+  // The management catalog is not scoped by the operator's own roles: an
+  // administrator curates every server, and which roles a server is restricted
+  // to is a property of the row (its role column), not a view of it.
   const listFilters = useMemo<AdminServerListFilters>(
     () => ({
       page,
       pageSize,
       ...(isBlank(trim(keyword)) ? {} : { q: trim(keyword) }),
       ...(isBlank(trim(categoryCode)) ? {} : { categoryCode: trim(categoryCode) }),
-      ...(isBlank(roleScopeCodes) ? {} : { roleCodes: roleScopeCodes }),
     }),
-    [page, pageSize, keyword, categoryCode, roleScopeCodes],
+    [page, pageSize, keyword, categoryCode],
   );
 
   const { data: serverPage, error: loadError, loading, reload } = useAsyncResource(
@@ -189,11 +283,6 @@ export function AdminServersPage({
     setPage(1);
   }
 
-  function changeRoleScope(next: RoleScope) {
-    setRoleScope(next);
-    setPage(1);
-  }
-
   function changePageSize(next: number) {
     setPageSize(next);
     setPage(1);
@@ -235,49 +324,49 @@ export function AdminServersPage({
     setError(null);
   }
 
-  const header = (
-    <PageHeader dense
-      title={copy.servers.title}
-      description={copy.servers.description}
-      actions={activeView === 'catalog' ? (
-        <Button type="button" onClick={() => setCreateOpen(true)}>
-          {copy.servers.create}
-        </Button>
-      ) : undefined}
-    />
-  );
-
-  // The page-level switcher keeps curation reachable from the catalog it
-  // curates. The standalone `/admin/featured` route stays mounted as well.
-  const viewTabs = (
-    <div
-      className="flex flex-wrap items-center gap-1"
-      role="group"
-      aria-label={copy.servers.tabs.ariaLabel}
-    >
-      {ADMIN_SERVERS_VIEWS.map((view) => (
-        <button
-          key={view}
-          type="button"
-          aria-pressed={activeView === view}
-          className={
-            activeView === view
-              ? 'rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white'
-              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
-          }
-          onClick={() => changeView(view)}
-        >
-          {view === 'catalog' ? copy.servers.tabs.catalog : copy.servers.tabs.featured}
-        </button>
-      ))}
+  /*
+   * One control row: the view switch on the left, the active view's primary
+   * action on the right. The page title and its description were dropped — the
+   * selected tab already names the view and the host breadcrumb repeats the
+   * route, so a title band only cost vertical space above the table.
+   *
+   * The page-level switcher keeps curation reachable from the catalog it
+   * curates. The standalone `/admin/featured` route stays mounted as well.
+   */
+  const pageHeader = (
+    <div className="admin-page-tabs">
+      <nav className="admin-page-tabs__list" role="tablist" aria-label={copy.servers.tabs.ariaLabel}>
+        {ADMIN_SERVERS_VIEWS.map((view) => (
+          <button
+            key={view}
+            type="button"
+            role="tab"
+            aria-selected={activeView === view}
+            className="admin-page-tabs__tab"
+            onClick={() => changeView(view)}
+          >
+            {view === 'catalog' ? copy.servers.tabs.catalog : copy.servers.tabs.featured}
+          </button>
+        ))}
+      </nav>
+      <div className="admin-page-tabs__actions">
+        {activeView === 'catalog' ? (
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() => setCreateOpen(true)}
+          >
+            {copy.servers.create}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 
   if (activeView === 'featured') {
     return (
       <div className="embedded-fill-page">
-        {header}
-        {viewTabs}
+        {pageHeader}
         <McpFeaturedPage assignableRoles={assignableRoles} />
       </div>
     );
@@ -285,45 +374,12 @@ export function AdminServersPage({
 
   return (
     <div className="embedded-fill-page">
-      {header}
-      {viewTabs}
+      {pageHeader}
       {error || loadError ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {error ?? loadError ?? ''}
         </div>
       ) : null}
-
-      <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-              {copy.servers.visibilityPolicy.title}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-              {!policy
-                ? copy.servers.visibilityPolicy.loading
-                : policy.role_restriction_enabled
-                  ? copy.servers.visibilityPolicy.on
-                  : copy.servers.visibilityPolicy.off}
-            </p>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={policy?.role_restriction_enabled ?? false}
-              disabled={!policy || policySaving}
-              onChange={(event) => {
-                void toggleRoleRestriction(event.target.checked);
-              }}
-            />
-            <span>
-              {policySaving
-                ? copy.servers.visibilityPolicy.saving
-                : copy.servers.visibilityPolicy.toggle}
-            </span>
-          </label>
-        </div>
-      </div>
 
       <div className="data-surface">
         {/* Catalog filters: keyword, category, and the operator's role scope.
@@ -361,35 +417,40 @@ export function AdminServersPage({
                 ))}
               </select>
             </label>
-            <div className="admin-field">
-              <span className="admin-field__label">
-                {copy.servers.filters.roleScopeLabel}
+          </div>
+          {/* Tenant policy: off keeps the catalog identical for every viewer; on
+              narrows each restricted server to its granted IAM roles. The server
+              enforces it, so this is a governance decision, not a client filter
+              — but it is a single switch, so it belongs at the right end of the
+              catalog's own header band beside the filters. */}
+          <div className="admin-list-toolbar__actions">
+            <label className="admin-policy-toggle">
+              <input
+                type="checkbox"
+                checked={policy?.role_restriction_enabled ?? false}
+                disabled={!policy || policySaving}
+                onChange={(event) => {
+                  void toggleRoleRestriction(event.target.checked);
+                }}
+              />
+              <span className="admin-policy-toggle__label">
+                {copy.servers.visibilityPolicy.title}
               </span>
-              <div
-                className="admin-segmented"
-                role="group"
-                aria-label={copy.servers.filters.roleScopeLabel}
-              >
-                {(['all', 'mine'] as const).map((scope) => {
-                  const disabled = scope === 'mine' && usableRoleCodes.length === 0;
-                  return (
-                    <button
-                      key={scope}
-                      type="button"
-                      className="admin-segmented__item"
-                      aria-pressed={roleScope === scope}
-                      disabled={disabled}
-                      title={disabled ? copy.servers.filters.roleScopeUnavailable : undefined}
-                      onClick={() => changeRoleScope(scope)}
-                    >
-                      {scope === 'all'
-                        ? copy.servers.filters.roleScopeAll
-                        : copy.servers.filters.roleScopeMine}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              <span className="admin-policy-toggle__state" aria-live="polite">
+                {!policy
+                  ? copy.servers.visibilityPolicy.loading
+                  : policySaving
+                    ? copy.servers.visibilityPolicy.saving
+                    : policy.role_restriction_enabled
+                      ? copy.servers.visibilityPolicy.stateOn
+                      : copy.servers.visibilityPolicy.stateOff}
+              </span>
+              <span className="admin-policy-toggle__hint">
+                {policy?.role_restriction_enabled
+                  ? copy.servers.visibilityPolicy.on
+                  : copy.servers.visibilityPolicy.off}
+              </span>
+            </label>
           </div>
         </div>
 
@@ -421,13 +482,27 @@ export function AdminServersPage({
                 {servers.map((server) => (
                   <tr key={server.id}>
                     <td>
-                      <Link
-                        to={`${serversBasePath}/${encodeURIComponent(server.server_key)}`}
-                        className="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                      >
-                        {server.name}
-                      </Link>
-                      <p className="font-mono text-xs text-slate-500 dark:text-zinc-400">{server.server_key}</p>
+                      <div className="flex items-start gap-3">
+                        <ServerCoverThumb coverRef={server.cover_ref ?? ''} />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`${serversBasePath}/${encodeURIComponent(server.server_key)}`}
+                              className="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                            >
+                              {server.name}
+                            </Link>
+                            {(server.screenshot_refs ?? []).length > 0 ? (
+                              <Badge tone="neutral">
+                                {copy.servers.table.screenshotCount(
+                                  (server.screenshot_refs ?? []).length,
+                                )}
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <p className="font-mono text-xs text-slate-500 dark:text-zinc-400">{server.server_key}</p>
+                        </div>
+                      </div>
                     </td>
                     <td>{mcpAdminLabel(copy, 'transport', server.transport)}</td>
                     <td>

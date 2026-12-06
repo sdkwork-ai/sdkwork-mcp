@@ -140,6 +140,8 @@ const en = {
     delete: 'Delete',
     close: 'Close',
     iconRefInvalid: 'icon_ref must be a sdkwork-drive URI.',
+    mediaRefInvalid: 'Media references must be sdkwork-drive URIs or http(s) URLs.',
+    screenshotLimit: 'At most 8 screenshots can be attached.',
   },
   /** Copy override for the drive upload-image picker. */
   icon: {
@@ -148,11 +150,23 @@ const en = {
     uploading: 'Uploading…',
     uploadFailed: 'Upload failed',
   },
+  cover: {
+    pickImage: 'Upload cover',
+    removeImage: 'Remove cover',
+    uploading: 'Uploading…',
+    uploadFailed: 'Upload failed',
+  },
+  screenshots: {
+    pickImage: 'Upload screenshot',
+    removeImage: 'Remove screenshot',
+    uploading: 'Uploading…',
+    uploadFailed: 'Upload failed',
+  },
   labels: LABELS_EN,
   servers: {
     title: 'MCP Servers',
     description:
-      'Register MCP servers, transport metadata, visibility, and drive-backed icons.',
+      'Register MCP servers, transport metadata, visibility, and drive-backed icons, covers, and screenshots.',
     tabs: {
       ariaLabel: 'MCP administration views',
       catalog: 'Catalog',
@@ -166,10 +180,6 @@ const en = {
       keywordPlaceholder: 'name, server key, category',
       categoryLabel: 'Category',
       allCategories: 'All categories',
-      roleScopeLabel: 'Data scope',
-      roleScopeAll: 'All data',
-      roleScopeMine: 'My roles',
-      roleScopeUnavailable: 'The host did not supply the operator role codes.',
     },
     empty: {
       title: 'No MCP servers yet',
@@ -185,10 +195,13 @@ const en = {
       roles: 'Roles',
       actions: 'Actions',
       allRoles: 'All roles',
+      screenshotCount: (count: number) => `${count} screenshots`,
     },
     visibilityPolicy: {
       title: 'Role-based visibility',
       toggle: 'Restrict visible servers by role',
+      stateOn: 'On',
+      stateOff: 'Off',
       off: 'Off — every signed-in user sees the same published catalog.',
       on: 'On — a server with visible roles is shown only to users holding one of them; a server without roles stays open to everyone.',
       loading: 'Loading visibility policy…',
@@ -196,7 +209,8 @@ const en = {
     },
     drawer: {
       title: 'Create server',
-      description: 'Register transport metadata, visibility, and a drive-backed icon.',
+      description:
+        'Register transport metadata, visibility, and drive-backed icons, covers, and screenshots.',
     },
     fields: {
       serverKey: 'Server key',
@@ -209,6 +223,9 @@ const en = {
       tags: 'Tags',
       tagsHint: 'Comma-separated',
       icon: 'Icon',
+      cover: 'Cover image',
+      screenshots: 'Screenshots',
+      screenshotsHint: 'Up to 8 images shown in the catalog gallery.',
     },
     delete: {
       title: 'Delete MCP server?',
@@ -590,6 +607,9 @@ const en = {
       tags: 'Tags',
       tagsHint: 'Comma-separated',
       icon: 'Icon',
+      cover: 'Cover image',
+      screenshots: 'Screenshots',
+      screenshotsHint: 'Up to 8 images shown in the catalog gallery.',
     },
   },
 };
@@ -602,6 +622,8 @@ const zh: McpAdminCopy = {
     delete: '删除',
     close: '关闭',
     iconRefInvalid: 'icon_ref 必须是 sdkwork-drive URI。',
+    mediaRefInvalid: '媒体引用必须是 sdkwork-drive URI 或 http(s) URL。',
+    screenshotLimit: '最多只能附加 8 张效果图。',
   },
   icon: {
     pickImage: '上传图标',
@@ -609,10 +631,22 @@ const zh: McpAdminCopy = {
     uploading: '上传中…',
     uploadFailed: '上传失败',
   },
+  cover: {
+    pickImage: '上传封面',
+    removeImage: '移除封面',
+    uploading: '上传中…',
+    uploadFailed: '上传失败',
+  },
+  screenshots: {
+    pickImage: '上传效果图',
+    removeImage: '移除效果图',
+    uploading: '上传中…',
+    uploadFailed: '上传失败',
+  },
   labels: LABELS_ZH,
   servers: {
     title: 'MCP 服务',
-    description: '注册 MCP 服务，维护传输方式、可见范围与 Drive 存储的图标。',
+    description: '注册 MCP 服务，维护传输方式、可见范围与 Drive 存储的图标、封面和效果图。',
     tabs: {
       ariaLabel: 'MCP 管理视图',
       catalog: 'MCP',
@@ -626,10 +660,6 @@ const zh: McpAdminCopy = {
       keywordPlaceholder: '名称、服务标识、分类',
       categoryLabel: '分类',
       allCategories: '全部分类',
-      roleScopeLabel: '数据范围',
-      roleScopeAll: '全部数据',
-      roleScopeMine: '我的角色',
-      roleScopeUnavailable: '宿主未提供当前操作者的角色编码。',
     },
     empty: {
       title: '还没有 MCP 服务',
@@ -645,10 +675,13 @@ const zh: McpAdminCopy = {
       roles: '角色',
       actions: '操作',
       allRoles: '所有角色',
+      screenshotCount: (count: number) => `${count} 张效果图`,
     },
     visibilityPolicy: {
       title: '按角色显示',
       toggle: '按角色限制可见服务',
+      stateOn: '已开启',
+      stateOff: '已关闭',
       off: '关闭 — 所有登录用户看到同一份已发布目录。',
       on: '开启 — 配置了可见角色的服务仅对拥有对应角色的用户显示；未配置角色的服务对所有角色开放。',
       loading: '正在加载可见性策略…',
@@ -656,7 +689,7 @@ const zh: McpAdminCopy = {
     },
     drawer: {
       title: '创建服务',
-      description: '注册传输方式、可见范围与 Drive 存储的图标。',
+      description: '注册传输方式、可见范围与 Drive 存储的图标、封面和效果图。',
     },
     fields: {
       serverKey: '服务标识',
@@ -669,6 +702,9 @@ const zh: McpAdminCopy = {
       tags: '标签',
       tagsHint: '逗号分隔',
       icon: '图标',
+      cover: '封面图',
+      screenshots: '效果图',
+      screenshotsHint: '最多 8 张，用于详情页的效果图展示。',
     },
     delete: {
       title: '删除 MCP 服务？',
@@ -1039,6 +1075,9 @@ const zh: McpAdminCopy = {
       tags: '标签',
       tagsHint: '逗号分隔',
       icon: '图标',
+      cover: '封面图',
+      screenshots: '效果图',
+      screenshotsHint: '最多 8 张，用于详情页的效果图展示。',
     },
   },
 };

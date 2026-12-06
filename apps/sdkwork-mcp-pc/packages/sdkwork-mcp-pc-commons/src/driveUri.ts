@@ -32,3 +32,20 @@ export function isDrivePackageRef(packageRef: string): boolean {
     return false;
   }
 }
+
+/**
+ * Whether a catalog media reference is an `http(s)` URL.
+ *
+ * A `drive://` reference is a stable identity, not an image URL, so only an
+ * `http(s)` cover/screenshot may be rendered directly by an `<img>`; a Drive
+ * reference is rendered through a Drive preview reader or a placeholder.
+ */
+export function isHttpMediaRef(mediaRef: string): boolean {
+  const normalized = trim(mediaRef);
+  return /^https?:\/\/\S+$/i.test(normalized);
+}
+
+/** Whether a catalog media reference is a Drive node reference or an http(s) URL. */
+export function isMediaRef(mediaRef: string): boolean {
+  return isDrivePackageRef(mediaRef) || isHttpMediaRef(mediaRef);
+}

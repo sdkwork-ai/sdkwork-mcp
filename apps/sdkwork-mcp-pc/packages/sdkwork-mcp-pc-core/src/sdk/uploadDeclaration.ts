@@ -53,8 +53,20 @@ export const MCP_SERVER_ICON_UPLOAD = {
   uploadProfileCode: 'image',
 } as const satisfies McpUploadDeclarationEntry;
 
+export const MCP_SERVER_MEDIA_UPLOAD = {
+  appResourceIdKind: MCP_APP_RESOURCE_ID_KIND,
+  appResourceType: 'mcp.server_media',
+  purpose:
+    'MCP server cover and screenshot images uploaded so the catalog listing and detail gallery can be rendered.',
+  retention: MCP_RETENTION,
+  scene: 'mcp-server-media-upload',
+  source: MCP_UPLOAD_SOURCE,
+  uploadProfileCode: 'image',
+} as const satisfies McpUploadDeclarationEntry;
+
 /** Every declared upload purpose for this application. */
 export const MCP_UPLOAD_DECLARATIONS: readonly McpUploadDeclarationEntry[] = [
   MCP_SERVER_ASSET_UPLOAD,
   MCP_SERVER_ICON_UPLOAD,
+  MCP_SERVER_MEDIA_UPLOAD,
 ];

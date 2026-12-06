@@ -1,7 +1,12 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { isBlank, trim } from '@sdkwork/utils';
 import type { DriveUploadImageValue } from '@sdkwork/drive-upload-image-core';
-import { DriveUploadImage } from 'sdkwork-drive-pc-upload-image';
+import {
+  DriveUploadImage,
+  DriveUploadImageList,
+  useDriveUploadImageController,
+  useDriveUploadImageSnapshot,
+} from 'sdkwork-drive-pc-upload-image';
 import {
   Button,
   DataPanel,
@@ -15,9 +20,13 @@ import {
   TextInput,
   normalizeAllowedRoleCodes,
 } from '@sdkwork/mcp-pc-commons';
-import { isDrivePackageRef } from '@sdkwork/mcp-pc-commons/driveUri';
+import {
+  isDrivePackageRef,
+  isMediaRef,
+} from '@sdkwork/mcp-pc-commons/driveUri';
 import {
   createMcpServerIconImageService,
+  createMcpServerMediaImageService,
   updateAdminServer,
   useMCPClients,
   type McpServerRecord,
@@ -36,6 +45,8 @@ function toFormState(server: McpServerRecord): UpdateMcpServerCommand {
     tags: server.tags ?? [],
     allowed_role_codes: server.allowed_role_codes ?? [],
     icon_ref: server.icon_ref ?? '',
+    cover_ref: server.cover_ref ?? '',
+    screenshot_refs: server.screenshot_refs ?? [],
     lifecycle_status: server.lifecycle_status,
   };
 }
@@ -56,8 +67,23 @@ export function AdminServerSettingsPanel({
   const [form, setForm] = useState<UpdateMcpServerCommand>(() => toFormState(server));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
 
   const iconService = useMemo(() => createMcpServerIconImageService(clients.drive), [clients]);
+  const mediaService = useMemo(() => createMcpServerMediaImageService(clients.drive), [clients]);
+  const screenshotController = useDriveUploadImageController({
+    service: mediaService,
+    maxFiles: 8,
+    accept: ['image/*'],
+    resolveAppResourceId: () => server.id,
+    onUploaded: (values) => {
+      setForm((current) => ({
+        ...current,
+        screenshot_refs: values.map((value) => value.uri),
+      }));
+    },
+  });
+  const screenshotSnapshot = useDriveUploadImageSnapshot(screenshotController);
   const iconValue = useMemo<DriveUploadImageValue | null>(() => {
     const iconRef = trim(form.icon_ref ?? '');
     if (isBlank(iconRef) || !isDrivePackageRef(iconRef)) {
@@ -65,17 +91,60 @@ export function AdminServerSettingsPanel({
     }
     return { uri: iconRef, source: 'drive' };
   }, [form.icon_ref]);
+  const coverValue = useMemo<DriveUploadImageValue | null>(() => {
+    const coverRef = trim(form.cover_ref ?? '');
+    if (isBlank(coverRef) || !isMediaRef(coverRef)) {
+      return null;
+    }
+    return { uri: coverRef, source: isDrivePackageRef(coverRef) ? 'drive' : 'external' };
+  }, [form.cover_ref]);
+  const screenshotValues = useMemo<DriveUploadImageValue[]>(
+    () =>
+      (form.screenshot_refs ?? [])
+        .map((ref) => trim(ref))
+        .filter((ref) => !isBlank(ref))
+        .map((uri) => ({ uri, source: isDrivePackageRef(uri) ? 'drive' : 'external' })),
+    [form.screenshot_refs],
+  );
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    // A pick uploads immediately against the existing server. Saving while it
+    // is in flight would persist the previous ref and orphan the new Drive
+    // node, so the submit is gated on the same state as the Save button.
+    if (submitting || coverUploading || screenshotSnapshot.isUploading) {
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       if (form.icon_ref && !isDrivePackageRef(form.icon_ref)) {
         throw new Error(copy.common.iconRefInvalid);
       }
+      const coverRef = trim(form.cover_ref ?? '');
+      if (!isBlank(coverRef) && !isMediaRef(coverRef)) {
+        throw new Error(copy.common.mediaRefInvalid);
+      }
+      const screenshotRefs = (form.screenshot_refs ?? [])
+        .map((ref) => trim(ref))
+        .filter((ref) => !isBlank(ref));
+      if (screenshotRefs.length > 8) {
+        throw new Error(copy.common.screenshotLimit);
+      }
+      if (screenshotRefs.some((ref) => !isMediaRef(ref))) {
+        throw new Error(copy.common.mediaRefInvalid);
+      }
+      // `icon_ref` has no empty-clears semantics on the server: an empty
+      // string violates the command pattern and is rejected, while an omitted
+      // field keeps the stored icon. Omit it when the operator left it blank
+      // so a server without an icon (the seeded default) can still save.
+      const { icon_ref: iconRefField, ...rest } = form;
+      const iconRef = trim(iconRefField ?? '');
       await updateAdminServer(clients, serverKey, {
-        ...form,
+        ...rest,
+        ...(isBlank(iconRef) ? {} : { icon_ref: iconRef }),
+        cover_ref: coverRef,
+        screenshot_refs: screenshotRefs,
         tags: form.tags?.filter((tag) => !isBlank(trim(tag))),
         allowed_role_codes: normalizeAllowedRoleCodes(form.allowed_role_codes ?? []),
       });
@@ -184,7 +253,44 @@ export function AdminServerSettingsPanel({
             </span>
           ) : null}
         </Field>
-        <Button type="submit" disabled={submitting}>
+        <Field label={copy.settings.fields.cover}>
+          <DriveUploadImage
+            service={mediaService}
+            appResourceId={server.id}
+            value={coverValue}
+            onChange={(value) =>
+              setForm((current) => ({ ...current, cover_ref: value?.uri ?? '' }))
+            }
+            onUploadingChange={setCoverUploading}
+            shape="rounded"
+            sizePx={128}
+            accept={['image/*']}
+            copy={copy.cover}
+          />
+          {form.cover_ref ? (
+            <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+              {form.cover_ref}
+            </span>
+          ) : null}
+        </Field>
+        <Field
+          label={copy.settings.fields.screenshots}
+          hint={copy.settings.fields.screenshotsHint}
+        >
+          <DriveUploadImageList
+            controller={screenshotController}
+            service={mediaService}
+            value={screenshotValues}
+            maxFiles={8}
+            itemSizePx={88}
+            accept={['image/*']}
+            copy={copy.screenshots}
+          />
+        </Field>
+        <Button
+          type="submit"
+          disabled={submitting || coverUploading || screenshotSnapshot.isUploading}
+        >
           {submitting ? copy.settings.saving : copy.settings.save}
         </Button>
       </form>

@@ -237,7 +237,7 @@ class McpApi {
       QueryParameterSpec('q', q, 'form', true, false, null),
       QueryParameterSpec('scope', scope, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/featured_shelves'), query));
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/featured_shelves'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : McpListFeaturedShelvesResponse.fromJson(map);

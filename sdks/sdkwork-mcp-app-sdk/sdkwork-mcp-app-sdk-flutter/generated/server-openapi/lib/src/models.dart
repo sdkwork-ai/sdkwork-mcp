@@ -608,6 +608,8 @@ class McpServerRecord {
   final List<String>? tags;
   final List<String> allowedRoleCodes;
   final String? iconRef;
+  final String? coverRef;
+  final List<String>? screenshotRefs;
 
   McpServerRecord({
     required this.id,
@@ -624,7 +626,9 @@ class McpServerRecord {
     required this.lifecycleStatus,
     this.tags,
     required this.allowedRoleCodes,
-    this.iconRef
+    this.iconRef,
+    this.coverRef,
+    this.screenshotRefs
   });
 
   factory McpServerRecord.fromJson(Map<String, dynamic> json) {
@@ -715,7 +719,18 @@ class McpServerRecord {
             .whereType<String>()
             .toList();
       })(),
-      iconRef: json['icon_ref']?.toString()
+      iconRef: json['icon_ref']?.toString(),
+      coverRef: json['cover_ref']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshot_refs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
     );
   }
 
@@ -736,6 +751,8 @@ class McpServerRecord {
       'tags': tags?.map((item) => item).toList(),
       'allowed_role_codes': allowedRoleCodes.map((item) => item).toList(),
       'icon_ref': iconRef,
+      'cover_ref': coverRef,
+      'screenshot_refs': screenshotRefs?.map((item) => item).toList(),
     };
   }
 }
@@ -1718,6 +1735,8 @@ class CreateMcpServerCommand {
   final List<String>? tags;
   final List<String>? allowedRoleCodes;
   final String? iconRef;
+  final String? coverRef;
+  final List<String>? screenshotRefs;
 
   CreateMcpServerCommand({
     required this.serverKey,
@@ -1729,7 +1748,9 @@ class CreateMcpServerCommand {
     this.categoryCode,
     this.tags,
     this.allowedRoleCodes,
-    this.iconRef
+    this.iconRef,
+    this.coverRef,
+    this.screenshotRefs
   });
 
   factory CreateMcpServerCommand.fromJson(Map<String, dynamic> json) {
@@ -1779,7 +1800,18 @@ class CreateMcpServerCommand {
             .whereType<String>()
             .toList();
       })(),
-      iconRef: json['icon_ref']?.toString()
+      iconRef: json['icon_ref']?.toString(),
+      coverRef: json['cover_ref']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshot_refs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
     );
   }
 
@@ -1795,6 +1827,8 @@ class CreateMcpServerCommand {
       'tags': tags?.map((item) => item).toList(),
       'allowed_role_codes': allowedRoleCodes?.map((item) => item).toList(),
       'icon_ref': iconRef,
+      'cover_ref': coverRef,
+      'screenshot_refs': screenshotRefs?.map((item) => item).toList(),
     };
   }
 }
@@ -1809,6 +1843,8 @@ class UpdateMcpServerCommand {
   final List<String>? tags;
   final List<String>? allowedRoleCodes;
   final String? iconRef;
+  final String? coverRef;
+  final List<String>? screenshotRefs;
   final String? lifecycleStatus;
 
   UpdateMcpServerCommand({
@@ -1821,6 +1857,8 @@ class UpdateMcpServerCommand {
     this.tags,
     this.allowedRoleCodes,
     this.iconRef,
+    this.coverRef,
+    this.screenshotRefs,
     this.lifecycleStatus
   });
 
@@ -1853,6 +1891,17 @@ class UpdateMcpServerCommand {
             .toList();
       })(),
       iconRef: json['icon_ref']?.toString(),
+      coverRef: json['cover_ref']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshot_refs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       lifecycleStatus: json['lifecycle_status']?.toString()
     );
   }
@@ -1868,6 +1917,8 @@ class UpdateMcpServerCommand {
       'tags': tags?.map((item) => item).toList(),
       'allowed_role_codes': allowedRoleCodes?.map((item) => item).toList(),
       'icon_ref': iconRef,
+      'cover_ref': coverRef,
+      'screenshot_refs': screenshotRefs?.map((item) => item).toList(),
       'lifecycle_status': lifecycleStatus,
     };
   }
@@ -2140,6 +2191,8 @@ class CreateOwnMcpServerCommand {
   final String? categoryCode;
   final List<String>? tags;
   final String? iconRef;
+  final String? coverRef;
+  final List<String>? screenshotRefs;
 
   CreateOwnMcpServerCommand({
     required this.serverKey,
@@ -2149,7 +2202,9 @@ class CreateOwnMcpServerCommand {
     this.categoryId,
     this.categoryCode,
     this.tags,
-    this.iconRef
+    this.iconRef,
+    this.coverRef,
+    this.screenshotRefs
   });
 
   factory CreateOwnMcpServerCommand.fromJson(Map<String, dynamic> json) {
@@ -2188,7 +2243,18 @@ class CreateOwnMcpServerCommand {
             .whereType<String>()
             .toList();
       })(),
-      iconRef: json['icon_ref']?.toString()
+      iconRef: json['icon_ref']?.toString(),
+      coverRef: json['cover_ref']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshot_refs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
     );
   }
 
@@ -2202,6 +2268,8 @@ class CreateOwnMcpServerCommand {
       'category_code': categoryCode,
       'tags': tags?.map((item) => item).toList(),
       'icon_ref': iconRef,
+      'cover_ref': coverRef,
+      'screenshot_refs': screenshotRefs?.map((item) => item).toList(),
     };
   }
 }
@@ -2214,6 +2282,8 @@ class UpdateOwnMcpServerCommand {
   final String? categoryCode;
   final List<String>? tags;
   final String? iconRef;
+  final String? coverRef;
+  final List<String>? screenshotRefs;
 
   UpdateOwnMcpServerCommand({
     this.name,
@@ -2222,7 +2292,9 @@ class UpdateOwnMcpServerCommand {
     this.categoryId,
     this.categoryCode,
     this.tags,
-    this.iconRef
+    this.iconRef,
+    this.coverRef,
+    this.screenshotRefs
   });
 
   factory UpdateOwnMcpServerCommand.fromJson(Map<String, dynamic> json) {
@@ -2242,7 +2314,18 @@ class UpdateOwnMcpServerCommand {
             .whereType<String>()
             .toList();
       })(),
-      iconRef: json['icon_ref']?.toString()
+      iconRef: json['icon_ref']?.toString(),
+      coverRef: json['cover_ref']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshot_refs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
     );
   }
 
@@ -2255,6 +2338,8 @@ class UpdateOwnMcpServerCommand {
       'category_code': categoryCode,
       'tags': tags?.map((item) => item).toList(),
       'icon_ref': iconRef,
+      'cover_ref': coverRef,
+      'screenshot_refs': screenshotRefs?.map((item) => item).toList(),
     };
   }
 }

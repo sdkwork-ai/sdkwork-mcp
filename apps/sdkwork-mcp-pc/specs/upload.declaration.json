@@ -19,6 +19,15 @@
       "uploadProfileCode": "image",
       "retention": "long_term",
       "purpose": "MCP server icon image uploaded so the server listing can be rendered in the catalog."
+    },
+    {
+      "appResourceType": "mcp.server_media",
+      "appResourceIdKind": "entity",
+      "scene": "mcp-server-media-upload",
+      "source": "sdkwork-mcp-pc",
+      "uploadProfileCode": "image",
+      "retention": "long_term",
+      "purpose": "MCP server cover and screenshot images uploaded so the catalog listing and detail gallery can be rendered."
     }
   ]
 }
