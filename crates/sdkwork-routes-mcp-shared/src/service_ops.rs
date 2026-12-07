@@ -72,15 +72,6 @@ fn filter_servers(items: Vec<McpServerRecord>, query: &SdkWorkListQuery) -> Vec<
     })
 }
 
-fn filter_connectors(
-    items: Vec<McpConnectorRecord>,
-    query: &SdkWorkListQuery,
-) -> Vec<McpConnectorRecord> {
-    filter_by_keyword(items, query, |item, keyword| {
-        item.connector_key.to_lowercase().contains(keyword)
-    })
-}
-
 fn filter_tools(items: Vec<McpToolRecord>, query: &SdkWorkListQuery) -> Vec<McpToolRecord> {
     filter_by_keyword(items, query, |item, keyword| {
         item.name.to_lowercase().contains(keyword) || item.tool_key.to_lowercase().contains(keyword)
@@ -424,8 +415,11 @@ pub async fn list_connectors<R: McpRepository>(
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpConnectorRecord>> {
     query.validate()?;
-    let items = service.list_connectors(tenant_id, server_id).await?;
-    Ok(paginate_items(filter_connectors(items, query), query))
+    let (limit, offset) = page_bounds(query);
+    let (items, total) = service
+        .list_connectors_page(tenant_id, server_id, query.search_keyword(), limit, offset)
+        .await?;
+    Ok(page_data_from_total(items, total, query))
 }
 
 /// Shared tool listing for one server.

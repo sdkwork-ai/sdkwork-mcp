@@ -279,6 +279,17 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("list_connectors")
     }
 
+    async fn list_connectors_page(
+        &self,
+        _tenant_id: u64,
+        _server_id: u64,
+        _keyword: Option<&str>,
+        _limit: i64,
+        _offset: i64,
+    ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
+        unsupported("list_connectors_page")
+    }
+
     async fn get_connector(
         &self,
         _tenant_id: u64,

@@ -236,13 +236,36 @@ const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
     LIMIT $4 OFFSET $5
 "#;
 
+/// Admin connector page for one server.
+///
+/// `$1` is the tenant, `$2` the server id, `$3` the lowercased keyword pattern
+/// and `$4`/`$5` the page window. `COUNT(*) OVER()` runs after the filters, so
+/// the window total is the filtered count while `LIMIT`/`OFFSET` return one
+/// page; the keyword matches `connector_key` like the in-memory filter it
+/// replaces.
+const CONNECTOR_PAGE_SQL: &str = r#"
+    SELECT
+        id, uuid, tenant_id, organization_id, server_id, connector_key, publish_status, transport,
+        endpoint_url, command_ref, args_json, env_schema_json, auth_type, secret_ref, timeout_ms,
+        retry_policy_json, config_hash, lifecycle_status, version, created_at, updated_at,
+        created_by, updated_by, deleted_at,
+        COUNT(*) OVER() AS __list_total
+    FROM ai_mcp_connector
+    WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND lifecycle_status <> 4
+      AND ($3::text IS NULL OR LOWER(connector_key) LIKE $3)
+    ORDER BY updated_at DESC, connector_key ASC
+    LIMIT $4 OFFSET $5
+"#;
+
 /// Selected columns of one marketplace catalog entry, alias `entry`.
 ///
 /// The category display name is resolved with a correlated lookup instead of a
 /// join: the category registry holds a platform row (`tenant_id = 0`) plus
 /// optional tenant overrides, and a plain join on `category_code` would emit the
 /// entry once per matching row. `ORDER BY category.tenant_id DESC` keeps the
-/// tenant's own category label ahead of the platform fallback.
+/// tenant's own category label ahead of the platform fallback. This constant
+/// stays the by-key read; the paged listing resolves the same label once for the
+/// whole page through [`CATALOG_ENTRY_PAGE_SQL`].
 const CATALOG_ENTRY_SELECT: &str = r#"
     entry.id, entry.uuid, entry.tenant_id, entry.organization_id, entry.entry_key,
     entry.name, entry.vendor, entry.category_code,
@@ -301,29 +324,47 @@ const CATALOG_ENTRY_PROMPTS_SQL: &str = r#"
 /// (`lifecycle_status = 1`), not soft-deleted and `published`. The organization
 /// predicate keeps tenant-level entries (`organization_id = 0`) plus the
 /// caller's own organization.
-fn catalog_entry_page_sql() -> String {
-    format!(
-        r#"
-        SELECT {CATALOG_ENTRY_SELECT}, COUNT(*) OVER() AS __list_total
-        FROM ai_mcp_catalog_entry AS entry
-        WHERE entry.tenant_id = $1
-          AND entry.deleted_at IS NULL
-          AND entry.lifecycle_status = 1
-          AND entry.published = TRUE
-          AND (entry.organization_id = 0 OR entry.organization_id = $2)
-          AND ($3::text IS NULL OR LOWER(entry.category_code) = $3)
-          AND ($4::text IS NULL
-               OR LOWER(entry.entry_key) LIKE $4
-               OR LOWER(entry.name) LIKE $4
-               OR LOWER(COALESCE(entry.vendor, '')) LIKE $4
-               OR LOWER(COALESCE(entry.summary, '')) LIKE $4
-               OR LOWER(COALESCE(entry.description, '')) LIKE $4
-               OR LOWER(COALESCE(entry.tags_json::text, '')) LIKE $4)
-        ORDER BY entry.sort_order ASC, entry.entry_key ASC
-        LIMIT $5 OFFSET $6
-        "#
-    )
-}
+///
+/// The category label is resolved once per page through a `ROW_NUMBER()` join
+/// over the registry instead of a correlated lookup for every entry row; the
+/// `LEFT JOIN` preserves entries whose category has no live registry row, which
+/// the scalar subquery also resolved to `NULL`. The keyword predicate is one
+/// folded `ILIKE` over the searchable text columns so the `pg_trgm` GIN
+/// expression index from migration 0008 can serve it. A tsvector index is not an
+/// option here: the catalog is seeded in zh-CN, and PostgreSQL's text search
+/// parsers split on whitespace and punctuation, so Chinese substrings never
+/// become the lexemes a `@@` query could match.
+const CATALOG_ENTRY_PAGE_SQL: &str = r#"
+    SELECT
+        entry.id, entry.uuid, entry.tenant_id, entry.organization_id, entry.entry_key,
+        entry.name, entry.vendor, entry.category_code,
+        category.name AS category_name,
+        entry.icon_ref, entry.homepage, entry.summary, entry.description, entry.tags_json,
+        entry.auth_json, entry.prompt_variables_json, entry.featured, entry.published,
+        entry.sort_order, entry.lifecycle_status, entry.version, entry.created_at,
+        entry.updated_at, entry.created_by, entry.updated_by,
+        COUNT(*) OVER() AS __list_total
+    FROM ai_mcp_catalog_entry AS entry
+    LEFT JOIN (
+        SELECT c.category_code, c.name,
+               ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
+        FROM ai_mcp_server_category c
+        WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)
+    ) category
+      ON category.category_code = entry.category_code AND category.rn = 1
+    WHERE entry.tenant_id = $1
+      AND entry.deleted_at IS NULL
+      AND entry.lifecycle_status = 1
+      AND entry.published = TRUE
+      AND (entry.organization_id = 0 OR entry.organization_id = $2)
+      AND ($3::text IS NULL OR LOWER(entry.category_code) = $3)
+      AND ($4::text IS NULL
+           OR (coalesce(entry.entry_key, '') || ' ' || coalesce(entry.name, '') || ' '
+               || coalesce(entry.vendor, '') || ' ' || coalesce(entry.summary, '') || ' '
+               || coalesce(entry.description, '') || ' ' || coalesce(entry.tags_json::text, '')) ILIKE $4)
+    ORDER BY entry.sort_order ASC, entry.entry_key ASC
+    LIMIT $5 OFFSET $6
+"#;
 
 /// One catalog entry by key, nested with its server mounts and prompts.
 ///
@@ -1334,8 +1375,7 @@ pub async fn list_catalog_entries(
     limit: i64,
     offset: i64,
 ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)> {
-    let query = catalog_entry_page_sql();
-    let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+    let rows = sqlx::query(CATALOG_ENTRY_PAGE_SQL)
         .bind(tenant_id as i64)
         .bind(organization_id as i64)
         .bind(category_code)
@@ -1347,7 +1387,7 @@ pub async fn list_catalog_entries(
         .map_err(map_sqlx)?;
     let (items, mut total) = map_page(rows, row_to_catalog_entry)?;
     if items.is_empty() && offset > 0 {
-        total = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
+        total = sqlx::query(CATALOG_ENTRY_PAGE_SQL)
             .bind(tenant_id as i64)
             .bind(organization_id as i64)
             .bind(category_code)
@@ -1950,6 +1990,44 @@ pub async fn list_connectors(
         .await
         .map_err(map_sqlx)?;
     rows.iter().map(row_to_connector).collect()
+}
+
+/// Admin connector page: the store applies the keyword and the page window and
+/// returns the filtered total with the rows.
+pub async fn list_connectors_page(
+    pool: &PgPool,
+    tenant_id: u64,
+    server_id: u64,
+    keyword: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
+    let rows = sqlx::query(CONNECTOR_PAGE_SQL)
+        .bind(tenant_id as i64)
+        .bind(server_id as i64)
+        .bind(keyword_like_pattern(keyword))
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
+    let (items, mut total) = map_page(rows, row_to_connector)?;
+    if items.is_empty() && offset > 0 {
+        total = sqlx::query(CONNECTOR_PAGE_SQL)
+            .bind(tenant_id as i64)
+            .bind(server_id as i64)
+            .bind(keyword_like_pattern(keyword))
+            .bind(1_i64)
+            .bind(0_i64)
+            .fetch_optional(pool)
+            .await
+            .map_err(map_sqlx)?
+            .map(|row| row.try_get::<i64, _>(LIST_TOTAL_SQL_COLUMN))
+            .transpose()
+            .map_err(map_sqlx)?
+            .unwrap_or(0);
+    }
+    Ok((items, total))
 }
 
 pub async fn get_connector(
@@ -3185,6 +3263,23 @@ mod tests {
         }
     }
 
+    /// The admin connector listing must push the keyword, the filtered total and
+    /// the page window into the store instead of loading every connector of the
+    /// server and slicing it in the route layer.
+    #[test]
+    fn paged_connector_query_counts_filters_and_windows_in_the_store() {
+        let sql = normalized(CONNECTOR_PAGE_SQL);
+        assert!(sql.contains("COUNT(*) OVER()"));
+        assert!(sql.contains(LIST_TOTAL_SQL_COLUMN));
+        assert!(sql.contains("LIMIT $4 OFFSET $5"));
+        assert!(sql.contains("tenant_id = $1"));
+        assert!(sql.contains("server_id = $2"));
+        assert!(sql.contains(ACTIVE_ENTITY_FILTER));
+        assert!(sql.contains("($3::text IS NULL OR LOWER(connector_key) LIKE $3)"));
+        assert!(sql.contains("ORDER BY updated_at DESC, connector_key ASC"));
+        assert!(sql.contains(&normalized(CONNECTOR_SELECT)));
+    }
+
     /// The catalog half of each paged pair keeps the marketplace predicate and
     /// the admin half keeps the admin predicate; the two must not collapse.
     #[test]
@@ -3391,9 +3486,14 @@ mod tests {
     /// soft-deleted) with the filtered total and the page window in the store;
     /// the by-key read must keep drafts readable, so it may not repeat the
     /// `published` predicate.
+    ///
+    /// The page resolves the category label with one `ROW_NUMBER()` join and
+    /// matches the keyword with a single folded `ILIKE`, which the pg_trgm GIN
+    /// index from migration 0008 can serve; the by-key read keeps the correlated
+    /// label lookup because it reads one row.
     #[test]
     fn catalog_entry_statements_gate_published_and_scope_tenant() {
-        let page = normalized(&catalog_entry_page_sql());
+        let page = normalized(CATALOG_ENTRY_PAGE_SQL);
         let get = normalized(&catalog_entry_get_sql());
 
         assert!(page.contains("COUNT(*) OVER()"));
@@ -3404,16 +3504,40 @@ mod tests {
         assert!(page.contains("entry.published = TRUE"));
         assert!(page.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"));
         assert!(page.contains("LOWER(entry.category_code) = $3"));
-        assert!(page.contains("LOWER(entry.entry_key) LIKE $4"));
-        assert!(page.contains("LOWER(entry.name) LIKE $4"));
-        assert!(page.contains("LOWER(COALESCE(entry.vendor, '')) LIKE $4"));
-        assert!(page.contains("LOWER(COALESCE(entry.summary, '')) LIKE $4"));
-        assert!(page.contains("LOWER(COALESCE(entry.description, '')) LIKE $4"));
-        assert!(page.contains("LOWER(COALESCE(entry.tags_json::text, '')) LIKE $4"));
+        assert!(page.contains("$4::text IS NULL"));
+        assert!(page.contains(&normalized(
+            "(coalesce(entry.entry_key, '') || ' ' || coalesce(entry.name, '') || ' ' \
+             || coalesce(entry.vendor, '') || ' ' || coalesce(entry.summary, '') || ' ' \
+             || coalesce(entry.description, '') || ' ' || coalesce(entry.tags_json::text, '')) ILIKE $4"
+        )));
+        for branch in [
+            "LOWER(entry.entry_key) LIKE",
+            "LOWER(entry.name) LIKE",
+            "LOWER(COALESCE(entry.vendor, '')) LIKE",
+            "LOWER(COALESCE(entry.summary, '')) LIKE",
+            "LOWER(COALESCE(entry.description, '')) LIKE",
+            "LOWER(COALESCE(entry.tags_json::text, '')) LIKE",
+        ] {
+            assert!(
+                !page.contains(branch),
+                "the keyword must be one folded ILIKE, not a per-column branch: {branch}"
+            );
+        }
         assert!(page.contains("ORDER BY entry.sort_order ASC, entry.entry_key ASC"));
         assert!(page.contains("LIMIT $5 OFFSET $6"));
-        assert!(page.contains("AS category_name"));
-        assert!(page.contains("category.tenant_id IN (0, entry.tenant_id)"));
+        assert!(page.contains("category.name AS category_name"));
+        assert!(page.contains("LEFT JOIN ("));
+        assert!(page.contains(
+            "ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn"
+        ));
+        assert!(page.contains("WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)"));
+        assert!(
+            page.contains("ON category.category_code = entry.category_code AND category.rn = 1")
+        );
+        assert!(
+            !page.contains("category.tenant_id IN (0, entry.tenant_id)"),
+            "the page must not keep the correlated category lookup"
+        );
 
         assert!(get.contains("entry.tenant_id = $1"));
         assert!(get.contains("entry.entry_key = $3"));
@@ -3424,8 +3548,41 @@ mod tests {
             "the by-key read must keep unpublished drafts readable"
         );
         assert!(!get.contains("COUNT(*) OVER()"));
-        assert!(normalized(&catalog_entry_page_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
         assert!(normalized(&catalog_entry_get_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
+        assert!(get.contains("category.tenant_id IN (0, entry.tenant_id)"));
+
+        // Both statements must carry the full entry projection: the DSH connector
+        // plugin reads description, homepage, auth and prompt variables, and the
+        // mount JSON comes from the batched child statement.
+        for column in [
+            "entry.id",
+            "entry.uuid",
+            "entry.tenant_id",
+            "entry.organization_id",
+            "entry.entry_key",
+            "entry.name",
+            "entry.vendor",
+            "entry.category_code",
+            "entry.icon_ref",
+            "entry.homepage",
+            "entry.summary",
+            "entry.description",
+            "entry.tags_json",
+            "entry.auth_json",
+            "entry.prompt_variables_json",
+            "entry.featured",
+            "entry.published",
+            "entry.sort_order",
+            "entry.lifecycle_status",
+            "entry.version",
+            "entry.created_at",
+            "entry.updated_at",
+            "entry.created_by",
+            "entry.updated_by",
+        ] {
+            assert!(page.contains(column), "page projection lost {column}");
+            assert!(get.contains(column), "by-key projection lost {column}");
+        }
     }
 
     /// The server mounts and prompts of a page are two batched statements keyed

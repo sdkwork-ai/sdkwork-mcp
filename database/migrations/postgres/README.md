@@ -12,3 +12,7 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 - `0007_mcp_server_media_refs` adds `ai_mcp_server.cover_ref` (single cover
   image, empty when unset) and `ai_mcp_server.screenshot_refs` (JSONB array of
   at most eight screenshot references), the marketplace presentation media.
+- `0008_mcp_catalog_read_indexes` adds the catalog listing, category-label and
+  batched-child read indexes plus the `pg_trgm` GIN keyword index. `pg_trgm` is
+  a prerequisite: the release DDL step must enable the extension when the
+  migration role is not allowed to (the manifest keeps `autoMigrate` false).

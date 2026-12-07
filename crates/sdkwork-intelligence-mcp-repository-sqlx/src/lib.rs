@@ -268,6 +268,18 @@ impl McpRepository for SqlxMcpRepository {
         postgres::list_connectors(&self.pool, tenant_id, server_id).await
     }
 
+    async fn list_connectors_page(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
+        postgres::list_connectors_page(&self.pool, tenant_id, server_id, keyword, limit, offset)
+            .await
+    }
+
     async fn get_connector(
         &self,
         tenant_id: u64,

@@ -247,6 +247,18 @@ pub trait McpRepository: Send + Sync {
         tenant_id: u64,
         server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>>;
+    /// Admin connector listing, filtered and windowed by the store.
+    ///
+    /// The keyword matches `connector_key` case-insensitively; the returned
+    /// total is the filtered row count, not the page size.
+    async fn list_connectors_page(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpConnectorRecord>, i64)>;
     async fn get_connector(
         &self,
         tenant_id: u64,
@@ -856,6 +868,21 @@ impl<R: McpRepository> McpService<R> {
         server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>> {
         self.repository.list_connectors(tenant_id, server_id).await
+    }
+
+    /// Admin connector page: the store applies the keyword and the page window
+    /// and returns the filtered total with the page rows.
+    pub async fn list_connectors_page(
+        &self,
+        tenant_id: u64,
+        server_id: u64,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
+        self.repository
+            .list_connectors_page(tenant_id, server_id, keyword, limit, offset)
+            .await
     }
 
     pub async fn get_connector(
