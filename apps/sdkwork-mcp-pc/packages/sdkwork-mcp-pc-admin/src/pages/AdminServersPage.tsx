@@ -210,6 +210,10 @@ export function AdminServersPage({
   const [policy, setPolicy] = useState<VisibilityPolicyRecord | null>(null);
   const [policySaving, setPolicySaving] = useState(false);
   const [activeView, setActiveView] = useState<AdminServersView>('catalog');
+  /** Opens the curated view's create drawer from the tab strip. */
+  const [featuredCreateRequest, setFeaturedCreateRequest] = useState(0);
+  /** Curated-view search, rendered in the tab strip beside the create action. */
+  const [featuredKeyword, setFeaturedKeyword] = useState('');
 
   // The management catalog is not scoped by the operator's own roles: an
   // administrator curates every server, and which roles a server is restricted
@@ -330,6 +334,10 @@ export function AdminServersPage({
    * selected tab already names the view and the host breadcrumb repeats the
    * route, so a title band only cost vertical space above the table.
    *
+   * Both tabs publish their create action here instead of inside the panel, so
+   * switching tabs swaps one primary button in place and never moves the
+   * control into a second header row above the table.
+   *
    * The page-level switcher keeps curation reachable from the catalog it
    * curates. The standalone `/admin/featured` route stays mounted as well.
    */
@@ -358,7 +366,27 @@ export function AdminServersPage({
           >
             {copy.servers.create}
           </button>
-        ) : null}
+        ) : (
+          <>
+            {/* The curated list's search is a control of the tab strip, not a
+                band above the table: it sits beside the tabs with the create
+                action, so the table is the only thing under the strip. */}
+            <TextInput
+              className="admin-control w-64 min-w-0"
+              value={featuredKeyword}
+              onChange={(event) => setFeaturedKeyword(event.target.value)}
+              placeholder={copy.featured.searchPlaceholder}
+              aria-label={copy.featured.searchLabel}
+            />
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setFeaturedCreateRequest((request) => request + 1)}
+            >
+              {copy.featured.create}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -367,7 +395,14 @@ export function AdminServersPage({
     return (
       <div className="embedded-fill-page">
         {pageHeader}
-        <McpFeaturedPage assignableRoles={assignableRoles} />
+        <McpFeaturedPage
+          assignableRoles={assignableRoles}
+          embedded
+          createRequest={featuredCreateRequest}
+          onCreateRequestHandled={() => setFeaturedCreateRequest(0)}
+          searchValue={featuredKeyword}
+          onSearchValueChange={setFeaturedKeyword}
+        />
       </div>
     );
   }

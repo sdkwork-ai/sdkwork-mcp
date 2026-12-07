@@ -42,6 +42,34 @@ function errorMessage(cause: unknown): string {
 export interface McpFeaturedPageProps {
   /** Tenant IAM role catalog supplied by the host. */
   assignableRoles?: readonly McpAssignableRole[];
+  /**
+   * Renders the curation as the body of an owning page's tab panel.
+   *
+   * The tab strip of the management page already names the view and carries
+   * the one primary action, so an embedded curation renders no title header —
+   * it keeps only the list surface and its own empty-state action.
+   */
+  embedded?: boolean;
+  /**
+   * Incrementing counter; every change opens the create drawer once.
+   *
+   * The trigger belongs to the owning page's tab strip, so the request is a
+   * value the owner controls rather than a callback this page calls outwards.
+   */
+  createRequest?: number;
+  /** Acknowledges a handled request so the owner can reset its counter. */
+  onCreateRequestHandled?: () => void;
+  /**
+   * Controlled search text.
+   *
+   * Supplying it moves the search field out of this page and into the owner's
+   * tab strip, beside the tabs and the create action, so the curation renders
+   * no control row above its table. Omitting it keeps the internal search band
+   * for a standalone route.
+   */
+  searchValue?: string;
+  /** Receives every search change while {@link searchValue} is controlled. */
+  onSearchValueChange?: (next: string) => void;
 }
 
 /**
@@ -51,11 +79,18 @@ export interface McpFeaturedPageProps {
  * The list reads the same stored curation the consuming surfaces read, and the
  * drawer replaces the whole member set through one idempotent `PUT`.
  */
-export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) {
+export function McpFeaturedPage({
+  assignableRoles,
+  embedded = false,
+  createRequest = 0,
+  onCreateRequestHandled,
+  searchValue,
+  onSearchValueChange,
+}: McpFeaturedPageProps = {}) {
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
   const featuredCopy = copy.featured;
-  const [keyword, setKeyword] = useState('');
+  const [keywordDraft, setKeywordDraft] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_ADMIN_LIST_PAGE_SIZE);
   const [editor, setEditor] = useState<FeaturedShelfEditorState | null>(null);
@@ -64,7 +99,34 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  function openCreate() {
+    setActionError(null);
+    setNotice(null);
+    setEditor({ mode: 'create' });
+  }
+
+  // An owner-held request opens the create drawer, then the owner resets its
+  // counter so the same token never reopens a drawer the operator closed.
+  useEffect(() => {
+    if (createRequest <= 0) return;
+    setActionError(null);
+    setNotice(null);
+    setEditor({ mode: 'create' });
+    onCreateRequestHandled?.();
+  }, [createRequest, onCreateRequestHandled]);
+
+  const keyword = searchValue ?? keywordDraft;
   const searchQuery = trim(keyword);
+
+  // A new search rewrites the result set, so the page returns to its first
+  // result during the same render instead of fetching the old page against the
+  // new query first (the documented "adjust state when a prop changes" form).
+  const [searchAtLastPageReset, setSearchAtLastPageReset] = useState(keyword);
+  if (keyword !== searchAtLastPageReset) {
+    setSearchAtLastPageReset(keyword);
+    setPage(1);
+  }
+
   const listFilters = useMemo(
     () => ({ page, pageSize, ...(isBlank(searchQuery) ? {} : { q: searchQuery }) }),
     [page, pageSize, searchQuery],
@@ -97,11 +159,9 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
     }
   }, [page, totalPages]);
 
-  // A keyword or page-size change rewrites the result set, so restart at page 1
-  // next to the state that narrows it (a reset effect would refetch the old page).
   function changeKeyword(next: string) {
-    setKeyword(next);
-    setPage(1);
+    setKeywordDraft(next);
+    onSearchValueChange?.(next);
   }
 
   function changePageSize(next: number) {
@@ -138,18 +198,23 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
     await reload();
   }
 
-  return (
-    <div className="embedded-fill-page">
-      <PageHeader
-        dense
-        title={featuredCopy.title}
-        description={featuredCopy.description}
-        actions={(
-          <Button type="button" onClick={() => setEditor({ mode: 'create' })}>
-            {featuredCopy.create}
-          </Button>
-        )}
-      />
+  const content = (
+    <>
+      {/* The tab strip of the management page already names the view and owns
+          the create action while this curation is embedded; only the standalone
+          `/admin/featured` route renders its own title band. */}
+      {embedded ? null : (
+        <PageHeader
+          dense
+          title={featuredCopy.title}
+          description={featuredCopy.description}
+          actions={(
+            <Button type="button" onClick={openCreate}>
+              {featuredCopy.create}
+            </Button>
+          )}
+        />
+      )}
       {actionError || loadError || candidatesError ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {actionError ?? loadError ?? candidatesError ?? ''}
@@ -162,19 +227,23 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
       ) : null}
 
       <div className="data-surface">
-        <div className="admin-list-toolbar">
-          <div className="admin-list-toolbar__filters">
-            <label className="admin-field admin-field--search">
-              <span className="admin-field__label">{featuredCopy.searchLabel}</span>
-              <TextInput
-                className="admin-control"
-                value={keyword}
-                onChange={(event) => changeKeyword(event.target.value)}
-                placeholder={featuredCopy.searchPlaceholder}
-              />
-            </label>
+        {/* A controlled search lives in the owner's tab strip; only a
+            standalone mount keeps the field in its own band above the table. */}
+        {searchValue === undefined ? (
+          <div className="admin-list-toolbar">
+            <div className="admin-list-toolbar__filters">
+              <label className="admin-field admin-field--search">
+                <span className="admin-field__label">{featuredCopy.searchLabel}</span>
+                <TextInput
+                  className="admin-control"
+                  value={keyword}
+                  onChange={(event) => changeKeyword(event.target.value)}
+                  placeholder={featuredCopy.searchPlaceholder}
+                />
+              </label>
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="table-frame">
           {loading && !shelves ? (
@@ -195,7 +264,7 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
                 <button
                   type="button"
                   className="skills-console-primary"
-                  onClick={() => setEditor({ mode: 'create' })}
+                  onClick={openCreate}
                 >
                   {featuredCopy.empty.action}
                 </button>
@@ -298,8 +367,11 @@ export function McpFeaturedPage({ assignableRoles }: McpFeaturedPageProps = {}) 
           void confirmDelete();
         }}
       />
-    </div>
+    </>
   );
+
+  if (embedded) return content;
+  return <div className="embedded-fill-page">{content}</div>;
 }
 
 /** Alias used by hosts that name pages the same way as the server admin pages. */
