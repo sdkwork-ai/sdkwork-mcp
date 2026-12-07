@@ -9,15 +9,15 @@ mod web_bootstrap;
 
 use axum::{
     extract::{Extension, Path, Query, State},
-    http::{HeaderMap, StatusCode},
-    response::Response,
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{IntoResponse, Response},
     routing::{delete, get, post},
     Json, Router,
 };
 use sdkwork_intelligence_mcp_service::McpService;
 use sdkwork_mcp_contract::{
-    McpAuthKind, McpLifecycleStatus, McpPublishStatus, McpServerRecord, McpTransportKind,
-    McpVisibility,
+    McpAuthKind, McpCatalogEntryRecord, McpLifecycleStatus, McpPublishStatus, McpServerRecord,
+    McpTransportKind, McpVisibility,
 };
 use sdkwork_routes_mcp_shared::record_builders::{
     connector_record, server_record, EntityWriteContext,
@@ -30,7 +30,7 @@ use sdkwork_routes_mcp_shared::{
     list_featured_shelves, mcp_featured_scope, FeaturedShelfListQuery,
 };
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 pub use handlers::{
@@ -116,6 +116,7 @@ where
             get(list_catalog_entries_handler),
         )
         .route(paths::CATALOG_ENTRY_GET, get(get_catalog_entry_handler))
+        .route(paths::CATALOG_SNAPSHOT, get(get_catalog_snapshot_handler))
         .route(
             paths::SERVERS_LIST,
             get(list_servers_handler).post(create_own_server_handler),
@@ -307,6 +308,171 @@ where
         }
         .await,
     )
+}
+
+/// How many entries the snapshot route serves when this deployment keeps no
+/// snapshot. The seeded catalog holds a handful of entries; the ceiling exists so
+/// a statement-backed deployment still answers in one body instead of paging.
+const CATALOG_SNAPSHOT_MAX_ENTRIES: i64 = 1_000;
+
+/// Wire body of the one-shot catalog snapshot route.
+///
+/// ```json
+/// {
+///   "code": "OK",
+///   "message": "success",
+///   "traceId": "…",
+///   "data": {
+///     "generation": 7,
+///     "entries": [
+///       {
+///         "id": "…", "uuid": "…", "tenant_id": "…", "organization_id": "0",
+///         "entry_key": "…", "name": "…", "vendor": "…",
+///         "category_code": "…", "category_name": "…",
+///         "icon_ref": null, "homepage": null, "summary": "…", "description": "…",
+///         "tags": [], "auth": {}, "prompt_variables": [],
+///         "featured": false, "published": true, "sort_order": 10,
+///         "lifecycle_status": "active", "version": "1",
+///         "created_at": "…", "updated_at": "…", "created_by": "…", "updated_by": "…",
+///         "servers": [
+///           {
+///             "server_key": "…", "server_name": "…", "url": "…", "transport": "…",
+///             "command": null, "args": [], "headers": {}, "env": {},
+///             "oauth_resource": null, "oauth_token_env": null,
+///             "credential_bindings": {}, "header_credential_bindings": {},
+///             "sort_order": 0
+///           }
+///         ],
+///         "prompts": [
+///           {
+///             "prompt_key": "…", "server_key": "…", "title": "…", "text": "…",
+///             "sort_order": 0
+///           }
+///         ]
+///       }
+///     ]
+///   }
+/// }
+/// ```
+///
+/// The entry fields are serialized exactly as [`McpCatalogEntryRecord`]
+/// serializes them, which is the shape `GET /catalog/entries` already returns
+/// per `data.items` element (the contract records keep their snake_case wire
+/// names and their decimal-string identity fields).
+///
+/// `entries` is the same nested shape `GET /catalog/entries` returns per item —
+/// entry fields plus its ordered `servers` mounts and `prompts` — in catalog
+/// order (`sortOrder`, `entryKey`), filtered to the caller's organization lane
+/// exactly as the list route filters it. `generation` is the snapshot revision
+/// and is also the response `ETag`: a repeat call carrying it in
+/// `If-None-Match` answers `304` with an empty body.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CatalogSnapshotBody {
+    /// The snapshot revision; `0` when the deployment published none.
+    generation: u64,
+    entries: Vec<McpCatalogEntryRecord>,
+}
+
+/// Strong entity tag of one snapshot generation.
+fn catalog_snapshot_etag(generation: u64) -> String {
+    format!("\"{generation}\"")
+}
+
+/// Whether one `If-None-Match` header names `etag`.
+///
+/// The header may carry a list, and a client may replay the tag as it received
+/// it (`"7"`) or bare (`7`); both name the same revision.
+fn catalog_snapshot_matches(headers: &HeaderMap, etag: &str) -> bool {
+    let bare = etag.trim_matches('"');
+    headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.split(',').map(str::trim).any(|candidate| {
+                let candidate = candidate.strip_prefix("W/").unwrap_or(candidate);
+                candidate == etag || candidate.trim_matches('"') == bare
+            })
+        })
+}
+
+/// Render the snapshot body, or `304` when the caller already holds it.
+fn catalog_snapshot_response(
+    ctx: &WebRequestContext,
+    headers: &HeaderMap,
+    body: CatalogSnapshotBody,
+) -> Response {
+    // A deployment without a published snapshot has no revision to revalidate:
+    // it answers the body and omits the tag instead of freezing an empty market
+    // behind `generation = 0`.
+    let etag = (body.generation > 0).then(|| catalog_snapshot_etag(body.generation));
+    if let Some(etag) = etag.as_deref() {
+        if catalog_snapshot_matches(headers, etag) {
+            if let Ok(value) = HeaderValue::from_str(etag) {
+                return (StatusCode::NOT_MODIFIED, [(header::ETAG, value)]).into_response();
+            }
+        }
+    }
+    let mut response = finish_api_json(ctx, ok_json(body));
+    if let Some(etag) = etag {
+        if let Ok(value) = HeaderValue::from_str(etag.as_str()) {
+            response.headers_mut().insert(header::ETAG, value);
+        }
+    }
+    response
+}
+
+/// One-shot view of the whole published connector catalog.
+///
+/// The framed connector panel used to walk the paged list twenty times; this
+/// route returns every entry the panel can see in one body, nested exactly like
+/// the list route nests its page rows, and revalidates it by `ETag`.
+async fn get_catalog_snapshot_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<AppState<R>>,
+    headers: HeaderMap,
+    context: Option<Extension<McpAppRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    let (tenant_id, organization_id, _user_id) =
+        resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+    let snapshot = match state.service.catalog_snapshot(tenant_id).await {
+        Ok(snapshot) => snapshot,
+        Err(error) => return ApiProblem::from(error).into_response_for(&ctx),
+    };
+    let body = match snapshot {
+        Some(snapshot) => CatalogSnapshotBody {
+            generation: snapshot.generation,
+            entries: snapshot.entries_for_organization(organization_id),
+        },
+        None => {
+            // No snapshot in this deployment: read the published catalog once
+            // instead of paging it, and let the caller fall back to the list
+            // route for anything the ceiling omits.
+            let (entries, _total) = match state
+                .service
+                .list_catalog_entries(
+                    tenant_id,
+                    organization_id,
+                    None,
+                    None,
+                    CATALOG_SNAPSHOT_MAX_ENTRIES,
+                    0,
+                )
+                .await
+            {
+                Ok(page) => page,
+                Err(error) => return ApiProblem::from(error).into_response_for(&ctx),
+            };
+            CatalogSnapshotBody {
+                generation: 0,
+                entries,
+            }
+        }
+    };
+    catalog_snapshot_response(&ctx, &headers, body)
 }
 
 async fn list_servers_handler<R>(
@@ -1106,5 +1272,183 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["mcp.demo.beta", "mcp.demo.alpha"]
         );
+    }
+
+    /// The one-shot snapshot route is declared with the list route's auth class:
+    /// dual token plus the marketplace read permission.
+    #[test]
+    fn catalog_snapshot_route_is_declared_next_to_the_catalog_reads() {
+        let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));
+        let _router = business_router(AppState {
+            service,
+            default_tenant_id: TENANT_ID,
+            readiness: None,
+        });
+        let manifest = app_route_manifest();
+        let route = manifest
+            .match_route("GET", "/app/v3/api/mcp/catalog/snapshot")
+            .expect("the snapshot route is declared");
+        assert_eq!(
+            route.auth,
+            sdkwork_web_bootstrap::RouteAuth::DualToken,
+            "the snapshot route keeps the list route's auth boundary"
+        );
+        assert_eq!(
+            route.required_permission,
+            Some(sdkwork_mcp_contract::PERM_MARKETPLACE_READ),
+            "the snapshot route keeps the list route's permission"
+        );
+        assert_eq!(
+            manifest
+                .match_route("GET", "/app/v3/api/mcp/catalog/entries")
+                .expect("the list route is declared")
+                .required_permission,
+            route.required_permission,
+        );
+    }
+
+    /// One nested entry for the snapshot body assertions.
+    fn snapshot_entry(entry_key: &str) -> McpCatalogEntryRecord {
+        McpCatalogEntryRecord {
+            id: 1,
+            uuid: "uuid-1".to_string(),
+            tenant_id: TENANT_ID,
+            organization_id: 0,
+            entry_key: entry_key.to_string(),
+            name: entry_key.to_string(),
+            vendor: "sdkwork".to_string(),
+            category_code: Some("data-retrieval".to_string()),
+            category_name: Some("Data retrieval".to_string()),
+            icon_ref: None,
+            homepage: None,
+            summary: None,
+            description: None,
+            tags: Vec::new(),
+            auth: serde_json::json!({}),
+            prompt_variables: serde_json::json!([]),
+            featured: false,
+            published: true,
+            sort_order: 10,
+            lifecycle_status: McpLifecycleStatus::Active,
+            version: 1,
+            created_at: "2026-11-25T00:00:00Z".to_string(),
+            updated_at: "2026-11-25T00:00:00Z".to_string(),
+            created_by: 1,
+            updated_by: 1,
+            servers: vec![sdkwork_mcp_contract::McpCatalogServerRecord {
+                server_key: "mount-a".to_string(),
+                server_name: "Mount A".to_string(),
+                url: None,
+                transport: McpTransportKind::StreamableHttp,
+                command: None,
+                args: serde_json::json!([]),
+                headers: serde_json::json!({}),
+                env: serde_json::json!({}),
+                oauth_resource: None,
+                oauth_token_env: None,
+                credential_bindings: serde_json::json!({}),
+                header_credential_bindings: serde_json::json!({}),
+                sort_order: 0,
+            }],
+            prompts: vec![sdkwork_mcp_contract::McpCatalogPromptRecord {
+                prompt_key: "prompt-a".to_string(),
+                server_key: None,
+                title: "Prompt A".to_string(),
+                text: "hello".to_string(),
+                sort_order: 0,
+            }],
+        }
+    }
+
+    async fn response_json(response: Response) -> serde_json::Value {
+        let bytes = to_bytes(response.into_body(), 1_000_000)
+            .await
+            .expect("read response body");
+        serde_json::from_slice(&bytes).expect("response body is JSON")
+    }
+
+    /// The snapshot route returns every entry with its mounts and prompts in one
+    /// body, tagged with the generation it was rendered from.
+    #[tokio::test]
+    async fn catalog_snapshot_returns_the_nested_catalog_in_one_body() {
+        let response = catalog_snapshot_response(
+            &request_context(),
+            &HeaderMap::new(),
+            CatalogSnapshotBody {
+                generation: 7,
+                entries: vec![snapshot_entry("mcp.demo.alpha")],
+            },
+        );
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::ETAG)
+                .and_then(|value| value.to_str().ok()),
+            Some("\"7\"")
+        );
+        let body = response_json(response).await;
+        assert_eq!(body["data"]["generation"], 7);
+        let entry = &body["data"]["entries"][0];
+        assert_eq!(entry["entry_key"], "mcp.demo.alpha");
+        assert_eq!(entry["category_name"], "Data retrieval");
+        assert_eq!(entry["servers"][0]["server_key"], "mount-a");
+        assert_eq!(entry["servers"][0]["transport"], "streamable-http");
+        assert_eq!(entry["prompts"][0]["prompt_key"], "prompt-a");
+    }
+
+    /// A matching `If-None-Match` answers `304` with the same tag and no body;
+    /// a stale tag still gets the body.
+    #[tokio::test]
+    async fn catalog_snapshot_revalidates_by_etag() {
+        let body = || CatalogSnapshotBody {
+            generation: 7,
+            entries: vec![snapshot_entry("mcp.demo.alpha")],
+        };
+        for candidate in ["\"7\"", "7", "W/\"7\"", "\"6\", \"7\""] {
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                header::IF_NONE_MATCH,
+                HeaderValue::from_str(candidate).expect("header value"),
+            );
+            let response =
+                catalog_snapshot_response(&request_context(), &headers, body());
+            assert_eq!(
+                response.status(),
+                StatusCode::NOT_MODIFIED,
+                "`{candidate}` revalidates the served generation"
+            );
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::ETAG)
+                    .and_then(|value| value.to_str().ok()),
+                Some("\"7\"")
+            );
+        }
+
+        let mut stale = HeaderMap::new();
+        stale.insert(header::IF_NONE_MATCH, HeaderValue::from_static("\"6\""));
+        let response = catalog_snapshot_response(&request_context(), &stale, body());
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response_json(response).await["data"]["generation"], 7);
+    }
+
+    /// A deployment without a published snapshot answers the body once and
+    /// carries no tag, so a client cannot cache it as revision `0`.
+    #[tokio::test]
+    async fn catalog_snapshot_without_a_generation_carries_no_etag() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::IF_NONE_MATCH, HeaderValue::from_static("\"0\""));
+        let response = catalog_snapshot_response(
+            &request_context(),
+            &headers,
+            CatalogSnapshotBody {
+                generation: 0,
+                entries: vec![snapshot_entry("mcp.demo.alpha")],
+            },
+        );
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response.headers().get(header::ETAG).is_none());
     }
 }

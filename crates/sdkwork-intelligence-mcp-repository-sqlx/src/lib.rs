@@ -2,10 +2,13 @@ mod entity_ids;
 mod json_util;
 mod postgres;
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_intelligence_mcp_service::{
-    FeaturedShelfAdminRecord, McpRepository, McpResult, UpsertFeaturedShelfCommand,
+    FeaturedShelfAdminRecord, McpCatalogSnapshot, McpRepository, McpResult,
+    UpsertFeaturedShelfCommand,
 };
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord,
@@ -16,18 +19,54 @@ use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
 use sqlx::PgPool;
 
+pub use postgres::{
+    build_mcp_catalog_cache, load_catalog_entries, mcp_catalog_refresh_config, McpCatalogCache,
+    McpCatalogLoader, McpCatalogRefresher, MCP_CATALOG_CACHE_LABEL,
+    MCP_CATALOG_REFRESH_DEFAULT_SECONDS, MCP_CATALOG_REFRESH_ENV_PREFIX,
+};
+
 #[derive(Clone)]
 pub struct SqlxMcpRepository {
     pool: PgPool,
+    /// Proactively refreshed whole-catalog snapshot. Absent until the assembly
+    /// installs one, which keeps every read on the statement path.
+    catalog_cache: Option<McpCatalogCache>,
 }
 
 impl SqlxMcpRepository {
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self {
+            pool,
+            catalog_cache: None,
+        }
     }
 
     pub fn pool(&self) -> &PgPool {
         &self.pool
+    }
+
+    /// Install the whole-catalog snapshot this repository serves unfiltered
+    /// reads from.
+    pub fn with_catalog_cache(mut self, cache: McpCatalogCache) -> Self {
+        self.catalog_cache = Some(cache);
+        self
+    }
+
+    /// The published snapshot, when this process holds one for `tenant_id`.
+    fn snapshot_for(&self, tenant_id: u64) -> Option<Arc<McpCatalogSnapshot>> {
+        let snapshot = self.catalog_cache.as_ref()?.load()?;
+        snapshot.covers(tenant_id).then_some(snapshot)
+    }
+
+    /// Ask the refresher to rebuild the snapshot after a catalog write.
+    ///
+    /// No statement in this crate writes the `ai_mcp_catalog_*` tables (they are
+    /// seeded), so this is the invalidation point an administration write or a
+    /// seed run would call; the periodic refill covers everything else.
+    pub fn mark_catalog_dirty(&self) {
+        if let Some(cache) = &self.catalog_cache {
+            cache.mark_dirty();
+        }
     }
 }
 
@@ -133,14 +172,16 @@ impl McpRepository for SqlxMcpRepository {
         expected_version: u64,
         updated_by: u64,
     ) -> McpResult<VisibilityPolicyRecord> {
-        postgres::update_visibility_policy(
+        let record = postgres::update_visibility_policy(
             &self.pool,
             tenant_id,
             role_restriction_enabled,
             expected_version,
             updated_by,
         )
-        .await
+        .await?;
+        self.mark_catalog_dirty();
+        Ok(record)
     }
 
     async fn list_owned_servers(
@@ -239,6 +280,16 @@ impl McpRepository for SqlxMcpRepository {
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)> {
+        // An unfiltered page is one slice of the published snapshot: the
+        // organization lane is applied in memory with the same predicate, and
+        // the sliced order is the catalog order. A keyword or category request
+        // keeps the page statement, which is the only read that decides the
+        // localized text and the registry category.
+        if keyword.is_none() && category_code.is_none() {
+            if let Some(snapshot) = self.snapshot_for(tenant_id) {
+                return Ok(snapshot.page(organization_id, limit, offset));
+            }
+        }
         postgres::list_catalog_entries(
             &self.pool,
             tenant_id,
@@ -249,6 +300,10 @@ impl McpRepository for SqlxMcpRepository {
             offset,
         )
         .await
+    }
+
+    async fn catalog_snapshot(&self, tenant_id: u64) -> McpResult<Option<Arc<McpCatalogSnapshot>>> {
+        Ok(self.snapshot_for(tenant_id))
     }
 
     async fn get_catalog_entry(
@@ -290,7 +345,9 @@ impl McpRepository for SqlxMcpRepository {
     }
 
     async fn upsert_connector(&self, record: McpConnectorRecord) -> McpResult<McpConnectorRecord> {
-        postgres::upsert_connector(&self.pool, record).await
+        let stored = postgres::upsert_connector(&self.pool, record).await?;
+        self.mark_catalog_dirty();
+        Ok(stored)
     }
 
     async fn delete_connector(
@@ -299,7 +356,10 @@ impl McpRepository for SqlxMcpRepository {
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
-        postgres::delete_connector(&self.pool, tenant_id, server_id, connector_key).await
+        let removed = postgres::delete_connector(&self.pool, tenant_id, server_id, connector_key)
+            .await?;
+        self.mark_catalog_dirty();
+        Ok(removed)
     }
 
     async fn list_tools(
@@ -439,7 +499,10 @@ impl McpRepository for SqlxMcpRepository {
         operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord> {
-        postgres::upsert_featured_shelf(&self.pool, tenant_id, operator_id, command).await
+        let shelf =
+            postgres::upsert_featured_shelf(&self.pool, tenant_id, operator_id, command).await?;
+        self.mark_catalog_dirty();
+        Ok(shelf)
     }
 
     async fn delete_featured_shelf(
@@ -448,6 +511,8 @@ impl McpRepository for SqlxMcpRepository {
         scope: &str,
         shelf_code: &str,
     ) -> McpResult<()> {
-        postgres::delete_featured_shelf(&self.pool, tenant_id, scope, shelf_code).await
+        postgres::delete_featured_shelf(&self.pool, tenant_id, scope, shelf_code).await?;
+        self.mark_catalog_dirty();
+        Ok(())
     }
 }

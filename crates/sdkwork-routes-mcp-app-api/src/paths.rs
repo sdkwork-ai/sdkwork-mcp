@@ -9,6 +9,8 @@ pub const CATEGORIES_LIST: &str = "/app/v3/api/mcp/categories";
 pub const CATALOG_ENTRIES_LIST: &str = "/app/v3/api/mcp/catalog/entries";
 /// One marketplace connector catalog entry by `entry_key`, drafts included.
 pub const CATALOG_ENTRY_GET: &str = "/app/v3/api/mcp/catalog/entries/{entryKey}";
+/// The whole published connector catalog in one body, revalidated by `ETag`.
+pub const CATALOG_SNAPSHOT: &str = "/app/v3/api/mcp/catalog/snapshot";
 
 pub const SERVERS_LIST: &str = "/app/v3/api/mcp/servers";
 pub const SERVERS_OWNED_LIST: &str = "/app/v3/api/mcp/servers/owned";

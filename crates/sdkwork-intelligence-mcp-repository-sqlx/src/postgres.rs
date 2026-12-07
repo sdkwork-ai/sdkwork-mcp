@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use sdkwork_featured_contract::{FeaturedShelfItemRecord, FeaturedShelfRecord};
 use sdkwork_intelligence_mcp_service::{
-    FeaturedShelfAdminRecord, McpResult, McpServiceError, UpsertFeaturedShelfCommand,
-    FEATURED_MCP_SCOPE,
+    FeaturedShelfAdminRecord, McpCatalogSnapshot, McpResult, McpServiceError,
+    UpsertFeaturedShelfCommand, FEATURED_MCP_SCOPE,
 };
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpAuthKind, McpCatalogEntryRecord, McpCatalogPromptRecord,
@@ -14,6 +16,7 @@ use sdkwork_mcp_contract::{
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
+use sdkwork_web_bootstrap::{CatalogCache, CatalogLoader, CatalogRefreshConfig, CatalogRefresher};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 
 use crate::entity_ids::{new_mcp_snowflake_id, new_mcp_uuid};
@@ -364,6 +367,39 @@ const CATALOG_ENTRY_PAGE_SQL: &str = r#"
                || coalesce(entry.description, '') || ' ' || coalesce(entry.tags_json::text, '')) ILIKE $4)
     ORDER BY entry.sort_order ASC, entry.entry_key ASC
     LIMIT $5 OFFSET $6
+"#;
+
+/// The whole published catalog entry set of one tenant, in catalog order.
+///
+/// Unpaged and unfiltered: the snapshot keeps every published entry of the
+/// tenant and applies the caller's organization lane, the category and the
+/// keyword in memory, so one refill serves every reader and every page. The
+/// predicates, the category label join and the ordering are the ones
+/// [`CATALOG_ENTRY_PAGE_SQL`] applies before `LIMIT`; only the organization
+/// lane, the category and the keyword predicates are left to the reader, which
+/// is why the statement binds just `$1` (the tenant).
+const CATALOG_ENTRY_FILL_SQL: &str = r#"
+    SELECT
+        entry.id, entry.uuid, entry.tenant_id, entry.organization_id, entry.entry_key,
+        entry.name, entry.vendor, entry.category_code,
+        category.name AS category_name,
+        entry.icon_ref, entry.homepage, entry.summary, entry.description, entry.tags_json,
+        entry.auth_json, entry.prompt_variables_json, entry.featured, entry.published,
+        entry.sort_order, entry.lifecycle_status, entry.version, entry.created_at,
+        entry.updated_at, entry.created_by, entry.updated_by
+    FROM ai_mcp_catalog_entry AS entry
+    LEFT JOIN (
+        SELECT c.category_code, c.name,
+               ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
+        FROM ai_mcp_server_category c
+        WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)
+    ) category
+      ON category.category_code = entry.category_code AND category.rn = 1
+    WHERE entry.tenant_id = $1
+      AND entry.deleted_at IS NULL
+      AND entry.lifecycle_status = 1
+      AND entry.published = TRUE
+    ORDER BY entry.sort_order ASC, entry.entry_key ASC
 "#;
 
 /// One catalog entry by key, nested with its server mounts and prompts.
@@ -1435,6 +1471,122 @@ pub async fn get_catalog_entry(
     let prompts = load_catalog_prompts(pool, tenant_id, &entry_ids).await?;
     let mut assembled = assemble_catalog_entries(vec![entry], servers, prompts);
     Ok(assembled.pop())
+}
+
+/// Every published catalog entry of one tenant, nested with its server mounts
+/// and prompts.
+///
+/// One fill statement plus the two batched child statements of the whole entry
+/// set: the snapshot read costs three statements instead of the three per page
+/// the paged path runs, and its order is the catalog order the pages report.
+pub async fn load_catalog_entries(
+    pool: &PgPool,
+    tenant_id: u64,
+) -> McpResult<Vec<McpCatalogEntryRecord>> {
+    let rows = sqlx::query(CATALOG_ENTRY_FILL_SQL)
+        .bind(tenant_id as i64)
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
+    let entries = rows
+        .iter()
+        .map(row_to_catalog_entry)
+        .collect::<McpResult<Vec<_>>>()?;
+    let entry_ids = entries
+        .iter()
+        .map(|entry| entry.id as i64)
+        .collect::<Vec<_>>();
+    let servers = load_catalog_servers(pool, tenant_id, &entry_ids).await?;
+    let prompts = load_catalog_prompts(pool, tenant_id, &entry_ids).await?;
+    Ok(assemble_catalog_entries(entries, servers, prompts))
+}
+
+/// Metric label of the process-wide connector catalog cache.
+pub const MCP_CATALOG_CACHE_LABEL: &str = "mcp.catalog";
+
+/// Prefix of the refresh cadence variable, `SDKWORK_MCP`, so
+/// [`CatalogRefreshConfig::from_env`] reads
+/// `SDKWORK_MCP_CATALOG_REFRESH_SECONDS`.
+pub const MCP_CATALOG_REFRESH_ENV_PREFIX: &str = "SDKWORK_MCP";
+
+/// Refresh cadence when the environment says nothing: one refill per 30
+/// seconds.
+pub const MCP_CATALOG_REFRESH_DEFAULT_SECONDS: u64 = 30;
+
+/// The process-wide connector catalog snapshot.
+pub type McpCatalogCache = Arc<CatalogCache<McpCatalogSnapshot>>;
+
+/// Refresher that keeps [`McpCatalogCache`] warm.
+pub type McpCatalogRefresher = CatalogRefresher<McpCatalogSnapshot, McpCatalogLoader>;
+
+/// Builds [`McpCatalogSnapshot`] from the catalog statements.
+///
+/// The marketplace catalog is a seeded set of a handful of entries, so one
+/// refill reads the whole catalog in three statements and costs milliseconds.
+pub struct McpCatalogLoader {
+    pool: PgPool,
+    tenant_id: u64,
+    generation: AtomicU64,
+}
+
+impl McpCatalogLoader {
+    /// Fill the snapshot for one tenant.
+    pub fn new(pool: PgPool, tenant_id: u64) -> Self {
+        Self {
+            pool,
+            tenant_id,
+            generation: AtomicU64::new(0),
+        }
+    }
+}
+
+#[async_trait::async_trait]
+impl CatalogLoader for McpCatalogLoader {
+    type Item = McpCatalogSnapshot;
+
+    /// The canonical schema keeps no catalog generation row, so every tick
+    /// refills; a refill is three small indexed reads.
+    async fn probe(&self) -> Result<Option<u64>, String> {
+        Ok(None)
+    }
+
+    async fn fill(&self) -> Result<(u64, Self::Item), String> {
+        let entries = load_catalog_entries(&self.pool, self.tenant_id)
+            .await
+            .map_err(|error| error.to_string())?;
+        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        Ok((
+            generation,
+            McpCatalogSnapshot::new(self.tenant_id, entries, generation),
+        ))
+    }
+}
+
+/// Refresh cadence for the connector catalog cache.
+pub fn mcp_catalog_refresh_config() -> CatalogRefreshConfig {
+    CatalogRefreshConfig::from_env(
+        MCP_CATALOG_REFRESH_ENV_PREFIX,
+        MCP_CATALOG_REFRESH_DEFAULT_SECONDS,
+    )
+}
+
+/// Build one cache + refresher pair for `tenant_id`.
+///
+/// The caller starts the refresher once a Tokio runtime is available
+/// (`CatalogRefresher::start` warms the snapshot and then runs the timer); until
+/// the first fill publishes, the catalog reads keep using the page statement.
+pub fn build_mcp_catalog_cache(
+    pool: &PgPool,
+    tenant_id: u64,
+) -> (McpCatalogCache, Arc<McpCatalogRefresher>) {
+    let cache = Arc::new(CatalogCache::new(MCP_CATALOG_CACHE_LABEL));
+    let loader = Arc::new(McpCatalogLoader::new(pool.clone(), tenant_id));
+    let refresher = Arc::new(CatalogRefresher::new(
+        cache.clone(),
+        loader,
+        mcp_catalog_refresh_config(),
+    ));
+    (cache, refresher)
 }
 
 pub async fn list_servers(pool: &PgPool, tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
@@ -3670,5 +3822,181 @@ mod tests {
                 "the admin listing must keep disabled resources and prompts readable"
             );
         }
+    }
+
+    /// The snapshot fill keeps the page statement's publication gates, category
+    /// label join and catalog order, and drops only the window, so the paged
+    /// read and the snapshot describe the same entries.
+    #[test]
+    fn the_catalog_fill_statement_mirrors_the_page_statement() {
+        let fill = normalized(CATALOG_ENTRY_FILL_SQL);
+        let page = normalized(CATALOG_ENTRY_PAGE_SQL);
+        for shared in [
+            "FROM ai_mcp_catalog_entry AS entry",
+            "entry.deleted_at IS NULL",
+            "entry.lifecycle_status = 1",
+            "entry.published = TRUE",
+            "ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC)",
+            "ORDER BY entry.sort_order ASC, entry.entry_key ASC",
+        ] {
+            assert!(fill.contains(shared), "the fill keeps `{shared}`");
+            assert!(page.contains(shared), "the page keeps `{shared}`");
+        }
+        assert!(!fill.contains("LIMIT"), "the snapshot reads the whole catalog");
+        assert!(
+            !fill.contains(LIST_TOTAL_SQL_COLUMN),
+            "the snapshot total is the entry count, not a window column"
+        );
+    }
+
+    const SNAPSHOT_TENANT: u64 = 100_001;
+
+    /// A pool whose connection is never opened: any statement it drives fails
+    /// while connecting, so a read that returns rows cannot have run one.
+    fn lazy_pg_pool() -> PgPool {
+        sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(500))
+            .connect_lazy("postgres://sdkwork:sdkwork@127.0.0.1:1/sdkwork_mcp_catalog_snapshot")
+            .expect("lazy postgres pool builds")
+    }
+
+    /// One published catalog with an entry in the tenant lane and one in another
+    /// organization lane.
+    fn published_snapshot() -> McpCatalogSnapshot {
+        let mut alpha = catalog_entry(1, "alpha");
+        alpha.sort_order = 10;
+        alpha.servers = vec![catalog_server("mount-a")];
+        alpha.prompts = vec![catalog_prompt("prompt-a")];
+        let mut beta = catalog_entry(2, "beta");
+        beta.sort_order = 20;
+        beta.organization_id = 42;
+        McpCatalogSnapshot::new(SNAPSHOT_TENANT, vec![alpha, beta], 5)
+    }
+
+    fn snapshot_repository(cache: Option<McpCatalogCache>) -> crate::SqlxMcpRepository {
+        let repository = crate::SqlxMcpRepository::new(lazy_pg_pool());
+        match cache {
+            Some(cache) => repository.with_catalog_cache(cache),
+            None => repository,
+        }
+    }
+
+    fn tenant_cache() -> McpCatalogCache {
+        let cache: McpCatalogCache = Arc::new(CatalogCache::new("test.mcp.catalog"));
+        cache.publish(5, published_snapshot());
+        cache
+    }
+
+    /// An unfiltered page is one slice of the published snapshot: the statement
+    /// would fail against this pool, so the rows prove it never ran. The caller's
+    /// organization lane is applied in memory, exactly like the statement's
+    /// `organization_id = 0 OR organization_id = $2` predicate.
+    #[tokio::test]
+    async fn an_unfiltered_page_is_served_from_the_published_snapshot() {
+        use sdkwork_intelligence_mcp_service::McpRepository as _;
+
+        let repository = snapshot_repository(Some(tenant_cache()));
+        let (items, total) = repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, None, None, 20, 0)
+            .await
+            .expect("the snapshot answers the page");
+        assert_eq!(total, 1);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].entry_key, "alpha");
+        assert_eq!(
+            items[0]
+                .servers
+                .iter()
+                .map(|mount| mount.server_key.as_str())
+                .collect::<Vec<_>>(),
+            ["mount-a"]
+        );
+        assert_eq!(
+            items[0]
+                .prompts
+                .iter()
+                .map(|prompt| prompt.prompt_key.as_str())
+                .collect::<Vec<_>>(),
+            ["prompt-a"]
+        );
+
+        let (own_lane, own_total) = repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 42, None, None, 20, 0)
+            .await
+            .expect("the snapshot answers the caller's organization lane");
+        assert_eq!(own_total, 2);
+        assert_eq!(
+            own_lane
+                .iter()
+                .map(|entry| entry.entry_key.as_str())
+                .collect::<Vec<_>>(),
+            ["alpha", "beta"]
+        );
+
+        let past_end = repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, None, None, 20, 20)
+            .await
+            .expect("the snapshot answers a page past the end");
+        assert_eq!(past_end.1, 1);
+        assert!(past_end.0.is_empty());
+    }
+
+    /// A keyword or category request keeps reading the page statement: with no
+    /// reachable database it must fail instead of answering from the snapshot.
+    #[tokio::test]
+    async fn a_filtered_page_always_reads_the_catalog_statement() {
+        use sdkwork_intelligence_mcp_service::McpRepository as _;
+
+        let repository = snapshot_repository(Some(tenant_cache()));
+        assert!(repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, Some("alpha"), None, 20, 0)
+            .await
+            .is_err());
+        assert!(repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, None, Some("data-retrieval"), 20, 0)
+            .await
+            .is_err());
+    }
+
+    /// Without a published snapshot the page falls back to the statement.
+    #[tokio::test]
+    async fn an_empty_cache_falls_back_to_the_page_statement() {
+        use sdkwork_intelligence_mcp_service::McpRepository as _;
+
+        let repository = snapshot_repository(None);
+        assert!(repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, None, None, 20, 0)
+            .await
+            .is_err());
+        let empty: McpCatalogCache = Arc::new(CatalogCache::new("test.mcp.catalog.empty"));
+        let repository = snapshot_repository(Some(empty));
+        assert!(repository
+            .list_catalog_entries(SNAPSHOT_TENANT, 0, None, None, 20, 0)
+            .await
+            .is_err());
+    }
+
+    /// A snapshot of another tenant never answers this tenant's read.
+    #[tokio::test]
+    async fn a_snapshot_of_another_tenant_falls_back_to_the_page_statement() {
+        use sdkwork_intelligence_mcp_service::McpRepository as _;
+
+        let repository = snapshot_repository(Some(tenant_cache()));
+        assert!(repository
+            .list_catalog_entries(SNAPSHOT_TENANT + 1, 0, None, None, 20, 0)
+            .await
+            .is_err());
+        assert!(repository
+            .catalog_snapshot(SNAPSHOT_TENANT + 1)
+            .await
+            .expect("snapshot read")
+            .is_none());
+        let snapshot = repository
+            .catalog_snapshot(SNAPSHOT_TENANT)
+            .await
+            .expect("snapshot read")
+            .expect("the tenant snapshot is published");
+        assert_eq!(snapshot.generation, 5);
+        assert_eq!(snapshot.entries.len(), 2);
     }
 }

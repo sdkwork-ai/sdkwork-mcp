@@ -2256,6 +2256,7 @@ dependencies = [
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",
+ "sdkwork-web-bootstrap",
  "serde_json",
  "sqlx",
  "tokio",

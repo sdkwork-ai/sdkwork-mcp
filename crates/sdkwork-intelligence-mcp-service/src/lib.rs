@@ -1,3 +1,4 @@
+mod catalog_snapshot;
 mod featured;
 mod in_memory;
 mod validation;
@@ -8,6 +9,7 @@ mod featured_tests;
 mod validation_tests;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
@@ -25,6 +27,7 @@ pub use featured::{
     FeaturedShelfMemberCommand, UpsertFeaturedShelfCommand, FEATURED_KINDS, FEATURED_MCP_SCOPE,
     FEATURED_VISIBILITIES,
 };
+pub use catalog_snapshot::{EntryWithMountsAndPrompts, McpCatalogSnapshot};
 pub use in_memory::InMemoryMcpRepository;
 
 /// Empty input clears a nullable field; non-empty input is trimmed and stored.
@@ -241,6 +244,19 @@ pub trait McpRepository: Send + Sync {
         organization_id: u64,
         entry_key: &str,
     ) -> McpResult<Option<McpCatalogEntryRecord>>;
+
+    /// The whole published connector catalog of one tenant, when this store
+    /// keeps it in process memory.
+    ///
+    /// A store that keeps no snapshot reports `None`, and the catalog reads keep
+    /// windowing the page statement. A store that keeps one gets its unfiltered
+    /// pages and the one-shot snapshot route served from it; filtered reads
+    /// always keep the statement, because only the statement can decide which
+    /// localized text a keyword matches.
+    async fn catalog_snapshot(&self, tenant_id: u64) -> McpResult<Option<Arc<McpCatalogSnapshot>>> {
+        let _ = tenant_id;
+        Ok(None)
+    }
 
     async fn list_connectors(
         &self,
@@ -616,6 +632,15 @@ impl<R: McpRepository> McpService<R> {
         self.repository
             .get_catalog_entry(tenant_id, organization_id, entry_key)
             .await
+    }
+
+    /// The whole published connector catalog, when the store keeps one in
+    /// memory; `None` keeps the caller on the paged statement read.
+    pub async fn catalog_snapshot(
+        &self,
+        tenant_id: u64,
+    ) -> McpResult<Option<Arc<McpCatalogSnapshot>>> {
+        self.repository.catalog_snapshot(tenant_id).await
     }
 
     /// Admin category page: the store applies the category selector, the

@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use axum::Router;
 use sdkwork_database_sqlx::DatabasePool;
-use sdkwork_intelligence_mcp_repository_sqlx::SqlxMcpRepository;
+use sdkwork_intelligence_mcp_repository_sqlx::{
+    build_mcp_catalog_cache, McpCatalogRefresher, SqlxMcpRepository,
+};
 use sdkwork_intelligence_mcp_service::McpService;
 use sdkwork_mcp_database_host::bootstrap_mcp_database;
 use sdkwork_routes_mcp_app_api::DbReadinessCheck;
@@ -25,6 +27,9 @@ struct McpRuntime {
     service: Arc<McpService<SqlxMcpRepository>>,
     default_tenant_id: u64,
     pool: PgPool,
+    /// Whole-catalog snapshot refresher of the marketplace connector entries.
+    /// The repository owns the cache it publishes.
+    catalog_refresher: Arc<McpCatalogRefresher>,
 }
 
 impl McpRuntime {
@@ -34,16 +39,20 @@ impl McpRuntime {
             .postgres_pool()
             .ok_or_else(|| "mcp runtime requires postgres database pool".to_string())?
             .clone();
-        let repository = SqlxMcpRepository::new(pool.clone());
-        let service = Arc::new(McpService::new(repository));
         let default_tenant_id = std::env::var("SDKWORK_MCP_TENANT_ID")
             .ok()
             .and_then(|value| value.parse::<u64>().ok())
             .unwrap_or(100_001);
+        let (catalog_cache, catalog_refresher) =
+            build_mcp_catalog_cache(&pool, default_tenant_id);
+        let repository =
+            SqlxMcpRepository::new(pool.clone()).with_catalog_cache(catalog_cache.clone());
+        let service = Arc::new(McpService::new(repository));
         Ok(Self {
             service,
             default_tenant_id,
             pool,
+            catalog_refresher,
         })
     }
 
@@ -53,17 +62,32 @@ impl McpRuntime {
             .postgres_pool()
             .ok_or_else(|| "mcp runtime requires postgres database pool".to_string())?
             .clone();
-        let repository = SqlxMcpRepository::new(pool.clone());
-        let service = Arc::new(McpService::new(repository));
         let default_tenant_id = std::env::var("SDKWORK_MCP_TENANT_ID")
             .ok()
             .and_then(|value| value.parse::<u64>().ok())
             .unwrap_or(100_001);
+        let (catalog_cache, catalog_refresher) =
+            build_mcp_catalog_cache(&pool, default_tenant_id);
+        let repository =
+            SqlxMcpRepository::new(pool.clone()).with_catalog_cache(catalog_cache.clone());
+        let service = Arc::new(McpService::new(repository));
         Ok(Self {
             service,
             default_tenant_id,
             pool,
+            catalog_refresher,
         })
+    }
+
+    /// Publish the whole connector catalog before the listener accepts, then
+    /// keep it fresh on its own timer
+    /// (`SDKWORK_MCP_CATALOG_REFRESH_SECONDS`, `0` disables the refresher).
+    ///
+    /// The assembly builds the router before the host serves it, so this warm
+    /// fill runs ahead of the first request; until it lands every catalog read
+    /// keeps using the page statement.
+    async fn start_catalog_refresher(&self) {
+        self.catalog_refresher.start().await;
     }
 }
 
@@ -78,6 +102,7 @@ fn combined_route_manifest() -> HttpRouteManifest {
 }
 
 async fn assemble_api_router_from_runtime(runtime: McpRuntime) -> Result<ApiAssembly, String> {
+    runtime.start_catalog_refresher().await;
     let service = runtime.service.clone();
     let tenant_id = runtime.default_tenant_id;
     let pool = runtime.pool.clone();
@@ -133,6 +158,7 @@ pub async fn bootstrap_database_from_env() -> Result<(), String> {
 /// web framework layer, domain context injection, and readiness aggregation.
 pub async fn assemble_app_api_contribution() -> Result<ApiAssemblyContribution, String> {
     let runtime = McpRuntime::bootstrap_from_env().await?;
+    runtime.start_catalog_refresher().await;
     let service = runtime.service.clone();
     let tenant_id = runtime.default_tenant_id;
     let pool = runtime.pool.clone();
