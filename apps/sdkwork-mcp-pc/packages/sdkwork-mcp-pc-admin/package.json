@@ -15,6 +15,7 @@
   "dependencies": {
     "@sdkwork/drive-app-sdk": "workspace:*",
     "@sdkwork/drive-upload-image-core": "workspace:*",
+    "@sdkwork/mcp-backend-sdk": "workspace:*",
     "@sdkwork/mcp-pc-admin-core": "workspace:*",
     "@sdkwork/mcp-pc-commons": "workspace:*",
     "@sdkwork/mcp-pc-core": "workspace:*",
