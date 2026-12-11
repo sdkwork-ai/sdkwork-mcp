@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isBlank, trim } from '@sdkwork/utils';
 import {
@@ -431,15 +431,55 @@ export function AdminServersPage({
    * The page-level switcher keeps curation reachable from the catalog it
    * curates. The standalone `/admin/featured` route stays mounted as well.
    */
+
+  /**
+   * Tab strip keyboard pattern (WAI-ARIA tabs, automatic activation): the
+   * arrow keys move both focus and selection, Home/End jump to the ends, and
+   * the roving tabindex on the tabs keeps the strip to a single tab stop.
+   * Every tabbed admin page (experts, skills, plugins, MCP) ships the same
+   * strip, so the key map is identical on all four.
+   */
+  const handleTabListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+      return;
+    }
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+    const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (current < 0 || tabs.length === 0) {
+      return;
+    }
+    let next = current;
+    if (event.key === 'ArrowRight') {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      next = (current - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      next = 0;
+    } else {
+      next = tabs.length - 1;
+    }
+    event.preventDefault();
+    tabs[next]?.focus();
+    tabs[next]?.click();
+  };
+
   const pageHeader = (
     <div className="admin-page-tabs">
-      <nav className="admin-page-tabs__list" role="tablist" aria-label={copy.servers.tabs.ariaLabel}>
+      <nav
+        className="admin-page-tabs__list"
+        role="tablist"
+        aria-label={copy.servers.tabs.ariaLabel}
+        onKeyDown={handleTabListKeyDown}
+      >
         {ADMIN_SERVERS_VIEWS.map((view) => (
           <button
             key={view}
+            id={`mcp-admin-tab-${view}`}
             type="button"
             role="tab"
             aria-selected={activeView === view}
+            aria-controls={`mcp-admin-tabpanel-${view}`}
+            tabIndex={activeView === view ? 0 : -1}
             className="admin-page-tabs__tab"
             onClick={() => changeView(view)}
           >
@@ -452,7 +492,7 @@ export function AdminServersPage({
           <>
             <button
               type="button"
-              className="admin-button"
+              className="admin-button admin-button--secondary"
               disabled={bulkSaving || statusSavingKey != null}
               onClick={() => setBulkTarget('active')}
             >
@@ -460,7 +500,7 @@ export function AdminServersPage({
             </button>
             <button
               type="button"
-              className="admin-button"
+              className="admin-button admin-button--secondary"
               disabled={bulkSaving || statusSavingKey != null}
               onClick={() => setBulkTarget('disabled')}
             >
@@ -503,14 +543,21 @@ export function AdminServersPage({
     return (
       <div className="embedded-fill-page">
         {pageHeader}
-        <McpFeaturedPage
-          assignableRoles={assignableRoles}
-          embedded
-          createRequest={featuredCreateRequest}
-          onCreateRequestHandled={() => setFeaturedCreateRequest(0)}
-          searchValue={featuredKeyword}
-          onSearchValueChange={setFeaturedKeyword}
-        />
+        <div
+          className="admin-page-tabs__panel"
+          role="tabpanel"
+          id="mcp-admin-tabpanel-featured"
+          aria-labelledby="mcp-admin-tab-featured"
+        >
+          <McpFeaturedPage
+            assignableRoles={assignableRoles}
+            embedded
+            createRequest={featuredCreateRequest}
+            onCreateRequestHandled={() => setFeaturedCreateRequest(0)}
+            searchValue={featuredKeyword}
+            onSearchValueChange={setFeaturedKeyword}
+          />
+        </div>
       </div>
     );
   }
@@ -518,6 +565,13 @@ export function AdminServersPage({
   return (
     <div className="embedded-fill-page">
       {pageHeader}
+
+      <div
+        className="admin-page-tabs__panel"
+        role="tabpanel"
+        id="mcp-admin-tabpanel-catalog"
+        aria-labelledby="mcp-admin-tab-catalog"
+      >
       {error || loadError ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {error ?? loadError ?? ''}
@@ -525,16 +579,13 @@ export function AdminServersPage({
       ) : null}
 
       {notice ? (
-        <div
-          className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-          role="status"
-        >
+        <div role="status" className="admin-alert admin-alert--success">
           <span className="min-w-0 flex-1">{notice}</span>
           <button
-            aria-label={copy.common.cancel}
-            className="rounded p-0.5 text-emerald-700/70 hover:text-emerald-900 dark:text-emerald-300/70 dark:hover:text-emerald-100"
-            onClick={() => setNotice(null)}
             type="button"
+            aria-label={copy.common.cancel}
+            className="admin-button admin-button--ghost admin-button--icon"
+            onClick={() => setNotice(null)}
           >
             ×
           </button>
@@ -735,6 +786,7 @@ export function AdminServersPage({
             onPageSizeChange={changePageSize}
           />
         ) : null}
+      </div>
       </div>
 
       {createOpen ? (
