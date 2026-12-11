@@ -29,7 +29,7 @@ export interface McpCatalogEntryRecord {
   /** Whether the entry is part of the published marketplace catalog. */
   published: boolean;
   sort_order?: number;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
   version?: string;
   created_at?: string;
   updated_at?: string;

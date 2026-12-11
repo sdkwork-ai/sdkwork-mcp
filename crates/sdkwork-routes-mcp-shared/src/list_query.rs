@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use sdkwork_mcp_contract::McpLifecycleStatus;
 use sdkwork_utils_rust::{CatalogViewFilter, CatalogViewQuery};
 
 use crate::response::ApiProblem;
@@ -20,6 +21,11 @@ pub struct SdkWorkListQuery {
     pub page_size: Option<i32>,
     pub cursor: Option<String>,
     pub q: Option<String>,
+    /// Optional lifecycle narrowing for the backend-admin listings
+    /// (`draft|active|disabled|archived`). The application catalog surfaces
+    /// never read it: their store queries already pin `active`, so a disabled
+    /// server cannot re-enter the market through this parameter.
+    pub lifecycle_status: Option<String>,
     /// Shared catalog view vocabulary: one category code from the registry
     /// (`all` keeps every category) plus the comma-separated IAM role codes of
     /// the signed-in caller (empty keeps the "all data" view).
@@ -69,6 +75,29 @@ impl SdkWorkListQuery {
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
+    }
+
+    /// Parses the admin lifecycle narrowing. Unknown values and `deleted`
+    /// (soft-deleted rows are never listable) are a typed `40003` rejection
+    /// instead of a silently widened listing.
+    pub fn lifecycle_status_filter(&self) -> Result<Option<McpLifecycleStatus>, ApiProblem> {
+        let Some(raw) = self
+            .lifecycle_status
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        else {
+            return Ok(None);
+        };
+        match raw.to_ascii_lowercase().as_str() {
+            "draft" => Ok(Some(McpLifecycleStatus::Draft)),
+            "active" => Ok(Some(McpLifecycleStatus::Active)),
+            "disabled" => Ok(Some(McpLifecycleStatus::Disabled)),
+            "archived" => Ok(Some(McpLifecycleStatus::Archived)),
+            _ => Err(ApiProblem::invalid_parameter(format!(
+                "lifecycle_status must be one of draft, active, disabled, archived; got {raw}"
+            ))),
+        }
     }
 
     /// Normalized catalog view: `all`/blank keeps every category, and an empty
@@ -165,6 +194,36 @@ mod tests {
         }
         .validate()
         .is_ok());
+    }
+
+    /// The admin lifecycle narrowing parses the four listable statuses and
+    /// rejects everything else (including `deleted`, whose rows are never
+    /// listable) instead of silently widening the listing.
+    #[test]
+    fn lifecycle_status_filter_parses_only_listable_statuses() {
+        let query = |value: Option<&str>| SdkWorkListQuery {
+            lifecycle_status: value.map(str::to_string),
+            ..Default::default()
+        };
+        assert_eq!(query(None).lifecycle_status_filter().expect("omitted"), None);
+        assert_eq!(
+            query(Some(" ")).lifecycle_status_filter().expect("blank"),
+            None
+        );
+        assert_eq!(
+            query(Some("ACTIVE"))
+                .lifecycle_status_filter()
+                .expect("active"),
+            Some(McpLifecycleStatus::Active)
+        );
+        assert_eq!(
+            query(Some(" disabled "))
+                .lifecycle_status_filter()
+                .expect("disabled"),
+            Some(McpLifecycleStatus::Disabled)
+        );
+        assert!(query(Some("deleted")).lifecycle_status_filter().is_err());
+        assert!(query(Some("bogus")).lifecycle_status_filter().is_err());
     }
 
     #[test]

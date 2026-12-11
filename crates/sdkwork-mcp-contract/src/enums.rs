@@ -91,6 +91,20 @@ impl McpLifecycleStatus {
             _ => None,
         }
     }
+
+    /// The source status a tenant-wide bulk enable/disable flips rows from.
+    ///
+    /// Only the `active`/`disabled` pair participates: enabling every closed
+    /// server means `disabled -> active`, disabling every open server means
+    /// `active -> disabled`. Drafts, archived rows and soft-deleted rows are
+    /// never moved by a bulk status command, so `None` rejects the target.
+    pub fn bulk_source_status(self) -> Option<Self> {
+        match self {
+            Self::Active => Some(Self::Disabled),
+            Self::Disabled => Some(Self::Active),
+            Self::Draft | Self::Archived | Self::Deleted => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -11,8 +11,8 @@ use sdkwork_intelligence_mcp_service::{
     UpsertFeaturedShelfCommand,
 };
 use sdkwork_mcp_contract::{
-    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord,
-    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
     VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
@@ -61,8 +61,9 @@ impl SqlxMcpRepository {
     /// Ask the refresher to rebuild the snapshot after a catalog write.
     ///
     /// No statement in this crate writes the `ai_mcp_catalog_*` tables (they are
-    /// seeded), so this is the invalidation point an administration write or a
-    /// seed run would call; the periodic refill covers everything else.
+    /// seeded), but the snapshot fill bakes category labels and lifecycle
+    /// gates into its rows, so server/category administration writes call this
+    /// to make a status flip visible without waiting for the periodic refill.
     pub fn mark_catalog_dirty(&self) {
         if let Some(cache) = &self.catalog_cache {
             cache.mark_dirty();
@@ -81,10 +82,20 @@ impl McpRepository for SqlxMcpRepository {
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
-        postgres::list_servers_page(&self.pool, tenant_id, filter, keyword, limit, offset).await
+        postgres::list_servers_page(
+            &self.pool,
+            tenant_id,
+            filter,
+            keyword,
+            lifecycle_status,
+            limit,
+            offset,
+        )
+        .await
     }
 
     async fn list_catalog_servers(
@@ -201,11 +212,34 @@ impl McpRepository for SqlxMcpRepository {
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
-        postgres::upsert_server(&self.pool, record).await
+        let stored = postgres::upsert_server(&self.pool, record).await?;
+        self.mark_catalog_dirty();
+        Ok(stored)
     }
 
     async fn delete_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord> {
-        postgres::delete_server(&self.pool, tenant_id, server_key).await
+        let deleted = postgres::delete_server(&self.pool, tenant_id, server_key).await?;
+        self.mark_catalog_dirty();
+        Ok(deleted)
+    }
+
+    async fn set_servers_status(
+        &self,
+        tenant_id: u64,
+        source_status: McpLifecycleStatus,
+        target_status: McpLifecycleStatus,
+        category_code: Option<&str>,
+    ) -> McpResult<u64> {
+        let moved = postgres::set_servers_status(
+            &self.pool,
+            tenant_id,
+            source_status,
+            target_status,
+            category_code,
+        )
+        .await?;
+        self.mark_catalog_dirty();
+        Ok(moved)
     }
 
     async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
@@ -217,10 +251,20 @@ impl McpRepository for SqlxMcpRepository {
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
-        postgres::list_categories_page(&self.pool, tenant_id, filter, keyword, limit, offset).await
+        postgres::list_categories_page(
+            &self.pool,
+            tenant_id,
+            filter,
+            keyword,
+            lifecycle_status,
+            limit,
+            offset,
+        )
+        .await
     }
 
     async fn list_catalog_categories(
@@ -256,7 +300,9 @@ impl McpRepository for SqlxMcpRepository {
         &self,
         record: McpServerCategoryRecord,
     ) -> McpResult<McpServerCategoryRecord> {
-        postgres::upsert_category(&self.pool, record).await
+        let stored = postgres::upsert_category(&self.pool, record).await?;
+        self.mark_catalog_dirty();
+        Ok(stored)
     }
 
     async fn delete_category(
@@ -264,7 +310,22 @@ impl McpRepository for SqlxMcpRepository {
         tenant_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
-        postgres::delete_category(&self.pool, tenant_id, category_code).await
+        let deleted = postgres::delete_category(&self.pool, tenant_id, category_code).await?;
+        self.mark_catalog_dirty();
+        Ok(deleted)
+    }
+
+    async fn set_categories_status(
+        &self,
+        tenant_id: u64,
+        source_status: McpLifecycleStatus,
+        target_status: McpLifecycleStatus,
+    ) -> McpResult<u64> {
+        let moved =
+            postgres::set_categories_status(&self.pool, tenant_id, source_status, target_status)
+                .await?;
+        self.mark_catalog_dirty();
+        Ok(moved)
     }
 
     async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()> {

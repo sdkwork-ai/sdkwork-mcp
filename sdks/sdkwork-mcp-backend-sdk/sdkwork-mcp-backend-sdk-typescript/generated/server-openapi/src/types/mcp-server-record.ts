@@ -10,7 +10,7 @@ export interface McpServerRecord {
   visibility: string;
   data_scope: string;
   health_status: string;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
   tags?: string[];
   /** IAM role codes allowed to see and use this server. An empty list means every role (the default). */
   allowed_role_codes: string[];

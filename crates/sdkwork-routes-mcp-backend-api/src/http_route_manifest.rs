@@ -56,6 +56,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "mcpAdmin.moveCategory",
         PERM_ADMIN_CATEGORY_MANAGE,
     ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/categories/bulk_status",
+        "mcpAdmin.setCategoriesStatus",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
     abuse_sensitive_admin_route(
         HttpMethod::Delete,
         "/backend/v3/api/mcp/categories/{categoryCode}",
@@ -96,6 +102,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         HttpMethod::Delete,
         "/backend/v3/api/mcp/servers/{serverKey}",
         "mcpAdmin.deleteServer",
+        PERM_ADMIN_SERVER_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/servers/bulk_status",
+        "mcpAdmin.setServersStatus",
         PERM_ADMIN_SERVER_MANAGE,
     ),
     admin_route(

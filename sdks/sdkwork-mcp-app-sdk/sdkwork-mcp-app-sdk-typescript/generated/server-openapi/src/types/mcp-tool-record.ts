@@ -7,7 +7,7 @@ export interface McpToolRecord {
   name: string;
   description?: string | null;
   enabled: boolean;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
   risk_level?: string;
   requires_approval?: boolean;
 }

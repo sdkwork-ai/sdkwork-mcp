@@ -50,8 +50,8 @@ const LABELS_EN: Readonly<Record<McpAdminLabelGroup, LabelMap>> = {
     draft: 'Draft',
     active: 'Active',
     disabled: 'Disabled',
-    deprecated: 'Deprecated',
     archived: 'Archived',
+    deleted: 'Deleted',
   },
   visibility: {
     private: 'Private',
@@ -97,8 +97,8 @@ const LABELS_ZH: Readonly<Record<McpAdminLabelGroup, LabelMap>> = {
     draft: '草稿',
     active: '启用',
     disabled: '停用',
-    deprecated: '已弃用',
     archived: '已归档',
+    deleted: '已删除',
   },
   visibility: {
     private: '私有',
@@ -180,6 +180,25 @@ const en = {
       keywordPlaceholder: 'name, server key, category',
       categoryLabel: 'Category',
       allCategories: 'All categories',
+      lifecycleLabel: 'Lifecycle',
+      allLifecycles: 'All statuses',
+    },
+    actions: {
+      enable: 'Enable',
+      disable: 'Disable',
+    },
+    bulk: {
+      enableAll: 'Enable all',
+      disableAll: 'Disable all',
+      enableAllTitle: 'Enable all disabled servers?',
+      disableAllTitle: 'Disable all active servers?',
+      enableAllDescription: (scope: string) =>
+        `Every disabled server ${scope} becomes active and returns to the marketplace. Drafts and archived servers are untouched.`,
+      disableAllDescription: (scope: string) =>
+        `Every active server ${scope} becomes disabled and disappears from the marketplace. Drafts and archived servers are untouched.`,
+      scopeAll: 'in this tenant',
+      scopeCategory: (code: string) => `in category ${code}`,
+      done: (count: number, target: string) => `${count} server(s) are now ${target}`,
     },
     empty: {
       title: 'No MCP servers yet',
@@ -326,6 +345,17 @@ const en = {
       expand: 'Expand',
       collapse: 'Collapse',
     },
+    bulk: {
+      enableAll: 'Enable all',
+      disableAll: 'Disable all',
+      enableAllTitle: 'Enable all disabled categories?',
+      disableAllTitle: 'Disable all active categories?',
+      enableAllDescription:
+        'Every disabled category of this tenant becomes active and returns to the marketplace. Drafts and archived categories are untouched.',
+      disableAllDescription:
+        'Every active category of this tenant becomes disabled and disappears from the marketplace. Drafts and archived categories are untouched.',
+      done: (count: number, target: string) => `${count} categor${count === 1 ? 'y is' : 'ies are'} now ${target}`,
+    },
     confirmDelete: (code: string) =>
       `Delete category “${code}”? It is soft-deleted. Categories with sub-categories or filed servers cannot be deleted.`,
     notices: {
@@ -402,7 +432,6 @@ const en = {
         draft: { label: 'Draft', hint: 'Hidden from the marketplace while being prepared.' },
         active: { label: 'Active', hint: 'Published to the marketplace.' },
         disabled: { label: 'Disabled', hint: 'Kept for history, hidden from the marketplace.' },
-        deprecated: { label: 'Deprecated', hint: 'Still readable, but no longer recommended.' },
         archived: { label: 'Archived', hint: 'Retained for reference; not selectable.' },
       },
       cancel: 'Cancel',
@@ -660,6 +689,25 @@ const zh: McpAdminCopy = {
       keywordPlaceholder: '名称、服务标识、分类',
       categoryLabel: '分类',
       allCategories: '全部分类',
+      lifecycleLabel: '生命周期',
+      allLifecycles: '全部状态',
+    },
+    actions: {
+      enable: '启用',
+      disable: '停用',
+    },
+    bulk: {
+      enableAll: '全部启用',
+      disableAll: '全部停用',
+      enableAllTitle: '启用全部已停用服务？',
+      disableAllTitle: '停用全部已启用服务？',
+      enableAllDescription: (scope: string) =>
+        `${scope}的每个已停用服务都将变为启用并重新出现在市场中。草稿与已归档服务不受影响。`,
+      disableAllDescription: (scope: string) =>
+        `${scope}的每个已启用服务都将变为停用并从市场中消失。草稿与已归档服务不受影响。`,
+      scopeAll: '本租户内',
+      scopeCategory: (code: string) => `分类 ${code} 内`,
+      done: (count: number, target: string) => `${count} 个服务已切换为${target}`,
     },
     empty: {
       title: '还没有 MCP 服务',
@@ -801,6 +849,15 @@ const zh: McpAdminCopy = {
       expand: '展开',
       collapse: '收起',
     },
+    bulk: {
+      enableAll: '全部启用',
+      disableAll: '全部停用',
+      enableAllTitle: '启用全部已停用分类？',
+      disableAllTitle: '停用全部已启用分类？',
+      enableAllDescription: '本租户的每个已停用分类都将变为启用并重新出现在市场中。草稿与已归档分类不受影响。',
+      disableAllDescription: '本租户的每个已启用分类都将变为停用并从市场中消失。草稿与已归档分类不受影响。',
+      done: (count: number, target: string) => `${count} 个分类已切换为${target}`,
+    },
     confirmDelete: (code) =>
       `确定删除分类“${code}”吗？该操作会软删除该分类；含子分类或已归档服务的分类不能删除。`,
     notices: {
@@ -875,7 +932,6 @@ const zh: McpAdminCopy = {
         draft: { label: '草稿', hint: '准备中，不进入市场。' },
         active: { label: '启用', hint: '发布到市场。' },
         disabled: { label: '停用', hint: '保留历史，不进入市场。' },
-        deprecated: { label: '已弃用', hint: '仍可读取，但不再推荐。' },
         archived: { label: '已归档', hint: '仅作参考，不可选择。' },
       },
       cancel: '取消',

@@ -7,5 +7,5 @@ export interface UpsertMcpServerCategoryCommand {
   icon_ref?: string;
   tags?: string[];
   attributes?: Record<string, string>;
-  lifecycle_status?: string;
+  lifecycle_status?: 'draft' | 'active' | 'disabled' | 'archived';
 }

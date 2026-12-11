@@ -35,6 +35,11 @@ import {
 
 import { mcpAdminLabel, useMcpAdminCopy } from '../copy/mcpAdminCopy';
 
+/** A soft-deleted server has no writable lifecycle; the form opens on archived. */
+function writableLifecycle(status: McpServerRecord['lifecycle_status']): UpdateMcpServerCommand['lifecycle_status'] {
+  return status === 'deleted' ? 'archived' : status;
+}
+
 function toFormState(server: McpServerRecord): UpdateMcpServerCommand {
   return {
     name: server.name,
@@ -47,7 +52,7 @@ function toFormState(server: McpServerRecord): UpdateMcpServerCommand {
     icon_ref: server.icon_ref ?? '',
     cover_ref: server.cover_ref ?? '',
     screenshot_refs: server.screenshot_refs ?? [],
-    lifecycle_status: server.lifecycle_status,
+    lifecycle_status: writableLifecycle(server.lifecycle_status),
   };
 }
 
@@ -203,7 +208,13 @@ export function AdminServerSettingsPanel({
         <Field label={copy.settings.fields.lifecycleStatus}>
           <SelectInput
             value={form.lifecycle_status ?? 'draft'}
-            onChange={(event) => setForm({ ...form, lifecycle_status: event.target.value })}
+            onChange={(event) =>
+              setForm({
+                ...form,
+                lifecycle_status: event.target
+                  .value as UpdateMcpServerCommand['lifecycle_status'],
+              })
+            }
           >
             {MCP_LIFECYCLE_VALUES.map((value) => (
               <option key={value} value={value}>

@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, SdkWorkCommandData, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
+import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
 
 
 export interface McpMcpAdminListCategoriesParams {
@@ -9,6 +9,7 @@ export interface McpMcpAdminListCategoriesParams {
   pageSize?: number;
   cursor?: string;
   q?: string;
+  lifecycleStatus?: 'draft' | 'active' | 'disabled' | 'archived';
 }
 
 export interface McpMcpAdminListServersParams {
@@ -18,6 +19,7 @@ export interface McpMcpAdminListServersParams {
   q?: string;
   categoryCode?: string;
   roleCodes?: string;
+  lifecycleStatus?: 'draft' | 'active' | 'disabled' | 'archived';
 }
 
 export interface McpMcpAdminListConnectorsParams {
@@ -82,6 +84,7 @@ export class McpMcpAdminApi {
       { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
       { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
       { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'lifecycle_status', value: params?.lifecycleStatus, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<{ items: McpServerCategoryRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/categories`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
@@ -111,6 +114,11 @@ export class McpMcpAdminApi {
     return this.client.request<SdkWorkCommandData>(backendApiPath(`/mcp/categories/${serializePathParameter(categoryCode, { name: 'categoryCode', style: 'simple', explode: false })}/move`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'command' });
   }
 
+/** MCP mcpAdmin.setCategoriesStatus */
+  async setCategoriesStatus(body: SetMcpCategoriesStatusCommand, requestOptions?: ApiRequestOptions): Promise<McpBulkSetStatusResult> {
+    return this.client.request<McpBulkSetStatusResult>(backendApiPath(`/mcp/categories/bulk_status`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
+  }
+
 /** MCP mcpAdmin.listServers */
   async listServers(params?: McpMcpAdminListServersParams, requestOptions?: ApiRequestOptions): Promise<{ items: McpServerRecord[]; pageInfo: PageInfo; }> {
     const query = buildQueryString([
@@ -120,6 +128,7 @@ export class McpMcpAdminApi {
       { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
       { name: 'category_code', value: params?.categoryCode, style: 'form', explode: true, allowReserved: false },
       { name: 'role_codes', value: params?.roleCodes, style: 'form', explode: true, allowReserved: false },
+      { name: 'lifecycle_status', value: params?.lifecycleStatus, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<{ items: McpServerRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/servers`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
@@ -137,6 +146,11 @@ export class McpMcpAdminApi {
 /** MCP mcpAdmin.deleteServer */
   async deleteServer(serverKey: string, requestOptions?: ApiRequestOptions): Promise<McpServerRecord> {
     return this.client.request<McpServerRecord>(backendApiPath(`/mcp/servers/${serializePathParameter(serverKey, { name: 'serverKey', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** MCP mcpAdmin.setServersStatus */
+  async setServersStatus(body: SetMcpServersStatusCommand, requestOptions?: ApiRequestOptions): Promise<McpBulkSetStatusResult> {
+    return this.client.request<McpBulkSetStatusResult>(backendApiPath(`/mcp/servers/bulk_status`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
   }
 
 /** MCP mcpAdmin.listConnectors */

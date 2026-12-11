@@ -72,6 +72,21 @@
               "type": "string",
               "maxLength": 256
             }
+          },
+          {
+            "name": "lifecycle_status",
+            "in": "query",
+            "required": false,
+            "description": "Backend-admin narrowing by lifecycle status. Omitted keeps every non-deleted row.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "disabled",
+                "archived"
+              ]
+            }
           }
         ],
         "responses": {
@@ -720,6 +735,107 @@
         "x-sdkwork-permission": "mcp.admin.category.manage"
       }
     },
+    "/backend/v3/api/mcp/categories/bulk_status": {
+      "post": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP mcpAdmin.setCategoriesStatus",
+        "operationId": "mcpAdmin.setCategoriesStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMcpCategoriesStatusCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/McpBulkSetStatusResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "mcpAdmin",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.category.manage"
+      }
+    },
     "/backend/v3/api/mcp/servers": {
       "get": {
         "tags": [
@@ -792,6 +908,21 @@
             "schema": {
               "type": "string",
               "maxLength": 1024
+            }
+          },
+          {
+            "name": "lifecycle_status",
+            "in": "query",
+            "required": false,
+            "description": "Backend-admin narrowing by lifecycle status. Omitted keeps every non-deleted row.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "disabled",
+                "archived"
+              ]
             }
           }
         ],
@@ -1160,6 +1291,107 @@
                               "$ref": "#/components/schemas/McpServerRecord"
                             }
                           }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "mcpAdmin",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.server.manage"
+      }
+    },
+    "/backend/v3/api/mcp/servers/bulk_status": {
+      "post": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP mcpAdmin.setServersStatus",
+        "operationId": "mcpAdmin.setServersStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMcpServersStatusCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/McpBulkSetStatusResult"
                         }
                       }
                     }
@@ -4553,7 +4785,14 @@
             "description": "Free-form category attributes keyed by operator-defined names."
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -4612,7 +4851,14 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "tags": {
             "type": "array",
@@ -4688,7 +4934,14 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "endpoint_url": {
             "type": "string",
@@ -4739,7 +4992,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "risk_level": {
             "type": "string"
@@ -4792,7 +5052,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -4835,7 +5102,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -4942,7 +5216,14 @@
             "type": "integer"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "version": {
             "type": "string",
@@ -5321,7 +5602,13 @@
             "description": "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them."
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -5368,7 +5655,13 @@
             }
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -5414,7 +5707,13 @@
             }
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -5432,6 +5731,80 @@
               "down"
             ],
             "description": "Sibling the category swaps places with."
+          }
+        }
+      },
+      "SetMcpServersStatusCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lifecycle_status"
+        ],
+        "properties": {
+          "lifecycle_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "description": "Target status: `active` enables every disabled server of the tenant, `disabled` disables every active one. The source status is derived from the target; drafts and archived rows never move."
+          },
+          "category_code": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Optional category narrowing; omitted flips the whole tenant."
+          }
+        }
+      },
+      "SetMcpCategoriesStatusCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lifecycle_status"
+        ],
+        "properties": {
+          "lifecycle_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "description": "Target status for every category of the caller's tenant; `active` enables every disabled category, `disabled` disables every active one."
+          }
+        }
+      },
+      "McpBulkSetStatusResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "updated_count",
+          "source_status",
+          "target_status"
+        ],
+        "properties": {
+          "updated_count": {
+            "type": "integer",
+            "description": "Rows moved by the flip; `0` when nothing sat at the source status (the command is idempotent)."
+          },
+          "source_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
+          },
+          "target_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -5477,7 +5850,13 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },

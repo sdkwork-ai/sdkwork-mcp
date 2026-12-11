@@ -7,5 +7,5 @@ export interface McpResourceRecord {
   uri: string;
   name: string;
   enabled: boolean;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
 }

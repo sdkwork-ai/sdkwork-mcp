@@ -279,8 +279,9 @@ where
 
 /// One marketplace connector catalog entry by key.
 ///
-/// The read is deliberately not limited to published rows so an operator can
-/// open a draft; an unknown key stays a `404`.
+/// The read shares the list's published gate (`lifecycle_status = active`
+/// and `published`): a draft, disabled or unpublished entry stays a `404`
+/// instead of leaking through a guessed key, exactly like the paged list.
 async fn get_catalog_entry_handler<R>(
     ctx: WebRequestContext,
     State(state): State<AppState<R>>,

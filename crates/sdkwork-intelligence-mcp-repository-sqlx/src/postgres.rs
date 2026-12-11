@@ -15,7 +15,7 @@ use sdkwork_mcp_contract::{
     VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
-use sdkwork_utils_rust::{CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
+use sdkwork_utils_rust::{normalize_category_filter, CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
 use sdkwork_web_bootstrap::{CatalogCache, CatalogLoader, CatalogRefreshConfig, CatalogRefresher};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 
@@ -115,9 +115,11 @@ const INVOCATION_PAGE_SQL: &str = r#"
 /// total is the filtered count while `LIMIT`/`OFFSET` return one page.
 ///
 /// `$2` is the normalized category code, `$3` the caller's IAM role scope,
-/// `$4` the lowercased keyword pattern and `$5`/`$6` the page window. The role
-/// predicate is an admin preview filter over the normalized grants: an empty
-/// scope keeps every row, otherwise open rows plus rows granting a named role.
+/// `$4` the lowercased keyword pattern, `$7` the optional lifecycle-status
+/// narrowing and `$8`/`$9` the page window. The role predicate is an admin
+/// preview filter over the normalized grants: an empty scope keeps every row,
+/// otherwise open rows plus rows granting a named role. Soft-deleted rows
+/// (`lifecycle_status = 4`) never appear, whatever the narrowing.
 const SERVER_PAGE_SQL: &str = r#"
     SELECT
         id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
@@ -149,8 +151,37 @@ const SERVER_PAGE_SQL: &str = r#"
            OR LOWER(COALESCE(description, '')) LIKE $4
            OR LOWER(COALESCE(category_code, '')) LIKE $4
            OR LOWER(tags_json::text) LIKE $4)
+      AND ($7::smallint IS NULL OR lifecycle_status = $7)
     ORDER BY updated_at DESC, server_key ASC
-    LIMIT $5 OFFSET $6
+    LIMIT $8 OFFSET $9
+"#;
+
+/// Tenant-wide bulk server status flip: one statement moves every live row
+/// at the source status (`$2`) to the target status (`$3`), optionally
+/// narrowed to one normalized category code (`$4`). Rows already at the
+/// target are untouched, so a repeated call is a no-op reporting zero.
+///
+/// The `(tenant_id, lifecycle_status, updated_at)` index serves the tenant +
+/// source-status seek; the category narrowing stays a residual filter over
+/// the moved set.
+const SERVER_SET_STATUS_SQL: &str = r#"
+    UPDATE ai_mcp_server
+    SET lifecycle_status = $3, version = version + 1, updated_at = CURRENT_TIMESTAMP
+    WHERE tenant_id = $1
+      AND deleted_at IS NULL
+      AND lifecycle_status = $2
+      AND ($4::text IS NULL OR LOWER(category_code) = $4)
+"#;
+
+/// Tenant-wide bulk category status flip, scoped to the caller's own tenant
+/// rows: platform rows at tenant `0` are shared registry rows and a tenant
+/// administrator must never move them for every tenant.
+const CATEGORY_SET_STATUS_SQL: &str = r#"
+    UPDATE ai_mcp_server_category
+    SET lifecycle_status = $3, version = version + 1, updated_at = CURRENT_TIMESTAMP
+    WHERE tenant_id = $1
+      AND deleted_at IS NULL
+      AND lifecycle_status = $2
 "#;
 
 /// Catalog server page: same shape as [`SERVER_PAGE_SQL`] restricted to
@@ -202,7 +233,8 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
 "#;
 
 /// Admin category page: `$2` is the normalized category code, `$3` the
-/// lowercased keyword pattern and `$4`/`$5` the page window.
+/// lowercased keyword pattern, `$4` the optional lifecycle-status narrowing
+/// and `$5`/`$6` the page window. Soft-deleted rows never appear.
 const CATEGORY_PAGE_SQL: &str = r#"
     SELECT
         id, uuid, tenant_id, organization_id, category_code, name, description, parent_id,
@@ -216,8 +248,9 @@ const CATEGORY_PAGE_SQL: &str = r#"
            OR LOWER(category_code) LIKE $3
            OR LOWER(name) LIKE $3
            OR LOWER(COALESCE(description, '')) LIKE $3)
+      AND ($4::smallint IS NULL OR lifecycle_status = $4)
     ORDER BY sort_order ASC, category_code ASC
-    LIMIT $4 OFFSET $5
+    LIMIT $5 OFFSET $6
 "#;
 
 /// Catalog category page: same shape as [`CATEGORY_PAGE_SQL`] restricted to
@@ -278,6 +311,7 @@ const CATALOG_ENTRY_SELECT: &str = r#"
         WHERE category.category_code = entry.category_code
           AND category.tenant_id IN (0, entry.tenant_id)
           AND category.deleted_at IS NULL
+          AND category.lifecycle_status = 1
         ORDER BY category.tenant_id DESC
         LIMIT 1
     ) AS category_name,
@@ -300,7 +334,7 @@ const CATALOG_ENTRY_SERVERS_SQL: &str = r#"
     WHERE tenant_id = $1
       AND entry_id = ANY($2::bigint[])
       AND deleted_at IS NULL
-      AND lifecycle_status <> 4
+      AND lifecycle_status = 1
     ORDER BY entry_id ASC, sort_order ASC, server_key ASC
 "#;
 
@@ -312,7 +346,7 @@ const CATALOG_ENTRY_PROMPTS_SQL: &str = r#"
     WHERE tenant_id = $1
       AND entry_id = ANY($2::bigint[])
       AND deleted_at IS NULL
-      AND lifecycle_status <> 4
+      AND lifecycle_status = 1
     ORDER BY entry_id ASC, sort_order ASC, prompt_key ASC
 "#;
 
@@ -352,7 +386,7 @@ const CATALOG_ENTRY_PAGE_SQL: &str = r#"
         SELECT c.category_code, c.name,
                ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
         FROM ai_mcp_server_category c
-        WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)
+        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)
     ) category
       ON category.category_code = entry.category_code AND category.rn = 1
     WHERE entry.tenant_id = $1
@@ -392,7 +426,7 @@ const CATALOG_ENTRY_FILL_SQL: &str = r#"
         SELECT c.category_code, c.name,
                ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
         FROM ai_mcp_server_category c
-        WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)
+        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)
     ) category
       ON category.category_code = entry.category_code AND category.rn = 1
     WHERE entry.tenant_id = $1
@@ -405,9 +439,9 @@ const CATALOG_ENTRY_FILL_SQL: &str = r#"
 /// One catalog entry by key, nested with its server mounts and prompts.
 ///
 /// `$1` is the tenant, `$2` the caller's organization id and `$3` the entry
-/// key. Unlike the list this read keeps unpublished drafts (`published` is not
-/// filtered) so an operator can open what the market does not list yet; only
-/// soft-deleted rows stay hidden.
+/// key. The by-key read shares the list's published gate (`lifecycle_status
+/// = 1` and `published`): a draft, disabled or unpublished entry stays
+/// hidden instead of leaking through a guessed key.
 fn catalog_entry_get_sql() -> String {
     format!(
         r#"
@@ -417,7 +451,8 @@ fn catalog_entry_get_sql() -> String {
           AND (entry.organization_id = 0 OR entry.organization_id = $2)
           AND entry.entry_key = $3
           AND entry.deleted_at IS NULL
-          AND entry.lifecycle_status <> 4
+          AND entry.lifecycle_status = 1
+          AND entry.published = TRUE
         LIMIT 1
         "#
     )
@@ -1166,13 +1201,16 @@ pub async fn list_categories_page(
     tenant_id: u64,
     filter: &CatalogViewFilter,
     keyword: Option<&str>,
+    lifecycle_status: Option<McpLifecycleStatus>,
     limit: i64,
     offset: i64,
 ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
+    let lifecycle_code = lifecycle_status.map(|status| status.as_db_code());
     let rows = sqlx::query(CATEGORY_PAGE_SQL)
         .bind(tenant_id as i64)
         .bind(filter.category_code())
         .bind(keyword_like_pattern(keyword))
+        .bind(lifecycle_code)
         .bind(limit)
         .bind(offset)
         .fetch_all(pool)
@@ -1184,6 +1222,7 @@ pub async fn list_categories_page(
             .bind(tenant_id as i64)
             .bind(filter.category_code())
             .bind(keyword_like_pattern(keyword))
+            .bind(lifecycle_code)
             .bind(1_i64)
             .bind(0_i64)
             .fetch_optional(pool)
@@ -1655,14 +1694,17 @@ pub async fn list_servers_page(
     tenant_id: u64,
     filter: &CatalogViewFilter,
     keyword: Option<&str>,
+    lifecycle_status: Option<McpLifecycleStatus>,
     limit: i64,
     offset: i64,
 ) -> McpResult<(Vec<McpServerRecord>, i64)> {
+    let lifecycle_code = lifecycle_status.map(|status| status.as_db_code());
     let rows = sqlx::query(SERVER_PAGE_SQL)
         .bind(tenant_id as i64)
         .bind(filter.category_code())
         .bind(filter.role_codes().to_vec())
         .bind(keyword_like_pattern(keyword))
+        .bind(lifecycle_code)
         .bind(limit)
         .bind(offset)
         .fetch_all(pool)
@@ -1675,6 +1717,7 @@ pub async fn list_servers_page(
             .bind(filter.category_code())
             .bind(filter.role_codes().to_vec())
             .bind(keyword_like_pattern(keyword))
+            .bind(lifecycle_code)
             .bind(1_i64)
             .bind(0_i64)
             .fetch_optional(pool)
@@ -1686,6 +1729,45 @@ pub async fn list_servers_page(
             .unwrap_or(0);
     }
     Ok((items, total))
+}
+
+/// Tenant-wide bulk server status flip in one statement; returns the moved
+/// row count. The caller has already paired source/target through
+/// [`McpLifecycleStatus::bulk_source_status`].
+pub async fn set_servers_status(
+    pool: &PgPool,
+    tenant_id: u64,
+    source_status: McpLifecycleStatus,
+    target_status: McpLifecycleStatus,
+    category_code: Option<&str>,
+) -> McpResult<u64> {
+    let result = sqlx::query(SERVER_SET_STATUS_SQL)
+        .bind(tenant_id as i64)
+        .bind(source_status.as_db_code())
+        .bind(target_status.as_db_code())
+        .bind(normalize_category_filter(category_code))
+        .execute(pool)
+        .await
+        .map_err(map_sqlx)?;
+    Ok(result.rows_affected())
+}
+
+/// Tenant-wide bulk category status flip in one statement, scoped to the
+/// caller's own tenant rows; returns the moved row count.
+pub async fn set_categories_status(
+    pool: &PgPool,
+    tenant_id: u64,
+    source_status: McpLifecycleStatus,
+    target_status: McpLifecycleStatus,
+) -> McpResult<u64> {
+    let result = sqlx::query(CATEGORY_SET_STATUS_SQL)
+        .bind(tenant_id as i64)
+        .bind(source_status.as_db_code())
+        .bind(target_status.as_db_code())
+        .execute(pool)
+        .await
+        .map_err(map_sqlx)?;
+    Ok(result.rows_affected())
 }
 
 /// Catalog-visible server page: same filters and window, restricted to
@@ -2308,7 +2390,7 @@ pub async fn delete_connector(
 ///
 /// The backend-admin listing does not use this predicate (see [`list_tools`]),
 /// because an operator has to see the disabled rows too.
-const ENABLED_TOOL_FILTER: &str = "enabled = TRUE";
+const ENABLED_TOOL_FILTER: &str = "enabled = TRUE AND lifecycle_status = 1";
 
 /// Tool list statement of one server.
 ///
@@ -2472,7 +2554,7 @@ pub async fn delete_tool(
 ///
 /// The backend-admin listing does not use this predicate (see
 /// [`list_resources`]), because an operator has to see the disabled rows too.
-const ENABLED_RESOURCE_FILTER: &str = "enabled = TRUE";
+const ENABLED_RESOURCE_FILTER: &str = "enabled = TRUE AND lifecycle_status = 1";
 
 /// Resource list statement of one server.
 ///
@@ -2621,7 +2703,7 @@ pub async fn delete_resource(
 ///
 /// The backend-admin listing does not use this predicate (see
 /// [`list_prompts`]), because an operator has to see the disabled rows too.
-const ENABLED_PROMPT_FILTER: &str = "enabled = TRUE";
+const ENABLED_PROMPT_FILTER: &str = "enabled = TRUE AND lifecycle_status = 1";
 
 /// Prompt list statement of one server.
 ///
@@ -3342,7 +3424,7 @@ mod tests {
         for (sql, window, category, keyword, policy_predicate) in [
             (
                 SERVER_PAGE_SQL,
-                "LIMIT $5 OFFSET $6",
+                "LIMIT $8 OFFSET $9",
                 "$2",
                 "$4",
                 "cardinality($3::text[]) = 0",
@@ -3403,16 +3485,47 @@ mod tests {
 
     #[test]
     fn paged_category_queries_count_filter_and_window_in_the_store() {
-        for sql in [CATEGORY_PAGE_SQL, CATALOG_CATEGORY_PAGE_SQL] {
+        // The admin page carries the lifecycle narrowing as `$4`, so its
+        // window shifts to `$5`/`$6`; the catalog page keeps `$4`/`$5`.
+        for (sql, window) in [
+            (CATEGORY_PAGE_SQL, "LIMIT $5 OFFSET $6"),
+            (CATALOG_CATEGORY_PAGE_SQL, "LIMIT $4 OFFSET $5"),
+        ] {
             assert!(sql.contains("COUNT(*) OVER()"));
             assert!(sql.contains(LIST_TOTAL_SQL_COLUMN));
-            assert!(sql.contains("LIMIT $4 OFFSET $5"));
+            assert!(sql.contains(window));
             assert!(sql.contains("LOWER(category_code) = $2"));
             assert!(sql.contains("LOWER(category_code) LIKE $3"));
             assert!(sql.contains("LOWER(name) LIKE $3"));
             assert!(sql.contains("LOWER(COALESCE(description, '')) LIKE $3"));
             assert!(normalized(sql).contains(&normalized(CATEGORY_SELECT)));
         }
+        assert!(CATEGORY_PAGE_SQL.contains("($4::smallint IS NULL OR lifecycle_status = $4)"));
+    }
+
+    /// The bulk enable/disable commands must stay single statements keyed on
+    /// tenant + source status, so "close all" never degrades into one update
+    /// per row and a repeated call is a no-op.
+    #[test]
+    fn bulk_status_statements_flip_one_source_status_in_one_statement() {
+        assert!(SERVER_PAGE_SQL.contains("($7::smallint IS NULL OR lifecycle_status = $7)"));
+        for sql in [SERVER_SET_STATUS_SQL, CATEGORY_SET_STATUS_SQL] {
+            assert_eq!(
+                sql.matches("UPDATE ai_mcp_").count(),
+                1,
+                "the bulk flip must be one statement"
+            );
+            assert!(sql.contains("tenant_id = $1"));
+            assert!(sql.contains("deleted_at IS NULL"));
+            assert!(sql.contains("lifecycle_status = $2"));
+            assert!(sql.contains("lifecycle_status = $3"));
+            assert!(sql.contains("version = version + 1"));
+        }
+        assert!(SERVER_SET_STATUS_SQL.contains("LOWER(category_code) = $4"));
+        assert!(
+            !CATEGORY_SET_STATUS_SQL.contains("tenant_id IN (0, $1)"),
+            "bulk category flips must never move shared platform rows"
+        );
     }
 
     /// The admin connector listing must push the keyword, the filtered total and
@@ -3682,7 +3795,9 @@ mod tests {
         assert!(page.contains(
             "ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn"
         ));
-        assert!(page.contains("WHERE c.deleted_at IS NULL AND c.tenant_id IN (0, $1)"));
+        assert!(page.contains(
+            "WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)"
+        ));
         assert!(
             page.contains("ON category.category_code = entry.category_code AND category.rn = 1")
         );
@@ -3694,10 +3809,10 @@ mod tests {
         assert!(get.contains("entry.tenant_id = $1"));
         assert!(get.contains("entry.entry_key = $3"));
         assert!(get.contains("entry.deleted_at IS NULL"));
-        assert!(get.contains("entry.lifecycle_status <> 4"));
+        assert!(get.contains("entry.lifecycle_status = 1"));
         assert!(
-            !get.contains("entry.published = TRUE"),
-            "the by-key read must keep unpublished drafts readable"
+            get.contains("entry.published = TRUE"),
+            "the by-key read must share the published gate with the list"
         );
         assert!(!get.contains("COUNT(*) OVER()"));
         assert!(normalized(&catalog_entry_get_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
@@ -3746,7 +3861,7 @@ mod tests {
             assert!(sql.contains("tenant_id = $1"));
             assert!(sql.contains("entry_id = ANY($2::bigint[])"));
             assert!(sql.contains("deleted_at IS NULL"));
-            assert!(sql.contains("lifecycle_status <> 4"));
+            assert!(sql.contains("lifecycle_status = 1"));
             assert!(sql.contains("ORDER BY entry_id ASC"));
         }
         assert!(CATALOG_ENTRY_SERVERS_SQL.contains("header_credential_bindings_json"));
@@ -3774,7 +3889,7 @@ mod tests {
             assert!(statement.contains(&normalized(TOOL_SELECT)));
         }
 
-        assert_eq!(ENABLED_TOOL_FILTER, "enabled = TRUE");
+        assert_eq!(ENABLED_TOOL_FILTER, "enabled = TRUE AND lifecycle_status = 1");
         assert!(app.contains(ENABLED_TOOL_FILTER));
         assert!(
             !admin.contains(ENABLED_TOOL_FILTER),
@@ -3815,7 +3930,7 @@ mod tests {
                 assert!(statement.contains(&normalized(select)));
             }
 
-            assert_eq!(enabled_filter, "enabled = TRUE");
+            assert_eq!(enabled_filter, "enabled = TRUE AND lifecycle_status = 1");
             assert!(app.contains(enabled_filter));
             assert!(
                 !admin.contains(enabled_filter),

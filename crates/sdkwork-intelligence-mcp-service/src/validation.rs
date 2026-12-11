@@ -2,8 +2,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use sdkwork_drive_contract::DriveUri;
 use sdkwork_mcp_contract::{
-    McpAuthKind, McpConnectorRecord, McpInvocationKind, McpInvocationRecord, McpPromptRecord,
-    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind,
+    McpAuthKind, McpConnectorRecord, McpInvocationKind, McpInvocationRecord, McpLifecycleStatus,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
+    McpTransportKind,
 };
 use sdkwork_utils_rust::{is_blank, trim};
 
@@ -254,6 +255,11 @@ pub fn validate_icon_ref(icon_ref: &str) -> McpResult<()> {
 }
 
 pub fn validate_server_record(record: &McpServerRecord) -> McpResult<()> {
+    if record.lifecycle_status == McpLifecycleStatus::Deleted {
+        return Err(McpServiceError::InvalidArgument(
+            "lifecycle_status cannot be set to deleted through the write API".to_string(),
+        ));
+    }
     validate_server_key(record.server_key.as_str())?;
     if is_blank(Some(trim(record.name.as_str()).as_str())) {
         return Err(McpServiceError::InvalidArgument(

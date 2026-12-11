@@ -2989,7 +2989,14 @@
             "description": "Free-form category attributes keyed by operator-defined names."
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -3048,7 +3055,14 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "tags": {
             "type": "array",
@@ -3124,7 +3138,14 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "endpoint_url": {
             "type": "string",
@@ -3175,7 +3196,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "risk_level": {
             "type": "string"
@@ -3228,7 +3256,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -3271,7 +3306,14 @@
             "type": "boolean"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -3378,7 +3420,14 @@
             "type": "integer"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           },
           "version": {
             "type": "string",
@@ -3757,7 +3806,13 @@
             "description": "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them."
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -3804,7 +3859,13 @@
             }
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -3850,7 +3911,13 @@
             }
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },
@@ -3868,6 +3935,80 @@
               "down"
             ],
             "description": "Sibling the category swaps places with."
+          }
+        }
+      },
+      "SetMcpServersStatusCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lifecycle_status"
+        ],
+        "properties": {
+          "lifecycle_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "description": "Target status: `active` enables every disabled server of the tenant, `disabled` disables every active one. The source status is derived from the target; drafts and archived rows never move."
+          },
+          "category_code": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Optional category narrowing; omitted flips the whole tenant."
+          }
+        }
+      },
+      "SetMcpCategoriesStatusCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lifecycle_status"
+        ],
+        "properties": {
+          "lifecycle_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "description": "Target status for every category of the caller's tenant; `active` enables every disabled category, `disabled` disables every active one."
+          }
+        }
+      },
+      "McpBulkSetStatusResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "updated_count",
+          "source_status",
+          "target_status"
+        ],
+        "properties": {
+          "updated_count": {
+            "type": "integer",
+            "description": "Rows moved by the flip; `0` when nothing sat at the source status (the command is idempotent)."
+          },
+          "source_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
+          },
+          "target_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived",
+              "deleted"
+            ]
           }
         }
       },
@@ -3913,7 +4054,13 @@
             "type": "string"
           },
           "lifecycle_status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "disabled",
+              "archived"
+            ]
           }
         }
       },

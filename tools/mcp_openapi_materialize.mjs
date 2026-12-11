@@ -21,6 +21,19 @@ const TAG = "mcp";
 const SCREENSHOT_REF_PATTERN = "^(drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$";
 const COVER_REF_PATTERN = "^(|drive://spaces/[^/]+/nodes/[^/]+|https?://\\S+)$";
 
+/** Lifecycle values a read can carry; `deleted` marks soft-deleted rows the admin surface never lists. */
+const LIFECYCLE_STATUSES = ["draft", "active", "disabled", "archived", "deleted"];
+
+/** Lifecycle values a write may set; `deleted` is reachable only through the delete operation. */
+const WRITABLE_LIFECYCLE_STATUSES = ["draft", "active", "disabled", "archived"];
+
+function lifecycleStatusProperty(writable) {
+  return {
+    type: "string",
+    enum: writable ? WRITABLE_LIFECYCLE_STATUSES : LIFECYCLE_STATUSES,
+  };
+}
+
 /** Single cover image reference of an MCP server. */
 function coverRefProperty(description) {
   return {
@@ -145,7 +158,7 @@ const domainSchemas = {
         additionalProperties: { type: "string" },
         description: "Free-form category attributes keyed by operator-defined names.",
       },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
     },
   },
   McpServerRecord: {
@@ -175,7 +188,7 @@ const domainSchemas = {
       visibility: { type: "string" },
       data_scope: { type: "string" },
       health_status: { type: "string" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
       tags: { type: "array", items: { type: "string" } },
       allowed_role_codes: {
         type: "array",
@@ -218,7 +231,7 @@ const domainSchemas = {
       connector_key: { type: "string" },
       transport: { type: "string" },
       publish_status: { type: "string" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
       endpoint_url: { type: "string", nullable: true },
     },
   },
@@ -244,7 +257,7 @@ const domainSchemas = {
       name: { type: "string" },
       description: { type: "string", nullable: true },
       enabled: { type: "boolean" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
       risk_level: { type: "string" },
       requires_approval: { type: "boolean" },
     },
@@ -272,7 +285,7 @@ const domainSchemas = {
       uri: { type: "string" },
       name: { type: "string" },
       enabled: { type: "boolean" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
     },
   },
   McpPromptRecord: {
@@ -296,7 +309,7 @@ const domainSchemas = {
       prompt_key: { type: "string" },
       name: { type: "string" },
       enabled: { type: "boolean" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
     },
   },
   McpCatalogEntryRecord: {
@@ -378,7 +391,7 @@ const domainSchemas = {
         description: "Whether the entry is part of the published marketplace catalog.",
       },
       sort_order: { type: "integer" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(false),
       version: {
         type: "string",
         format: "int64",
@@ -577,7 +590,7 @@ const domainSchemas = {
       screenshot_refs: screenshotRefsProperty(
         "Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them.",
       ),
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(true),
     },
   },
   UpsertMcpServerCategoryCommand: {
@@ -598,7 +611,7 @@ const domainSchemas = {
       icon_ref: { type: "string", pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
       tags: { type: "array", items: { type: "string" } },
       attributes: { type: "object", additionalProperties: { type: "string" } },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(true),
     },
   },
   UpdateMcpServerCategoryCommand: {
@@ -617,7 +630,7 @@ const domainSchemas = {
       icon_ref: { type: ["string", "null"], pattern: "^drive://spaces/[^/]+/nodes/[^/]+$" },
       tags: { type: "array", items: { type: "string" } },
       attributes: { type: "object", additionalProperties: { type: "string" } },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(true),
     },
   },
   MoveMcpServerCategoryCommand: {
@@ -630,6 +643,51 @@ const domainSchemas = {
         enum: ["up", "down"],
         description: "Sibling the category swaps places with.",
       },
+    },
+  },
+  SetMcpServersStatusCommand: {
+    type: "object",
+    additionalProperties: false,
+    required: ["lifecycle_status"],
+    properties: {
+      lifecycle_status: {
+        type: "string",
+        enum: ["active", "disabled"],
+        description:
+          "Target status: `active` enables every disabled server of the tenant, `disabled` disables every active one. The source status is derived from the target; drafts and archived rows never move.",
+      },
+      category_code: {
+        type: "string",
+        maxLength: 128,
+        description: "Optional category narrowing; omitted flips the whole tenant.",
+      },
+    },
+  },
+  SetMcpCategoriesStatusCommand: {
+    type: "object",
+    additionalProperties: false,
+    required: ["lifecycle_status"],
+    properties: {
+      lifecycle_status: {
+        type: "string",
+        enum: ["active", "disabled"],
+        description:
+          "Target status for every category of the caller's tenant; `active` enables every disabled category, `disabled` disables every active one.",
+      },
+    },
+  },
+  McpBulkSetStatusResult: {
+    type: "object",
+    additionalProperties: false,
+    required: ["updated_count", "source_status", "target_status"],
+    properties: {
+      updated_count: {
+        type: "integer",
+        description:
+          "Rows moved by the flip; `0` when nothing sat at the source status (the command is idempotent).",
+      },
+      source_status: lifecycleStatusProperty(false),
+      target_status: lifecycleStatusProperty(false),
     },
   },
   UpsertMcpConnectorCommand: {
@@ -648,7 +706,7 @@ const domainSchemas = {
       timeout_ms: { type: "integer" },
       retry_policy_json: { type: "string" },
       publish_status: { type: "string" },
-      lifecycle_status: { type: "string" },
+      lifecycle_status: lifecycleStatusProperty(true),
     },
   },
   CreateOwnMcpServerCommand: {
@@ -915,6 +973,41 @@ function commandResponse() {
   };
 }
 
+/** Tenant-wide bulk status flip: the synchronous typed flip outcome. */
+function bulkStatusResponse() {
+  return {
+    allOf: [
+      { $ref: "#/components/schemas/SdkWorkApiResponse" },
+      {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/McpBulkSetStatusResult" },
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Backend-admin lifecycle narrowing for the server/category listings.
+ *
+ * The app catalog surfaces never declare it: their rows are always `active`,
+ * so a closed server cannot re-enter the market through the parameter.
+ * `deleted` is not listable (soft-deleted rows never appear) and the server
+ * rejects it instead of widening the listing.
+ */
+function lifecycleStatusParameter() {
+  return {
+    name: "lifecycle_status",
+    in: "query",
+    required: false,
+    description:
+      "Backend-admin narrowing by lifecycle status. Omitted keeps every non-deleted row.",
+    schema: { type: "string", enum: WRITABLE_LIFECYCLE_STATUSES },
+  };
+}
+
 function listQueryParameters() {
   return [
     {
@@ -1079,16 +1172,18 @@ const appRoutes = [
 ];
 
 const backendRoutes = [
-  route("get", "/backend/v3/api/mcp/categories", "mcpAdmin.listCategories", listResponse("#/components/schemas/McpServerCategoryRecord"), listQueryParameters(), null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/categories", "mcpAdmin.listCategories", listResponse("#/components/schemas/McpServerCategoryRecord"), [...listQueryParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/categories", "mcpAdmin.upsertCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [], "UpsertMcpServerCategoryCommand", "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.getCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.marketplace.read"),
   route("patch", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.updateCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], "UpdateMcpServerCategoryCommand", "mcp.admin.category.manage"),
   route("post", "/backend/v3/api/mcp/categories/{categoryCode}/move", "mcpAdmin.moveCategory", commandResponse(), [pathParam("categoryCode")], "MoveMcpServerCategoryCommand", "mcp.admin.category.manage"),
+  route("post", "/backend/v3/api/mcp/categories/bulk_status", "mcpAdmin.setCategoriesStatus", bulkStatusResponse(), [], "SetMcpCategoriesStatusCommand", "mcp.admin.category.manage"),
   route("delete", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.deleteCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.category.manage"),
-  route("get", "/backend/v3/api/mcp/servers", "mcpAdmin.listServers", listResponse("#/components/schemas/McpServerRecord"), catalogListParameters(), null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/servers", "mcpAdmin.listServers", listResponse("#/components/schemas/McpServerRecord"), [...catalogListParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers", "mcpAdmin.createServer", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateMcpServerCommand", "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/servers/{serverKey}", "mcpAdmin.updateServer", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], "UpdateMcpServerCommand", "mcp.admin.server.manage"),
   route("delete", "/backend/v3/api/mcp/servers/{serverKey}", "mcpAdmin.deleteServer", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
+  route("post", "/backend/v3/api/mcp/servers/bulk_status", "mcpAdmin.setServersStatus", bulkStatusResponse(), [], "SetMcpServersStatusCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/connectors", "mcpAdmin.listConnectors", listResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), ...listQueryParameters()], null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/{serverId}/connectors", "mcpAdmin.upsertConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId")], "UpsertMcpConnectorCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}", "mcpAdmin.getConnector", resourceResponse("#/components/schemas/McpConnectorRecord"), [pathParamInt("serverId"), pathParam("connectorKey")], null, "mcp.admin.marketplace.read"),

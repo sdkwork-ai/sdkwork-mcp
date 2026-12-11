@@ -101,10 +101,18 @@ pub async fn list_categories<R: McpRepository>(
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerCategoryRecord>> {
     query.validate()?;
+    let lifecycle_status = query.lifecycle_status_filter()?;
     let filter = query.catalog_filter();
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
-        .list_categories_page(tenant_id, &filter, query.search_keyword(), limit, offset)
+        .list_categories_page(
+            tenant_id,
+            &filter,
+            query.search_keyword(),
+            lifecycle_status,
+            limit,
+            offset,
+        )
         .await?;
     Ok(page_data_from_total(items, total, query))
 }
@@ -155,9 +163,10 @@ pub async fn list_catalog_entries<R: McpRepository>(
 
 /// Application marketplace entry retrieval by `entry_key`.
 ///
-/// The entry may be a draft the market does not list yet, so the store's
-/// by-key read is the authority; a key the tenant does not hold is reported
-/// with the same `404` vocabulary as an unknown server.
+/// The store's by-key read carries the published gate (`lifecycle_status =
+/// active` and `published`), so a draft, disabled or unpublished entry is
+/// reported with the same `404` vocabulary as an unknown server instead of
+/// leaking through a guessed key.
 pub async fn get_catalog_entry<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
@@ -315,17 +324,26 @@ pub fn catalog_visible_server(record: &McpServerRecord) -> bool {
 }
 
 /// Admin inventory listing: every non-deleted server, including drafts and
-/// disabled rows, narrowed by the catalog view filters and the keyword.
+/// disabled rows, narrowed by the catalog view filters, the keyword and the
+/// optional lifecycle narrowing.
 pub async fn list_servers<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
     query.validate()?;
+    let lifecycle_status = query.lifecycle_status_filter()?;
     let filter = query.catalog_filter();
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
-        .list_servers_page(tenant_id, &filter, query.search_keyword(), limit, offset)
+        .list_servers_page(
+            tenant_id,
+            &filter,
+            query.search_keyword(),
+            lifecycle_status,
+            limit,
+            offset,
+        )
         .await?;
     Ok(page_data_from_total(items, total, query))
 }
@@ -459,8 +477,16 @@ pub async fn get_tool<R: McpRepository>(
     scope: Option<CatalogScope>,
     tool_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
+    let app_facing = scope.is_some();
     ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
     let record = service.get_tool(tenant_id, server_id, tool_key).await?;
+    // The parent guard proves the server is published; the child itself must
+    // be published too, or a disabled tool would leak through a guessed key.
+    if app_facing
+        && !(record.enabled && record.lifecycle_status == McpLifecycleStatus::Active)
+    {
+        return Err(ApiProblem::not_found(tool_key.to_string()));
+    }
     Ok(item_data(record))
 }
 
@@ -494,10 +520,16 @@ pub async fn get_resource<R: McpRepository>(
     scope: Option<CatalogScope>,
     resource_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpResourceRecord>> {
+    let app_facing = scope.is_some();
     ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
     let record = service
         .get_resource(tenant_id, server_id, resource_key)
         .await?;
+    if app_facing
+        && !(record.enabled && record.lifecycle_status == McpLifecycleStatus::Active)
+    {
+        return Err(ApiProblem::not_found(resource_key.to_string()));
+    }
     Ok(item_data(record))
 }
 
@@ -510,8 +542,14 @@ pub async fn get_prompt<R: McpRepository>(
     scope: Option<CatalogScope>,
     prompt_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpPromptRecord>> {
+    let app_facing = scope.is_some();
     ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
     let record = service.get_prompt(tenant_id, server_id, prompt_key).await?;
+    if app_facing
+        && !(record.enabled && record.lifecycle_status == McpLifecycleStatus::Active)
+    {
+        return Err(ApiProblem::not_found(prompt_key.to_string()));
+    }
     Ok(item_data(record))
 }
 
@@ -662,6 +700,59 @@ pub async fn delete_server<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
     let deleted = service.delete_server(tenant_id, server_key).await?;
     Ok(item_data(deleted))
+}
+
+/// Outcome of a tenant-wide bulk status flip: how many rows moved, from
+/// which status, to which status. `updated_count = 0` means the tenant had
+/// nothing at the source status (the command is idempotent by construction).
+#[derive(Debug, serde::Serialize)]
+pub struct BulkSetStatusResult {
+    pub updated_count: u64,
+    pub source_status: McpLifecycleStatus,
+    pub target_status: McpLifecycleStatus,
+}
+
+fn bulk_source_or_bad_request(
+    target_status: McpLifecycleStatus,
+) -> ApiResult<McpLifecycleStatus> {
+    target_status.bulk_source_status().ok_or_else(|| {
+        ApiProblem::bad_request("target lifecycle_status must be active or disabled")
+    })
+}
+
+/// Tenant-wide bulk server enable/disable in one store statement.
+pub async fn set_servers_status<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    target_status: McpLifecycleStatus,
+    category_code: Option<&str>,
+) -> ApiResult<BulkSetStatusResult> {
+    let source_status = bulk_source_or_bad_request(target_status)?;
+    let updated_count = service
+        .set_servers_status(tenant_id, target_status, category_code)
+        .await?;
+    Ok(BulkSetStatusResult {
+        updated_count,
+        source_status,
+        target_status,
+    })
+}
+
+/// Tenant-wide bulk category enable/disable, scoped to the caller's tenant.
+pub async fn set_categories_status<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    target_status: McpLifecycleStatus,
+) -> ApiResult<BulkSetStatusResult> {
+    let source_status = bulk_source_or_bad_request(target_status)?;
+    let updated_count = service
+        .set_categories_status(tenant_id, target_status)
+        .await?;
+    Ok(BulkSetStatusResult {
+        updated_count,
+        source_status,
+        target_status,
+    })
 }
 
 pub async fn upsert_connector<R: McpRepository>(

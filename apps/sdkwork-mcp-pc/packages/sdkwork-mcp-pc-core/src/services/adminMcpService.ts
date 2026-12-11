@@ -2,11 +2,14 @@ import type {
   AppendMcpInvocationCommand,
   CreateMcpServerCommand,
   FeaturedShelfAdminRecord,
+  McpBulkSetStatusResult,
   McpConnectorRecord,
   McpInvocationRecord,
   McpServerCategoryRecord,
   McpServerRecord,
   MoveMcpServerCategoryCommand,
+  SetMcpCategoriesStatusCommand,
+  SetMcpServersStatusCommand,
   UpdateMcpServerCategoryCommand,
   UpdateMcpServerCommand,
   UpsertFeaturedShelfCommand,
@@ -56,6 +59,11 @@ export interface AdminServerListFilters {
   roleCodes?: string;
   /** Free-text keyword matched by the backend. */
   q?: string;
+  /**
+   * Lifecycle narrowing for the admin inventory. Soft-deleted rows are never
+   * listable, so `deleted` is excluded from the filter vocabulary.
+   */
+  lifecycleStatus?: Exclude<McpServerRecord['lifecycle_status'], 'deleted'>;
   /** 1-based page requested from the backend; defaults to page 1. */
   page?: number;
   /** Rows requested per page; defaults to 20. */
@@ -132,6 +140,9 @@ export async function listAdminServers(
     ...(filters.q === undefined ? {} : { q: filters.q }),
     ...(filters.categoryCode === undefined ? {} : { categoryCode: filters.categoryCode }),
     ...(filters.roleCodes === undefined ? {} : { roleCodes: filters.roleCodes }),
+    ...(filters.lifecycleStatus === undefined
+      ? {}
+      : { lifecycleStatus: filters.lifecycleStatus }),
   });
   return unwrapSdkWorkPage<McpServerRecord>(response);
 }
@@ -150,6 +161,28 @@ export async function updateAdminServer(
 
 export async function deleteAdminServer(clients: MCPClients, serverKey: string) {
   return clients.backend.mcp.mcpAdmin.deleteServer(serverKey);
+}
+
+/**
+ * Tenant-wide bulk server enable/disable in one backend statement: `active`
+ * enables every disabled server, `disabled` disables every active one,
+ * optionally narrowed to one category. Drafts and archived rows never move.
+ */
+export async function setAdminServersStatus(
+  clients: MCPClients,
+  command: SetMcpServersStatusCommand,
+): Promise<McpBulkSetStatusResult> {
+  return clients.backend.mcp.mcpAdmin.setServersStatus(command);
+}
+
+/**
+ * Tenant-wide bulk category enable/disable, scoped to the caller's tenant.
+ */
+export async function setAdminCategoriesStatus(
+  clients: MCPClients,
+  command: SetMcpCategoriesStatusCommand,
+): Promise<McpBulkSetStatusResult> {
+  return clients.backend.mcp.mcpAdmin.setCategoriesStatus(command);
 }
 
 export async function listAdminConnectors(clients: MCPClients, serverId: string) {

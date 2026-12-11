@@ -10,5 +10,5 @@ export interface UpsertMcpConnectorCommand {
   timeout_ms?: number;
   retry_policy_json?: string;
   publish_status?: string;
-  lifecycle_status?: string;
+  lifecycle_status?: 'draft' | 'active' | 'disabled' | 'archived';
 }

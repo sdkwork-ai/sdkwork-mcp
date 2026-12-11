@@ -39,8 +39,9 @@ pub use handlers::{
     delete_resource, delete_server, delete_tool, finish_api_json, get_category, get_connector,
     get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
     list_invocations, list_prompts, list_resources, list_servers, list_tools, move_category,
-    ok_json, resolve_tenant_id, update_category, upsert_category, upsert_connector, upsert_prompt,
-    upsert_resource, upsert_server, upsert_tool, McpAdminPromptListQuery,
+    ok_json, resolve_tenant_id, set_categories_status, set_servers_status, update_category,
+    upsert_category, upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
+    BulkSetStatusResult, McpAdminPromptListQuery,
     McpAdminResourceListQuery, McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
     SharedMcpService,
 };
@@ -95,6 +96,25 @@ struct UpdateServerRequest {
     /// array clears it.
     screenshot_refs: Option<Vec<String>>,
     lifecycle_status: Option<McpLifecycleStatus>,
+}
+
+/// Tenant-wide bulk server status command (`POST .../servers/bulk_status`).
+///
+/// `lifecycle_status` is the target (`active` enables every disabled server,
+/// `disabled` disables every active one); the source status is derived from
+/// the target, never sent. `category_code` narrows the flip to one category;
+/// omitted flips the whole tenant. Drafts and archived rows never move.
+#[derive(Debug, Deserialize)]
+struct SetServersStatusRequest {
+    lifecycle_status: McpLifecycleStatus,
+    #[serde(default)]
+    category_code: Option<String>,
+}
+
+/// Tenant-wide bulk category status command (`POST .../categories/bulk_status`).
+#[derive(Debug, Deserialize)]
+struct SetCategoriesStatusRequest {
+    lifecycle_status: McpLifecycleStatus,
 }
 
 /// Tenant policy update for the MCP catalog. `expected_version = 0` creates the
@@ -268,6 +288,10 @@ where
             delete(delete_category_handler),
         )
         .route(paths::ADMIN_CATEGORY_MOVE, post(move_category_handler))
+        .route(
+            paths::ADMIN_CATEGORIES_BULK_STATUS,
+            post(set_categories_status_handler),
+        )
         .route(paths::ADMIN_SERVERS_LIST, get(list_servers_handler))
         .route(
             paths::ADMIN_VISIBILITY_POLICY,
@@ -276,6 +300,10 @@ where
         .route(paths::ADMIN_SERVER_CREATE, post(create_server_handler))
         .route(paths::ADMIN_SERVER_UPDATE, put(update_server_handler))
         .route(paths::ADMIN_SERVER_DELETE, delete(delete_server_handler))
+        .route(
+            paths::ADMIN_SERVERS_BULK_STATUS,
+            post(set_servers_status_handler),
+        )
         .route(paths::ADMIN_CONNECTORS_LIST, get(list_connectors_handler))
         .route(
             paths::ADMIN_CONNECTOR_UPSERT,
@@ -530,6 +558,63 @@ where
                 record.screenshot_refs = value;
             }
             ok_json(upsert_server(state.service.as_ref(), record).await?)
+        }
+        .await,
+    )
+}
+
+async fn set_servers_status_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<SetServersStatusRequest>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                set_servers_status(
+                    state.service.as_ref(),
+                    tenant_id,
+                    body.lifecycle_status,
+                    body.category_code.as_deref(),
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn set_categories_status_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<SetCategoriesStatusRequest>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                set_categories_status(
+                    state.service.as_ref(),
+                    tenant_id,
+                    body.lifecycle_status,
+                )
+                .await?,
+            )
         }
         .await,
     )

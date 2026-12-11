@@ -10,6 +10,8 @@ pub const ADMIN_CATEGORY_MOVE: &str = "/backend/v3/api/mcp/categories/{categoryC
 pub const ADMIN_CATEGORY_DELETE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
 
 pub const ADMIN_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers";
+pub const ADMIN_SERVERS_BULK_STATUS: &str = "/backend/v3/api/mcp/servers/bulk_status";
+pub const ADMIN_CATEGORIES_BULK_STATUS: &str = "/backend/v3/api/mcp/categories/bulk_status";
 pub const ADMIN_SERVER_CREATE: &str = "/backend/v3/api/mcp/servers";
 pub const ADMIN_SERVER_UPDATE: &str = "/backend/v3/api/mcp/servers/{serverKey}";
 pub const ADMIN_SERVER_DELETE: &str = "/backend/v3/api/mcp/servers/{serverKey}";

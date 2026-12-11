@@ -24,7 +24,7 @@ import { mcpAdminLabel, useMcpAdminCopy } from '../copy/mcpAdminCopy';
 const CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{1,127}$/;
 const MAX_DEPTH = 5;
 const MAX_SORT_ORDER = 9999;
-const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'deprecated', 'archived'] as const;
+const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'archived'] as const;
 
 export type AdminCategoryEditorState =
   | { mode: 'create'; parentId: string }
@@ -46,7 +46,7 @@ interface FormValues {
   tags: string[];
   tagDraft: string;
   attributes: AttributeRow[];
-  status: string;
+  status: (typeof STATUS_OPTIONS)[number];
 }
 
 function errorMessage(cause: unknown): string {
@@ -612,7 +612,9 @@ export function AdminCategoryDrawer({
             >
               <Field label={copy.categories.drawer.fields.status}>
                 <SelectInput
-                  onChange={(event) => setValue('status', event.target.value)}
+                  onChange={(event) =>
+                    setValue('status', event.target.value as FormValues['status'])
+                  }
                   value={values.status}
                 >
                   {STATUS_OPTIONS.map((status) => (

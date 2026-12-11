@@ -12,8 +12,8 @@ use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
-    VisibilityPolicyRecord,
+    McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
+    McpServerRecord, McpToolRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -92,6 +92,7 @@ impl McpRepository for InMemoryMcpRepository {
         _tenant_id: u64,
         _filter: &CatalogViewFilter,
         _keyword: Option<&str>,
+        _lifecycle_status: Option<McpLifecycleStatus>,
         _limit: i64,
         _offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
@@ -190,6 +191,16 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("delete_server")
     }
 
+    async fn set_servers_status(
+        &self,
+        _tenant_id: u64,
+        _source_status: McpLifecycleStatus,
+        _target_status: McpLifecycleStatus,
+        _category_code: Option<&str>,
+    ) -> McpResult<u64> {
+        unsupported("set_servers_status")
+    }
+
     async fn list_categories(&self, _tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
         unsupported("list_categories")
     }
@@ -199,6 +210,7 @@ impl McpRepository for InMemoryMcpRepository {
         _tenant_id: u64,
         _filter: &CatalogViewFilter,
         _keyword: Option<&str>,
+        _lifecycle_status: Option<McpLifecycleStatus>,
         _limit: i64,
         _offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
@@ -244,6 +256,15 @@ impl McpRepository for InMemoryMcpRepository {
         _category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         unsupported("delete_category")
+    }
+
+    async fn set_categories_status(
+        &self,
+        _tenant_id: u64,
+        _source_status: McpLifecycleStatus,
+        _target_status: McpLifecycleStatus,
+    ) -> McpResult<u64> {
+        unsupported("set_categories_status")
     }
 
     async fn apply_category_order(&self, _tenant_id: u64, _orders: &[(u64, i32)]) -> McpResult<()> {

@@ -6,5 +6,5 @@ export interface UpdateMcpServerCategoryCommand {
   icon_ref?: string | null;
   tags?: string[];
   attributes?: Record<string, string>;
-  lifecycle_status?: string;
+  lifecycle_status?: 'draft' | 'active' | 'disabled' | 'archived';
 }

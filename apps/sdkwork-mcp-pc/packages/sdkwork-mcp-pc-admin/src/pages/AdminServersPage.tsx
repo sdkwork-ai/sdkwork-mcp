@@ -15,8 +15,10 @@ import {
   getAdminVisibilityPolicy,
   listAdminCategories,
   listAdminServers,
+  setAdminServersStatus,
   useAsyncResource,
   useMCPClients,
+  updateAdminServer,
   updateAdminVisibilityPolicy,
   type AdminServerListFilters,
   type McpServerCategoryRecord,
@@ -39,6 +41,29 @@ function roleSummary(copy: McpAdminCopy, codes: readonly string[] | null | undef
 
 /** One row of the admin server inventory, as the list endpoint returns it. */
 type OwnedServer = McpServerRecord;
+
+/** Lifecycle badge tone: active is published, disabled is closed to the market. */
+function lifecycleTone(status: string): 'success' | 'danger' | 'warning' | 'neutral' {
+  switch (status) {
+    case 'active':
+      return 'success';
+    case 'disabled':
+    case 'deleted':
+      return 'danger';
+    case 'archived':
+      return 'warning';
+    default:
+      return 'neutral';
+  }
+}
+
+/** Statuses the admin lifecycle filter offers; soft-deleted rows are never listable. */
+const ADMIN_LIFECYCLE_FILTERS: readonly Exclude<OwnedServer['lifecycle_status'], 'deleted'>[] = [
+  'draft',
+  'active',
+  'disabled',
+  'archived',
+];
 
 type McpMediaPreviewService = ReturnType<typeof createMcpServerMediaImageService>;
 
@@ -205,6 +230,11 @@ export function AdminServersPage({
   const [deleting, setDeleting] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
+  const [lifecycleFilter, setLifecycleFilter] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [bulkTarget, setBulkTarget] = useState<'active' | 'disabled' | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [statusSavingKey, setStatusSavingKey] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_ADMIN_LIST_PAGE_SIZE);
   const [policy, setPolicy] = useState<VisibilityPolicyRecord | null>(null);
@@ -224,8 +254,14 @@ export function AdminServersPage({
       pageSize,
       ...(isBlank(trim(keyword)) ? {} : { q: trim(keyword) }),
       ...(isBlank(trim(categoryCode)) ? {} : { categoryCode: trim(categoryCode) }),
+      ...(lifecycleFilter === ''
+        ? {}
+        : {
+            lifecycleStatus:
+              lifecycleFilter as Exclude<OwnedServer['lifecycle_status'], 'deleted'>,
+          }),
     }),
-    [page, pageSize, keyword, categoryCode],
+    [page, pageSize, keyword, categoryCode, lifecycleFilter],
   );
 
   const { data: serverPage, error: loadError, loading, reload } = useAsyncResource(
@@ -287,6 +323,11 @@ export function AdminServersPage({
     setPage(1);
   }
 
+  function changeLifecycleFilter(next: string) {
+    setLifecycleFilter(next);
+    setPage(1);
+  }
+
   function changePageSize(next: number) {
     setPageSize(next);
     setPage(1);
@@ -300,6 +341,48 @@ export function AdminServersPage({
       setPage(totalPages);
     }
   }, [page, totalPages]);
+
+  /** Single-row enable/disable: only the published/closed pair toggles. */
+  async function toggleServerStatus(server: OwnedServer) {
+    const next = server.lifecycle_status === 'active' ? 'disabled' : 'active';
+    setStatusSavingKey(server.server_key);
+    setError(null);
+    setNotice(null);
+    try {
+      await updateAdminServer(clients, server.server_key, { lifecycle_status: next });
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setStatusSavingKey(null);
+    }
+  }
+
+  /** Tenant-wide bulk flip in one backend statement, narrowed to the
+   * category filter when one is selected. */
+  async function confirmBulkStatus() {
+    if (!bulkTarget) {
+      return;
+    }
+    setBulkSaving(true);
+    setError(null);
+    try {
+      const result = await setAdminServersStatus(clients, {
+        lifecycle_status: bulkTarget,
+        ...(isBlank(trim(categoryCode)) ? {} : { category_code: trim(categoryCode) }),
+      });
+      setNotice(
+        copy.servers.bulk.done(result.updated_count, mcpAdminLabel(copy, 'lifecycle', bulkTarget)),
+      );
+      setBulkTarget(null);
+      setPage(1);
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBulkSaving(false);
+    }
+  }
 
   async function confirmDelete() {
     if (!deleteTarget) {
@@ -325,8 +408,15 @@ export function AdminServersPage({
     setActiveView(view);
     setCreateOpen(false);
     setDeleteTarget(null);
+    setBulkTarget(null);
+    setNotice(null);
     setError(null);
   }
+
+  /** Scope phrase for the bulk confirm copy: the selected category narrows the flip. */
+  const bulkScopeLabel = isBlank(trim(categoryCode))
+    ? copy.servers.bulk.scopeAll
+    : copy.servers.bulk.scopeCategory(trim(categoryCode));
 
   /*
    * One control row: the view switch on the left, the active view's primary
@@ -359,13 +449,31 @@ export function AdminServersPage({
       </nav>
       <div className="admin-page-tabs__actions">
         {activeView === 'catalog' ? (
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => setCreateOpen(true)}
-          >
-            {copy.servers.create}
-          </button>
+          <>
+            <button
+              type="button"
+              className="admin-button"
+              disabled={bulkSaving || statusSavingKey != null}
+              onClick={() => setBulkTarget('active')}
+            >
+              {copy.servers.bulk.enableAll}
+            </button>
+            <button
+              type="button"
+              className="admin-button"
+              disabled={bulkSaving || statusSavingKey != null}
+              onClick={() => setBulkTarget('disabled')}
+            >
+              {copy.servers.bulk.disableAll}
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setCreateOpen(true)}
+            >
+              {copy.servers.create}
+            </button>
+          </>
         ) : (
           <>
             {/* The curated list's search is a control of the tab strip, not a
@@ -416,6 +524,23 @@ export function AdminServersPage({
         </div>
       ) : null}
 
+      {notice ? (
+        <div
+          className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+          role="status"
+        >
+          <span className="min-w-0 flex-1">{notice}</span>
+          <button
+            aria-label={copy.common.cancel}
+            className="rounded p-0.5 text-emerald-700/70 hover:text-emerald-900 dark:text-emerald-300/70 dark:hover:text-emerald-100"
+            onClick={() => setNotice(null)}
+            type="button"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+
       <div className="data-surface">
         {/* Catalog filters: keyword, category, and the operator's role scope.
             They narrow the list endpoint itself, so the totals and the visible
@@ -448,6 +573,23 @@ export function AdminServersPage({
                 {activeCategoryOptions(categories, categoryCode).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin-field admin-field--compact">
+              <span className="admin-field__label">
+                {copy.servers.filters.lifecycleLabel}
+              </span>
+              <select
+                className="admin-control"
+                value={lifecycleFilter}
+                onChange={(event) => changeLifecycleFilter(event.target.value)}
+              >
+                <option value="">{copy.servers.filters.allLifecycles}</option>
+                {ADMIN_LIFECYCLE_FILTERS.map((status) => (
+                  <option key={status} value={status}>
+                    {mcpAdminLabel(copy, 'lifecycle', status)}
                   </option>
                 ))}
               </select>
@@ -545,12 +687,30 @@ export function AdminServersPage({
                         {mcpAdminLabel(copy, 'health', server.health_status)}
                       </Badge>
                     </td>
-                    <td>{mcpAdminLabel(copy, 'lifecycle', server.lifecycle_status)}</td>
+                    <td>
+                      <Badge tone={lifecycleTone(server.lifecycle_status)}>
+                        {mcpAdminLabel(copy, 'lifecycle', server.lifecycle_status)}
+                      </Badge>
+                    </td>
                     <td>{mcpAdminLabel(copy, 'visibility', server.visibility)}</td>
                     <td>{roleSummary(copy, server.allowed_role_codes)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-2">
                         {serverActions?.(server)}
+                        {server.lifecycle_status === 'active' ||
+                        server.lifecycle_status === 'disabled' ? (
+                          <Button
+                            variant="secondary"
+                            disabled={statusSavingKey === server.server_key || bulkSaving}
+                            onClick={() => {
+                              void toggleServerStatus(server);
+                            }}
+                          >
+                            {server.lifecycle_status === 'active'
+                              ? copy.servers.actions.disable
+                              : copy.servers.actions.enable}
+                          </Button>
+                        ) : null}
                         <Button variant="danger" onClick={() => setDeleteTarget(server)}>
                           {copy.common.delete}
                         </Button>
@@ -599,6 +759,29 @@ export function AdminServersPage({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
           void confirmDelete();
+        }}
+      />
+
+      <ConfirmModal
+        open={bulkTarget != null}
+        title={
+          bulkTarget === 'active'
+            ? copy.servers.bulk.enableAllTitle
+            : copy.servers.bulk.disableAllTitle
+        }
+        description={
+          bulkTarget === 'active'
+            ? copy.servers.bulk.enableAllDescription(bulkScopeLabel)
+            : copy.servers.bulk.disableAllDescription(bulkScopeLabel)
+        }
+        confirmLabel={
+          bulkTarget === 'active' ? copy.servers.bulk.enableAll : copy.servers.bulk.disableAll
+        }
+        cancelLabel={copy.common.cancel}
+        busy={bulkSaving}
+        onCancel={() => setBulkTarget(null)}
+        onConfirm={() => {
+          void confirmBulkStatus();
         }}
       />
     </div>

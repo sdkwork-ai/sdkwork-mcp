@@ -83,13 +83,16 @@ pub trait McpRepository: Send + Sync {
     async fn list_servers(&self, tenant_id: u64) -> McpResult<Vec<McpServerRecord>>;
     /// Admin server listing, filtered and windowed by the store.
     ///
-    /// The view filter, the keyword and `limit`/`offset` all reach the database;
-    /// the returned total is the filtered row count, not the page size.
+    /// The view filter, the keyword, the optional `lifecycle_status` narrowing
+    /// and `limit`/`offset` all reach the database; the returned total is the
+    /// filtered row count, not the page size. Soft-deleted rows never appear,
+    /// whatever the status narrowing.
     async fn list_servers_page(
         &self,
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)>;
@@ -166,17 +169,30 @@ pub trait McpRepository: Send + Sync {
     async fn get_server_by_id(&self, tenant_id: u64, server_id: u64) -> McpResult<McpServerRecord>;
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord>;
     async fn delete_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord>;
+    /// Tenant-wide bulk status flip in one statement: every live server whose
+    /// status is `source` moves to `target`, optionally narrowed to one
+    /// category code. Returns the number of rows moved; rows already at the
+    /// target status are untouched, so a repeated call reports `0`.
+    async fn set_servers_status(
+        &self,
+        tenant_id: u64,
+        source_status: McpLifecycleStatus,
+        target_status: McpLifecycleStatus,
+        category_code: Option<&str>,
+    ) -> McpResult<u64>;
 
     async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>>;
     /// Admin category listing, filtered and windowed by the store.
     ///
-    /// The category selector, the keyword and `limit`/`offset` all reach the
-    /// database; the returned total is the filtered row count.
+    /// The category selector, the keyword, the optional `lifecycle_status`
+    /// narrowing and `limit`/`offset` all reach the database; the returned
+    /// total is the filtered row count. Soft-deleted rows never appear.
     async fn list_categories_page(
         &self,
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)>;
@@ -212,6 +228,15 @@ pub trait McpRepository: Send + Sync {
         tenant_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord>;
+    /// Tenant-wide bulk category status flip in one statement, scoped to the
+    /// caller's own tenant rows (platform rows at tenant `0` are never moved).
+    /// Returns the number of rows moved.
+    async fn set_categories_status(
+        &self,
+        tenant_id: u64,
+        source_status: McpLifecycleStatus,
+        target_status: McpLifecycleStatus,
+    ) -> McpResult<u64>;
     /// Rewrites `(ids, sort_order)` rows of one sibling group in a single
     /// statement. The caller has already computed the complete new order.
     async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()>;
@@ -232,12 +257,13 @@ pub trait McpRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpCatalogEntryRecord>, i64)>;
-    /// One catalog entry by `entry_key`, nested with its server mounts and
-    /// prompts.
+    /// One published catalog entry by `entry_key`, nested with its server
+    /// mounts and prompts.
     ///
-    /// Unlike [`McpRepository::list_catalog_entries`] this read is not limited
-    /// to published rows, so an operator can open a draft; `None` reports a key
-    /// the tenant does not hold instead of inventing an empty entry.
+    /// The read shares the list's published gate (`lifecycle_status = active`
+    /// and `published`): a draft, disabled or unpublished entry is reported as
+    /// `None` instead of leaking through a guessed key. `None` also reports a
+    /// key the tenant does not hold.
     async fn get_catalog_entry(
         &self,
         tenant_id: u64,
@@ -441,18 +467,27 @@ impl<R: McpRepository> McpService<R> {
         self.repository.list_servers(tenant_id).await
     }
 
-    /// Admin server page: the store applies the view filter, the keyword and
-    /// the page window, and returns the filtered total with the page rows.
+    /// Admin server page: the store applies the view filter, the keyword, the
+    /// optional lifecycle narrowing and the page window, and returns the
+    /// filtered total with the page rows.
     pub async fn list_servers_page(
         &self,
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
         self.repository
-            .list_servers_page(tenant_id, filter, keyword, limit, offset)
+            .list_servers_page(
+                tenant_id,
+                filter,
+                keyword,
+                lifecycle_status,
+                limit,
+                offset,
+            )
             .await
     }
 
@@ -594,6 +629,27 @@ impl<R: McpRepository> McpService<R> {
         self.repository.delete_server(tenant_id, server_key).await
     }
 
+    /// Tenant-wide bulk enable/disable: every live server at the source
+    /// status paired with `target_status` moves to the target in one store
+    /// statement, optionally narrowed to one category. Only the
+    /// `active`/`disabled` pair is accepted; drafts and archived rows are
+    /// never moved by a bulk command.
+    pub async fn set_servers_status(
+        &self,
+        tenant_id: u64,
+        target_status: McpLifecycleStatus,
+        category_code: Option<&str>,
+    ) -> McpResult<u64> {
+        let source_status = target_status.bulk_source_status().ok_or_else(|| {
+            McpServiceError::InvalidArgument(
+                "target lifecycle_status must be active or disabled".to_string(),
+            )
+        })?;
+        self.repository
+            .set_servers_status(tenant_id, source_status, target_status, category_code)
+            .await
+    }
+
     pub async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
         self.repository.list_categories(tenant_id).await
     }
@@ -644,17 +700,26 @@ impl<R: McpRepository> McpService<R> {
     }
 
     /// Admin category page: the store applies the category selector, the
-    /// keyword and the page window, and returns the filtered total.
+    /// keyword, the optional lifecycle narrowing and the page window, and
+    /// returns the filtered total.
     pub async fn list_categories_page(
         &self,
         tenant_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
         self.repository
-            .list_categories_page(tenant_id, filter, keyword, limit, offset)
+            .list_categories_page(
+                tenant_id,
+                filter,
+                keyword,
+                lifecycle_status,
+                limit,
+                offset,
+            )
             .await
     }
 
@@ -779,6 +844,23 @@ impl<R: McpRepository> McpService<R> {
             record.parent_id,
         )?;
         self.repository.upsert_category(record).await
+    }
+
+    /// Tenant-wide bulk category enable/disable, scoped to the caller's own
+    /// tenant rows. Only the `active`/`disabled` pair is accepted.
+    pub async fn set_categories_status(
+        &self,
+        tenant_id: u64,
+        target_status: McpLifecycleStatus,
+    ) -> McpResult<u64> {
+        let source_status = target_status.bulk_source_status().ok_or_else(|| {
+            McpServiceError::InvalidArgument(
+                "target lifecycle_status must be active or disabled".to_string(),
+            )
+        })?;
+        self.repository
+            .set_categories_status(tenant_id, source_status, target_status)
+            .await
     }
 
     /// Soft-deletes one category after refusing to orphan a subtree or the

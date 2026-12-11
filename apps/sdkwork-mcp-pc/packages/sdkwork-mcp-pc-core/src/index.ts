@@ -70,6 +70,8 @@ export {
   createAdminServer,
   updateAdminServer,
   deleteAdminServer,
+  setAdminServersStatus,
+  setAdminCategoriesStatus,
   listAdminConnectors,
   upsertAdminConnector,
   deleteAdminConnector,

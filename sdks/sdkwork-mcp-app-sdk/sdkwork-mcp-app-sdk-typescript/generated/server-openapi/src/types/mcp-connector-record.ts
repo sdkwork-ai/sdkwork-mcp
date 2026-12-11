@@ -5,6 +5,6 @@ export interface McpConnectorRecord {
   connector_key: string;
   transport: string;
   publish_status: string;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
   endpoint_url?: string | null;
 }

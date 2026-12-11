@@ -11,5 +11,5 @@ export interface McpServerCategoryRecord {
   tags?: string[];
   /** Free-form category attributes keyed by operator-defined names. */
   attributes?: Record<string, string>;
-  lifecycle_status: string;
+  lifecycle_status: 'draft' | 'active' | 'disabled' | 'archived' | 'deleted';
 }

@@ -5,6 +5,7 @@ import {
   deleteAdminCategory,
   listAdminCategories,
   moveAdminCategory,
+  setAdminCategoriesStatus,
   updateAdminCategory,
   useMCPClients,
   type McpServerCategoryRecord,
@@ -18,7 +19,7 @@ import {
 import { mcpAdminLabel, useMcpAdminCopy } from '../copy/mcpAdminCopy';
 
 const MAX_DEPTH = 5;
-const STATUS_TABS = ['all', 'active', 'draft', 'disabled', 'deprecated', 'archived'] as const;
+const STATUS_TABS = ['all', 'active', 'draft', 'disabled', 'archived'] as const;
 type StatusTab = (typeof STATUS_TABS)[number];
 
 function errorMessage(cause: unknown): string {
@@ -86,6 +87,8 @@ export function AdminCategoriesPage() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [editor, setEditor] = useState<AdminCategoryEditorState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<McpServerCategoryRecord | null>(null);
+  const [bulkTarget, setBulkTarget] = useState<'active' | 'disabled' | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_ADMIN_LIST_PAGE_SIZE);
@@ -136,7 +139,6 @@ export function AdminCategoriesPage() {
       active: 0,
       draft: 0,
       disabled: 0,
-      deprecated: 0,
       archived: 0,
     };
     for (const category of categories) {
@@ -285,6 +287,30 @@ export function AdminCategoriesPage() {
     );
   };
 
+  /** Tenant-wide bulk category flip in one backend statement. */
+  const confirmBulkStatus = async () => {
+    const target = bulkTarget;
+    if (!target) return;
+    setBulkSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await setAdminCategoriesStatus(clients, { lifecycle_status: target });
+      setNotice(
+        copy.categories.bulk.done(
+          result.updated_count,
+          mcpAdminLabel(copy, 'lifecycle', target),
+        ),
+      );
+      setBulkTarget(null);
+      await load(true);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const confirmDelete = async () => {
     const target = deleteTarget;
     if (!target) return;
@@ -305,7 +331,7 @@ export function AdminCategoriesPage() {
 
   const statusTabs: { value: StatusTab; label: string; count: number }[] = [
     { value: 'all', label: copy.categories.statusAll, count: categories.length },
-    ...(['active', 'draft', 'disabled', 'deprecated', 'archived'] as const).map((status) => ({
+    ...(['active', 'draft', 'disabled', 'archived'] as const).map((status) => ({
       value: status as StatusTab,
       label: mcpAdminLabel(copy, 'lifecycle', status),
       count: statusCounts[status],
@@ -318,6 +344,22 @@ export function AdminCategoriesPage() {
         dense
         actions={(
           <>
+            <Button
+              disabled={loading || bulkSaving}
+              onClick={() => setBulkTarget('active')}
+              type="button"
+              variant="secondary"
+            >
+              {copy.categories.bulk.enableAll}
+            </Button>
+            <Button
+              disabled={loading || bulkSaving}
+              onClick={() => setBulkTarget('disabled')}
+              type="button"
+              variant="secondary"
+            >
+              {copy.categories.bulk.disableAll}
+            </Button>
             <Button
               disabled={loading}
               onClick={() => void load()}
@@ -687,6 +729,27 @@ export function AdminCategoriesPage() {
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => void confirmDelete()}
           title={copy.categories.actions.delete}
+        />
+      ) : null}
+
+      {bulkTarget ? (
+        <ConfirmDialog
+          cancelLabel={copy.common.cancel}
+          confirmLabel={
+            bulkTarget === 'active' ? copy.categories.bulk.enableAll : copy.categories.bulk.disableAll
+          }
+          description={
+            bulkTarget === 'active'
+              ? copy.categories.bulk.enableAllDescription
+              : copy.categories.bulk.disableAllDescription
+          }
+          onCancel={() => setBulkTarget(null)}
+          onConfirm={() => void confirmBulkStatus()}
+          title={
+            bulkTarget === 'active'
+              ? copy.categories.bulk.enableAllTitle
+              : copy.categories.bulk.disableAllTitle
+          }
         />
       ) : null}
     </section>

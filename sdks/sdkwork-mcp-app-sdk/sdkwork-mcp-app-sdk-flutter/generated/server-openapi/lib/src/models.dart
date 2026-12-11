@@ -2106,6 +2106,108 @@ class MoveMcpServerCategoryCommand {
   }
 }
 
+class SetMcpServersStatusCommand {
+  final String lifecycleStatus;
+  final String? categoryCode;
+
+  SetMcpServersStatusCommand({
+    required this.lifecycleStatus,
+    this.categoryCode
+  });
+
+  factory SetMcpServersStatusCommand.fromJson(Map<String, dynamic> json) {
+    return SetMcpServersStatusCommand(
+      lifecycleStatus: (() {
+        final value = json['lifecycle_status']?.toString();
+        if (value == null) {
+          throw FormatException('SetMcpServersStatusCommand.lifecycle_status is required');
+        }
+        return value;
+      })(),
+      categoryCode: json['category_code']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'lifecycle_status': lifecycleStatus,
+      'category_code': categoryCode,
+    };
+  }
+}
+
+class SetMcpCategoriesStatusCommand {
+  final String lifecycleStatus;
+
+  SetMcpCategoriesStatusCommand({
+    required this.lifecycleStatus
+  });
+
+  factory SetMcpCategoriesStatusCommand.fromJson(Map<String, dynamic> json) {
+    return SetMcpCategoriesStatusCommand(
+      lifecycleStatus: (() {
+        final value = json['lifecycle_status']?.toString();
+        if (value == null) {
+          throw FormatException('SetMcpCategoriesStatusCommand.lifecycle_status is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'lifecycle_status': lifecycleStatus,
+    };
+  }
+}
+
+class McpBulkSetStatusResult {
+  final int updatedCount;
+  final String sourceStatus;
+  final String targetStatus;
+
+  McpBulkSetStatusResult({
+    required this.updatedCount,
+    required this.sourceStatus,
+    required this.targetStatus
+  });
+
+  factory McpBulkSetStatusResult.fromJson(Map<String, dynamic> json) {
+    return McpBulkSetStatusResult(
+      updatedCount: (() {
+        final value = json['updated_count'];
+        if (value is! int) {
+          throw FormatException('McpBulkSetStatusResult.updated_count is required');
+        }
+        return value;
+      })(),
+      sourceStatus: (() {
+        final value = json['source_status']?.toString();
+        if (value == null) {
+          throw FormatException('McpBulkSetStatusResult.source_status is required');
+        }
+        return value;
+      })(),
+      targetStatus: (() {
+        final value = json['target_status']?.toString();
+        if (value == null) {
+          throw FormatException('McpBulkSetStatusResult.target_status is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'updated_count': updatedCount,
+      'source_status': sourceStatus,
+      'target_status': targetStatus,
+    };
+  }
+}
+
 class UpsertMcpConnectorCommand {
   final String connectorKey;
   final String transport;

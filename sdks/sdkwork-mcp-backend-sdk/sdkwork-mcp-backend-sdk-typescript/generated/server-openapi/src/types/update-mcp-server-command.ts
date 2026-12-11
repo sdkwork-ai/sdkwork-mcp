@@ -13,5 +13,5 @@ export interface UpdateMcpServerCommand {
   cover_ref?: string;
   /** Full replacement gallery: omitted leaves the screenshots unchanged; an empty array clears them. */
   screenshot_refs?: string[];
-  lifecycle_status?: string;
+  lifecycle_status?: 'draft' | 'active' | 'disabled' | 'archived';
 }
