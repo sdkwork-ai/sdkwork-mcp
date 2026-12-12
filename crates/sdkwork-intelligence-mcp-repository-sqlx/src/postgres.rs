@@ -115,8 +115,11 @@ const INVOCATION_PAGE_SQL: &str = r#"
 /// total is the filtered count while `LIMIT`/`OFFSET` return one page.
 ///
 /// `$2` is the normalized category code, `$3` the caller's IAM role scope,
-/// `$4` the lowercased keyword pattern, `$7` the optional lifecycle-status
-/// narrowing and `$8`/`$9` the page window. The role predicate is an admin
+/// `$4` the lowercased keyword pattern, `$5` the optional lifecycle-status
+/// narrowing and `$6`/`$7` the page window. Parameters stay consecutive:
+/// PostgreSQL counts the highest `$n` in the text, so a numbering gap makes
+/// the bind message short by the gap size and every call fails. The role
+/// predicate is an admin
 /// preview filter over the normalized grants: an empty scope keeps every row,
 /// otherwise open rows plus rows granting a named role. Soft-deleted rows
 /// (`lifecycle_status = 4`) never appear, whatever the narrowing.
@@ -151,9 +154,9 @@ const SERVER_PAGE_SQL: &str = r#"
            OR LOWER(COALESCE(description, '')) LIKE $4
            OR LOWER(COALESCE(category_code, '')) LIKE $4
            OR LOWER(tags_json::text) LIKE $4)
-      AND ($7::smallint IS NULL OR lifecycle_status = $7)
+      AND ($5::smallint IS NULL OR lifecycle_status = $5)
     ORDER BY updated_at DESC, server_key ASC
-    LIMIT $8 OFFSET $9
+    LIMIT $6 OFFSET $7
 "#;
 
 /// Tenant-wide bulk server status flip: one statement moves every live row
@@ -3424,7 +3427,7 @@ mod tests {
         for (sql, window, category, keyword, policy_predicate) in [
             (
                 SERVER_PAGE_SQL,
-                "LIMIT $8 OFFSET $9",
+                "LIMIT $6 OFFSET $7",
                 "$2",
                 "$4",
                 "cardinality($3::text[]) = 0",
@@ -3508,7 +3511,7 @@ mod tests {
     /// per row and a repeated call is a no-op.
     #[test]
     fn bulk_status_statements_flip_one_source_status_in_one_statement() {
-        assert!(SERVER_PAGE_SQL.contains("($7::smallint IS NULL OR lifecycle_status = $7)"));
+        assert!(SERVER_PAGE_SQL.contains("($5::smallint IS NULL OR lifecycle_status = $5)"));
         for sql in [SERVER_SET_STATUS_SQL, CATEGORY_SET_STATUS_SQL] {
             assert_eq!(
                 sql.matches("UPDATE ai_mcp_").count(),

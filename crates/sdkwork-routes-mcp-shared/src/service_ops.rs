@@ -23,7 +23,13 @@ impl From<McpServiceError> for ApiProblem {
             McpServiceError::NotFound(message) => ApiProblem::not_found(message),
             McpServiceError::InvalidArgument(message) => ApiProblem::bad_request(message),
             McpServiceError::Conflict(message) => ApiProblem::conflict(message),
-            McpServiceError::Repository(message) => ApiProblem::internal_server_error(message),
+            McpServiceError::Repository(message) => {
+                // The problem envelope masks internal detail from clients, so
+                // the server log is the only place the cause survives. Without
+                // this line a repository failure is an undebuggable HTTP 500.
+                tracing::error!(error = %message, "mcp repository operation failed");
+                ApiProblem::internal_server_error(message)
+            }
         }
     }
 }
