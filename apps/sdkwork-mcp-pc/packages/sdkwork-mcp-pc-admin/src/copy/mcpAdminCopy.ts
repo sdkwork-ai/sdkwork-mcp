@@ -184,8 +184,10 @@ const en = {
       allLifecycles: 'All statuses',
     },
     actions: {
+      edit: 'Edit',
       enable: 'Enable',
       disable: 'Disable',
+      more: 'More actions',
     },
     bulk: {
       enableAll: 'Enable all',
@@ -341,6 +343,7 @@ const en = {
       disable: 'Disable',
       moveUp: 'Move up',
       moveDown: 'Move down',
+      more: 'More actions',
       delete: 'Delete',
       expand: 'Expand',
       collapse: 'Collapse',
@@ -693,8 +696,10 @@ const zh: McpAdminCopy = {
       allLifecycles: '全部状态',
     },
     actions: {
+      edit: '编辑',
       enable: '启用',
       disable: '停用',
+      more: '更多操作',
     },
     bulk: {
       enableAll: '全部启用',
@@ -845,6 +850,7 @@ const zh: McpAdminCopy = {
       disable: '停用',
       moveUp: '上移',
       moveDown: '下移',
+      more: '更多操作',
       delete: '删除',
       expand: '展开',
       collapse: '收起',

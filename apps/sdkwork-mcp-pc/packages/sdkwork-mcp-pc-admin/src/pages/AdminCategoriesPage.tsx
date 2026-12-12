@@ -12,6 +12,7 @@ import {
 } from '@sdkwork/mcp-pc-core';
 
 import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from '../components/AdminListPagination';
+import { RowActionsMenu } from '../components/RowActionsMenu.tsx';
 import {
   AdminCategoryDrawer,
   type AdminCategoryEditorState,
@@ -627,16 +628,6 @@ export function AdminCategoriesPage() {
                           >
                             {copy.categories.actions.edit}
                           </Button>
-                          {depth < MAX_DEPTH - 1 ? (
-                            <Button
-                              disabled={isBusy}
-                              onClick={() => setEditor({ mode: 'create', parentId: record.id })}
-                              type="button"
-                              variant="secondary"
-                            >
-                              {copy.categories.actions.addChild}
-                            </Button>
-                          ) : null}
                           <Button
                             disabled={isBusy}
                             onClick={() => toggleStatus(record)}
@@ -652,34 +643,55 @@ export function AdminCategoriesPage() {
                               ? copy.categories.actions.disable
                               : copy.categories.actions.enable}
                           </Button>
-                          <Button
-                            aria-label={copy.categories.actions.moveUp}
-                            disabled={isBusy || !canMoveUp}
-                            onClick={() => moveCategory(record, 'up')}
-                            title={copy.categories.actions.moveUp}
-                            type="button"
-                            variant="ghost"
-                          >
-                            ↑
-                          </Button>
-                          <Button
-                            aria-label={copy.categories.actions.moveDown}
-                            disabled={isBusy || !canMoveDown}
-                            onClick={() => moveCategory(record, 'down')}
-                            title={copy.categories.actions.moveDown}
-                            type="button"
-                            variant="ghost"
-                          >
-                            ↓
-                          </Button>
-                          <Button
+                          <RowActionsMenu
                             disabled={isBusy}
-                            onClick={() => setDeleteTarget(record)}
-                            type="button"
-                            variant="danger"
-                          >
-                            {copy.categories.actions.delete}
-                          </Button>
+                            items={[
+                              ...(depth < MAX_DEPTH - 1
+                                ? [
+                                    {
+                                      key: 'add-child',
+                                      label: copy.categories.actions.addChild,
+                                      disabled: isBusy,
+                                      onSelect: () =>
+                                        setEditor({ mode: 'create', parentId: record.id }),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                key: 'move-up',
+                                label: copy.categories.actions.moveUp,
+                                disabled: isBusy || !canMoveUp,
+                                onSelect: () => moveCategory(record, 'up'),
+                              },
+                              {
+                                key: 'move-down',
+                                label: copy.categories.actions.moveDown,
+                                disabled: isBusy || !canMoveDown,
+                                onSelect: () => moveCategory(record, 'down'),
+                              },
+                              {
+                                key: 'delete',
+                                label: copy.categories.actions.delete,
+                                tone: 'danger',
+                                disabled: isBusy,
+                                onSelect: () => setDeleteTarget(record),
+                              },
+                            ]}
+                            label={copy.categories.actions.more}
+                            testId="mcp-category"
+                            trigger={({ open, toggle }) => (
+                              <Button
+                                aria-expanded={open}
+                                aria-haspopup="menu"
+                                disabled={isBusy}
+                                onClick={toggle}
+                                type="button"
+                                variant="secondary"
+                              >
+                                {copy.categories.actions.more}
+                              </Button>
+                            )}
+                          />
                         </div>
                       </td>
                     </tr>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { isBlank, trim } from '@sdkwork/utils';
 import {
   Badge,
@@ -28,6 +28,7 @@ import type { VisibilityPolicyRecord } from '@sdkwork/mcp-backend-sdk';
 
 import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from '../components/AdminListPagination';
 import { CreateMcpServerDrawer } from '../components/CreateMcpServerDrawer.tsx';
+import { RowActionsMenu } from '../components/RowActionsMenu.tsx';
 import { ConfirmModal } from '../components/SurfaceOverlay.tsx';
 import { mcpAdminLabel, useMcpAdminCopy, type McpAdminCopy } from '../copy/mcpAdminCopy';
 import { useMcpAdminServersBasePath } from '../routeContext';
@@ -224,6 +225,7 @@ export function AdminServersPage({
   const clients = useMCPClients();
   const copy = useMcpAdminCopy();
   const serversBasePath = useMcpAdminServersBasePath();
+  const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<OwnedServer | null>(null);
@@ -745,28 +747,59 @@ export function AdminServersPage({
                     </td>
                     <td>{mcpAdminLabel(copy, 'visibility', server.visibility)}</td>
                     <td>{roleSummary(copy, server.allowed_role_codes)}</td>
-                    <td>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {serverActions?.(server)}
-                        {server.lifecycle_status === 'active' ||
-                        server.lifecycle_status === 'disabled' ? (
+                      <td>
+                        <div className="flex flex-wrap items-center gap-2">
                           <Button
-                            variant="secondary"
                             disabled={statusSavingKey === server.server_key || bulkSaving}
-                            onClick={() => {
-                              void toggleServerStatus(server);
-                            }}
+                            onClick={() =>
+                              navigate(`${serversBasePath}/${encodeURIComponent(server.server_key)}`)
+                            }
+                            variant="secondary"
                           >
-                            {server.lifecycle_status === 'active'
-                              ? copy.servers.actions.disable
-                              : copy.servers.actions.enable}
+                            {copy.servers.actions.edit}
                           </Button>
-                        ) : null}
-                        <Button variant="danger" onClick={() => setDeleteTarget(server)}>
-                          {copy.common.delete}
-                        </Button>
-                      </div>
-                    </td>
+                          {server.lifecycle_status === 'active' ||
+                          server.lifecycle_status === 'disabled' ? (
+                            <Button
+                              variant="secondary"
+                              disabled={statusSavingKey === server.server_key || bulkSaving}
+                              onClick={() => {
+                                void toggleServerStatus(server);
+                              }}
+                            >
+                              {server.lifecycle_status === 'active'
+                                ? copy.servers.actions.disable
+                                : copy.servers.actions.enable}
+                            </Button>
+                          ) : null}
+                          <RowActionsMenu
+                            disabled={statusSavingKey === server.server_key || bulkSaving}
+                            items={[
+                              {
+                                key: 'delete',
+                                label: copy.common.delete,
+                                tone: 'danger',
+                                onSelect: () => setDeleteTarget(server),
+                              },
+                            ]}
+                            label={copy.servers.actions.more}
+                            testId="mcp-server"
+                            trigger={({ open, toggle }) => (
+                              <Button
+                                aria-expanded={open}
+                                aria-haspopup="menu"
+                                disabled={statusSavingKey === server.server_key || bulkSaving}
+                                onClick={toggle}
+                                variant="secondary"
+                              >
+                                {copy.servers.actions.more}
+                              </Button>
+                            )}
+                          >
+                            {serverActions?.(server)}
+                          </RowActionsMenu>
+                        </div>
+                      </td>
                   </tr>
                 ))}
               </tbody>
