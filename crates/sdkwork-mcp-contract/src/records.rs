@@ -22,7 +22,9 @@ pub struct McpServerCategoryRecord {
     #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
     pub category_code: String,
     pub name: String,
@@ -42,27 +44,40 @@ pub struct McpServerCategoryRecord {
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
+/// Wire note (`API_SPEC.md` §13.6): the numeric identity fields (`id`,
+/// `category_id`, connector ids, `version`) are decimal strings on the JSON
+/// boundary, matching [`McpServerCategoryRecord`]; seeded ids past 2^53
+/// cannot survive as JSON numbers in JavaScript clients.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpServerRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub owner_user_id: u64,
     pub server_key: String,
     pub name: String,
     pub description: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64::option")]
     pub category_id: Option<u64>,
     pub category_code: Option<String>,
     pub transport: McpTransportKind,
     pub visibility: McpVisibility,
     pub data_scope: McpDataScope,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64::option")]
     pub latest_connector_id: Option<u64>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64::option")]
     pub published_connector_id: Option<u64>,
     pub health_status: McpHealthStatus,
     pub last_checked_at: Option<String>,
@@ -82,20 +97,27 @@ pub struct McpServerRecord {
     pub screenshot_refs: Vec<String>,
     pub published_at: Option<String>,
     pub deprecated_at: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpConnectorRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub server_id: u64,
     pub connector_key: String,
     pub publish_status: McpPublishStatus,
@@ -110,21 +132,29 @@ pub struct McpConnectorRecord {
     pub retry_policy_json: String,
     pub config_hash: Option<String>,
     pub lifecycle_status: McpLifecycleStatus,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpToolRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub server_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub connector_id: u64,
     pub tool_key: String,
     pub name: String,
@@ -140,21 +170,29 @@ pub struct McpToolRecord {
     pub discovered_at: Option<String>,
     pub last_invoked_at: Option<String>,
     pub sort_weight: i32,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpResourceRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub server_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub connector_id: u64,
     pub resource_key: String,
     pub uri: String,
@@ -164,21 +202,29 @@ pub struct McpResourceRecord {
     pub enabled: bool,
     pub lifecycle_status: McpLifecycleStatus,
     pub discovered_at: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpPromptRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub server_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub connector_id: u64,
     pub prompt_key: String,
     pub name: String,
@@ -187,22 +233,31 @@ pub struct McpPromptRecord {
     pub enabled: bool,
     pub lifecycle_status: McpLifecycleStatus,
     pub discovered_at: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub created_by: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub updated_by: u64,
     pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpInvocationRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub id: u64,
     pub uuid: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub tenant_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub organization_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub user_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     pub server_id: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64::option")]
     pub connector_id: Option<u64>,
     pub invocation_kind: McpInvocationKind,
     pub target_key: String,
@@ -448,5 +503,61 @@ mod tests {
         let decoded: McpCatalogEntryRecord =
             serde_json::from_value(value).expect("catalog entry round-trips");
         assert_eq!(decoded, entry);
+    }
+
+    /// Regression: seeded server ids (18 digits) past 2^53 were serialized
+    /// as JSON numbers, so JavaScript clients silently rounded them and the
+    /// enterprise-admin connectors page rejected every row. Identity fields
+    /// must reach the wire as decimal strings (`API_SPEC.md` §13.6).
+    #[test]
+    fn server_record_serializes_string_ids_past_js_safe_integer() {
+        let record = McpServerRecord {
+            id: 535000000000000010,
+            uuid: "659db0fc-05a9-44a8-86da-3cef00f1e19b".to_string(),
+            tenant_id: 100001,
+            organization_id: 0,
+            owner_user_id: 1,
+            server_key: "mcp.sdkwork.calculator".to_string(),
+            name: "Calculator".to_string(),
+            description: None,
+            category_id: None,
+            category_code: Some("analysis".to_string()),
+            transport: McpTransportKind::StreamableHttp,
+            visibility: McpVisibility::Tenant,
+            data_scope: McpDataScope::Tenant,
+            latest_connector_id: Some(538000000000000010),
+            published_connector_id: None,
+            health_status: McpHealthStatus::Unknown,
+            last_checked_at: None,
+            last_error_masked: None,
+            lifecycle_status: McpLifecycleStatus::Draft,
+            tags: vec!["calculator".to_string()],
+            allowed_role_codes: Vec::new(),
+            icon_ref: None,
+            cover_ref: String::new(),
+            screenshot_refs: Vec::new(),
+            published_at: None,
+            deprecated_at: None,
+            version: 0,
+            created_at: "2026-11-02T16:00:00Z".to_string(),
+            updated_at: "2026-11-02T16:00:00Z".to_string(),
+            created_by: 1,
+            updated_by: 1,
+            deleted_at: None,
+        };
+
+        let value = serde_json::to_value(&record).expect("server record serializes");
+        assert_eq!(value["id"], json!("535000000000000010"));
+        assert_eq!(value["tenant_id"], json!("100001"));
+        assert_eq!(value["organization_id"], json!("0"));
+        assert_eq!(value["owner_user_id"], json!("1"));
+        assert_eq!(value["category_id"], json!(null));
+        assert_eq!(value["latest_connector_id"], json!("538000000000000010"));
+        assert_eq!(value["published_connector_id"], json!(null));
+        assert_eq!(value["version"], json!("0"));
+
+        let decoded: McpServerRecord =
+            serde_json::from_value(value).expect("server record round-trips");
+        assert_eq!(decoded, record);
     }
 }

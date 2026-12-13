@@ -54,6 +54,34 @@ pub struct AppState<R: sdkwork_intelligence_mcp_service::McpRepository> {
     pub readiness: Option<DbReadinessCheck>,
 }
 
+/// Accepts both the int64-string wire form (`"123"`) and the legacy numeric
+/// form (`123`) for int64 identity references (`API_SPEC.md` §13.6).
+mod optional_u64_string {
+    use serde::{Deserialize, Deserializer};
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+        match value {
+            None | Some(serde_json::Value::Null) => Ok(None),
+            Some(serde_json::Value::String(text)) => text
+                .trim()
+                .parse::<u64>()
+                .map(Some)
+                .map_err(serde::de::Error::custom),
+            Some(serde_json::Value::Number(number)) => number
+                .as_u64()
+                .map(Some)
+                .ok_or_else(|| serde::de::Error::custom("id must be an unsigned integer")),
+            _ => Err(serde::de::Error::custom(
+                "id must be a decimal string or an unsigned integer",
+            )),
+        }
+    }
+}
+
 /// App-api self-service server creation. Visibility is forced to tenant; the
 /// marketplace publication scope is admin-managed through the backend surface.
 #[derive(Debug, Deserialize)]
@@ -62,6 +90,7 @@ struct CreateOwnServerRequest {
     name: String,
     description: Option<String>,
     transport: McpTransportKind,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     category_id: Option<u64>,
     category_code: Option<String>,
     tags: Vec<String>,
@@ -78,6 +107,7 @@ struct UpdateOwnServerRequest {
     name: Option<String>,
     description: Option<String>,
     transport: Option<McpTransportKind>,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     category_id: Option<u64>,
     category_code: Option<String>,
     tags: Option<Vec<String>>,
@@ -371,6 +401,9 @@ const CATALOG_SNAPSHOT_MAX_ENTRIES: i64 = 1_000;
 #[serde(rename_all = "camelCase")]
 struct CatalogSnapshotBody {
     /// The snapshot revision; `0` when the deployment published none.
+    /// Decimal string on the wire (`API_SPEC.md` §13.6): 64-bit revisions
+    /// must not cross the JSON boundary as numbers.
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
     generation: u64,
     entries: Vec<McpCatalogEntryRecord>,
 }
@@ -1389,7 +1422,7 @@ mod tests {
             Some("\"7\"")
         );
         let body = response_json(response).await;
-        assert_eq!(body["data"]["generation"], 7);
+        assert_eq!(body["data"]["generation"], "7");
         let entry = &body["data"]["entries"][0];
         assert_eq!(entry["entry_key"], "mcp.demo.alpha");
         assert_eq!(entry["category_name"], "Data retrieval");
@@ -1432,7 +1465,7 @@ mod tests {
         stale.insert(header::IF_NONE_MATCH, HeaderValue::from_static("\"6\""));
         let response = catalog_snapshot_response(&request_context(), &stale, body());
         assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(response_json(response).await["data"]["generation"], 7);
+        assert_eq!(response_json(response).await["data"]["generation"], "7");
     }
 
     /// A deployment without a published snapshot answers the body once and

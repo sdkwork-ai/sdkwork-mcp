@@ -593,12 +593,12 @@ class McpServerCategoryRecord {
 }
 
 class McpServerRecord {
-  final int id;
+  final String id;
   final String uuid;
   final String serverKey;
   final String name;
   final String? description;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryCode;
   final String transport;
   final String visibility;
@@ -634,8 +634,8 @@ class McpServerRecord {
   factory McpServerRecord.fromJson(Map<String, dynamic> json) {
     return McpServerRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpServerRecord.id is required');
         }
         return value;
@@ -662,7 +662,7 @@ class McpServerRecord {
         return value;
       })(),
       description: json['description']?.toString(),
-      categoryId: json['category_id'] is int ? json['category_id'] : null,
+      categoryId: json['category_id']?.toString(),
       categoryCode: json['category_code']?.toString(),
       transport: (() {
         final value = json['transport']?.toString();
@@ -758,9 +758,9 @@ class McpServerRecord {
 }
 
 class McpConnectorRecord {
-  final int id;
+  final String id;
   final String uuid;
-  final int serverId;
+  final String serverId;
   final String connectorKey;
   final String transport;
   final String publishStatus;
@@ -781,8 +781,8 @@ class McpConnectorRecord {
   factory McpConnectorRecord.fromJson(Map<String, dynamic> json) {
     return McpConnectorRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpConnectorRecord.id is required');
         }
         return value;
@@ -795,8 +795,8 @@ class McpConnectorRecord {
         return value;
       })(),
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('McpConnectorRecord.server_id is required');
         }
         return value;
@@ -848,10 +848,10 @@ class McpConnectorRecord {
 }
 
 class McpToolRecord {
-  final int id;
+  final String id;
   final String uuid;
-  final int serverId;
-  final int connectorId;
+  final String serverId;
+  final String connectorId;
   final String toolKey;
   final String name;
   final String? description;
@@ -877,8 +877,8 @@ class McpToolRecord {
   factory McpToolRecord.fromJson(Map<String, dynamic> json) {
     return McpToolRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpToolRecord.id is required');
         }
         return value;
@@ -891,15 +891,15 @@ class McpToolRecord {
         return value;
       })(),
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('McpToolRecord.server_id is required');
         }
         return value;
       })(),
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('McpToolRecord.connector_id is required');
         }
         return value;
@@ -956,10 +956,10 @@ class McpToolRecord {
 }
 
 class McpResourceRecord {
-  final int id;
+  final String id;
   final String uuid;
-  final int serverId;
-  final int connectorId;
+  final String serverId;
+  final String connectorId;
   final String resourceKey;
   final String uri;
   final String name;
@@ -981,8 +981,8 @@ class McpResourceRecord {
   factory McpResourceRecord.fromJson(Map<String, dynamic> json) {
     return McpResourceRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpResourceRecord.id is required');
         }
         return value;
@@ -995,15 +995,15 @@ class McpResourceRecord {
         return value;
       })(),
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('McpResourceRecord.server_id is required');
         }
         return value;
       })(),
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('McpResourceRecord.connector_id is required');
         }
         return value;
@@ -1062,10 +1062,10 @@ class McpResourceRecord {
 }
 
 class McpPromptRecord {
-  final int id;
+  final String id;
   final String uuid;
-  final int serverId;
-  final int connectorId;
+  final String serverId;
+  final String connectorId;
   final String promptKey;
   final String name;
   final bool enabled;
@@ -1085,8 +1085,8 @@ class McpPromptRecord {
   factory McpPromptRecord.fromJson(Map<String, dynamic> json) {
     return McpPromptRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpPromptRecord.id is required');
         }
         return value;
@@ -1099,15 +1099,15 @@ class McpPromptRecord {
         return value;
       })(),
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('McpPromptRecord.server_id is required');
         }
         return value;
       })(),
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('McpPromptRecord.connector_id is required');
         }
         return value;
@@ -1545,9 +1545,9 @@ class McpCatalogPromptRecord {
 }
 
 class McpInvocationRecord {
-  final int id;
+  final String id;
   final String uuid;
-  final int serverId;
+  final String serverId;
   final String invocationKind;
   final String targetKey;
   final String? requestId;
@@ -1572,8 +1572,8 @@ class McpInvocationRecord {
   factory McpInvocationRecord.fromJson(Map<String, dynamic> json) {
     return McpInvocationRecord(
       id: (() {
-        final value = json['id'];
-        if (value is! int) {
+        final value = json['id']?.toString();
+        if (value == null) {
           throw FormatException('McpInvocationRecord.id is required');
         }
         return value;
@@ -1586,8 +1586,8 @@ class McpInvocationRecord {
         return value;
       })(),
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('McpInvocationRecord.server_id is required');
         }
         return value;
@@ -1643,8 +1643,8 @@ class McpInvocationRecord {
 }
 
 class AppendMcpInvocationCommand {
-  final int serverId;
-  final int? connectorId;
+  final String serverId;
+  final String? connectorId;
   final String invocationKind;
   final String targetKey;
   final String? requestId;
@@ -1674,13 +1674,13 @@ class AppendMcpInvocationCommand {
   factory AppendMcpInvocationCommand.fromJson(Map<String, dynamic> json) {
     return AppendMcpInvocationCommand(
       serverId: (() {
-        final value = json['server_id'];
-        if (value is! int) {
+        final value = json['server_id']?.toString();
+        if (value == null) {
           throw FormatException('AppendMcpInvocationCommand.server_id is required');
         }
         return value;
       })(),
-      connectorId: json['connector_id'] is int ? json['connector_id'] : null,
+      connectorId: json['connector_id']?.toString(),
       invocationKind: (() {
         final value = json['invocation_kind']?.toString();
         if (value == null) {
@@ -1730,7 +1730,7 @@ class CreateMcpServerCommand {
   final String? description;
   final String transport;
   final String? visibility;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryCode;
   final List<String>? tags;
   final List<String>? allowedRoleCodes;
@@ -1778,7 +1778,7 @@ class CreateMcpServerCommand {
         return value;
       })(),
       visibility: json['visibility']?.toString(),
-      categoryId: json['category_id'] is int ? json['category_id'] : null,
+      categoryId: json['category_id']?.toString(),
       categoryCode: json['category_code']?.toString(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
@@ -1838,7 +1838,7 @@ class UpdateMcpServerCommand {
   final String? description;
   final String? transport;
   final String? visibility;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryCode;
   final List<String>? tags;
   final List<String>? allowedRoleCodes;
@@ -1868,7 +1868,7 @@ class UpdateMcpServerCommand {
       description: json['description']?.toString(),
       transport: json['transport']?.toString(),
       visibility: json['visibility']?.toString(),
-      categoryId: json['category_id'] is int ? json['category_id'] : null,
+      categoryId: json['category_id']?.toString(),
       categoryCode: json['category_code']?.toString(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
@@ -2289,7 +2289,7 @@ class CreateOwnMcpServerCommand {
   final String name;
   final String? description;
   final String transport;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryCode;
   final List<String>? tags;
   final String? iconRef;
@@ -2333,7 +2333,7 @@ class CreateOwnMcpServerCommand {
         }
         return value;
       })(),
-      categoryId: json['category_id'] is int ? json['category_id'] : null,
+      categoryId: json['category_id']?.toString(),
       categoryCode: json['category_code']?.toString(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
@@ -2380,7 +2380,7 @@ class UpdateOwnMcpServerCommand {
   final String? name;
   final String? description;
   final String? transport;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryCode;
   final List<String>? tags;
   final String? iconRef;
@@ -2404,7 +2404,7 @@ class UpdateOwnMcpServerCommand {
       name: json['name']?.toString(),
       description: json['description']?.toString(),
       transport: json['transport']?.toString(),
-      categoryId: json['category_id'] is int ? json['category_id'] : null,
+      categoryId: json['category_id']?.toString(),
       categoryCode: json['category_code']?.toString(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
@@ -2515,7 +2515,7 @@ class UpsertOwnMcpConnectorCommand {
 }
 
 class UpsertMcpToolCommand {
-  final int connectorId;
+  final String connectorId;
   final String toolKey;
   final String name;
   final String? description;
@@ -2542,8 +2542,8 @@ class UpsertMcpToolCommand {
   factory UpsertMcpToolCommand.fromJson(Map<String, dynamic> json) {
     return UpsertMcpToolCommand(
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('UpsertMcpToolCommand.connector_id is required');
         }
         return value;
@@ -2589,7 +2589,7 @@ class UpsertMcpToolCommand {
 }
 
 class UpsertMcpResourceCommand {
-  final int connectorId;
+  final String connectorId;
   final String resourceKey;
   final String uri;
   final String name;
@@ -2610,8 +2610,8 @@ class UpsertMcpResourceCommand {
   factory UpsertMcpResourceCommand.fromJson(Map<String, dynamic> json) {
     return UpsertMcpResourceCommand(
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('UpsertMcpResourceCommand.connector_id is required');
         }
         return value;
@@ -2657,7 +2657,7 @@ class UpsertMcpResourceCommand {
 }
 
 class UpsertMcpPromptCommand {
-  final int connectorId;
+  final String connectorId;
   final String promptKey;
   final String name;
   final String? description;
@@ -2676,8 +2676,8 @@ class UpsertMcpPromptCommand {
   factory UpsertMcpPromptCommand.fromJson(Map<String, dynamic> json) {
     return UpsertMcpPromptCommand(
       connectorId: (() {
-        final value = json['connector_id'];
-        if (value is! int) {
+        final value = json['connector_id']?.toString();
+        if (value == null) {
           throw FormatException('UpsertMcpPromptCommand.connector_id is required');
         }
         return value;

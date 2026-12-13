@@ -67,6 +67,7 @@ struct CreateServerRequest {
     description: Option<String>,
     transport: McpTransportKind,
     visibility: Option<McpVisibility>,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     category_id: Option<u64>,
     category_code: Option<String>,
     tags: Vec<String>,
@@ -84,6 +85,7 @@ struct UpdateServerRequest {
     description: Option<String>,
     transport: Option<McpTransportKind>,
     visibility: Option<McpVisibility>,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     category_id: Option<u64>,
     category_code: Option<String>,
     tags: Option<Vec<String>>,
@@ -158,16 +160,16 @@ struct UpdateCategoryRequest {
 }
 
 /// Accepts both the int64-string wire form (`"123"`) and the legacy numeric
-/// form (`123`) for category references, so old admin clients keep working
-/// while the OpenAPI/SDK contract moves to the platform int64-string shape.
+/// form (`123`) for int64 identity references, so old admin clients keep
+/// working while the OpenAPI/SDK contract uses the platform int64-string
+/// shape (`API_SPEC.md` §13.6). Seeded ids past 2^53 only survive as strings.
 mod optional_u64_string {
     use serde::{Deserialize, Deserializer};
 
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
+    fn parse_value<'de, D>(value: Option<serde_json::Value>) -> Result<Option<u64>, D::Error>
     where
         D: Deserializer<'de>,
     {
-        let value = Option::<serde_json::Value>::deserialize(deserializer)?;
         match value {
             None | Some(serde_json::Value::Null) => Ok(None),
             Some(serde_json::Value::String(text)) => text
@@ -178,11 +180,28 @@ mod optional_u64_string {
             Some(serde_json::Value::Number(number)) => number
                 .as_u64()
                 .map(Some)
-                .ok_or_else(|| serde::de::Error::custom("parent_id must be an unsigned integer")),
+                .ok_or_else(|| serde::de::Error::custom("id must be an unsigned integer")),
             _ => Err(serde::de::Error::custom(
-                "parent_id must be a decimal string or an unsigned integer",
+                "id must be a decimal string or an unsigned integer",
             )),
         }
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+        parse_value::<D>(value)
+    }
+
+    pub fn deserialize_required<'de, D>(deserializer: D) -> Result<u64, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        parse_value::<D>(Some(value))?
+            .ok_or_else(|| serde::de::Error::custom("id must not be null"))
     }
 }
 
@@ -225,6 +244,7 @@ struct UpsertConnectorRequest {
 
 #[derive(Debug, Deserialize)]
 struct UpsertToolRequest {
+    #[serde(deserialize_with = "optional_u64_string::deserialize_required")]
     connector_id: u64,
     tool_key: String,
     name: String,
@@ -239,6 +259,7 @@ struct UpsertToolRequest {
 
 #[derive(Debug, Deserialize)]
 struct UpsertResourceRequest {
+    #[serde(deserialize_with = "optional_u64_string::deserialize_required")]
     connector_id: u64,
     resource_key: String,
     uri: String,
@@ -250,6 +271,7 @@ struct UpsertResourceRequest {
 
 #[derive(Debug, Deserialize)]
 struct UpsertPromptRequest {
+    #[serde(deserialize_with = "optional_u64_string::deserialize_required")]
     connector_id: u64,
     prompt_key: String,
     name: String,
@@ -260,7 +282,9 @@ struct UpsertPromptRequest {
 
 #[derive(Debug, Deserialize)]
 struct AppendInvocationRequest {
+    #[serde(deserialize_with = "optional_u64_string::deserialize_required")]
     server_id: u64,
+    #[serde(default, deserialize_with = "optional_u64_string::deserialize")]
     connector_id: Option<u64>,
     invocation_kind: McpInvocationKind,
     target_key: String,
@@ -1808,5 +1832,30 @@ mod tests {
         )
         .await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    /// Int64 identity references cross the wire as decimal strings
+    /// (`API_SPEC.md` §13.6); seeded connector ids past 2^53 cannot be sent
+    /// as JSON numbers. The legacy numeric form still parses for small ids.
+    #[test]
+    fn upsert_requests_accept_int64_string_ids() {
+        let tool: UpsertToolRequest = serde_json::from_str(
+            r#"{"connector_id":"538000000000000010","tool_key":"north.search","name":"North search"}"#,
+        )
+        .expect("string connector_id parses");
+        assert_eq!(tool.connector_id, 538000000000000010);
+
+        let legacy: UpsertToolRequest = serde_json::from_str(
+            r#"{"connector_id":21,"tool_key":"north.search","name":"North search"}"#,
+        )
+        .expect("legacy numeric connector_id still parses");
+        assert_eq!(legacy.connector_id, 21);
+
+        let invocation: AppendInvocationRequest = serde_json::from_str(
+            r#"{"server_id":"535000000000000010","connector_id":null,"invocation_kind":"tool","target_key":"north.search"}"#,
+        )
+        .expect("string server_id parses");
+        assert_eq!(invocation.server_id, 535000000000000010);
+        assert_eq!(invocation.connector_id, None);
     }
 }

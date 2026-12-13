@@ -213,7 +213,7 @@ class McpApi {
   }
 
   /// MCP mcp.listInvocations
-  Future<McpListInvocationsResponse?> listInvocations([int? page, int? pageSize, String? cursor, String? q, int? serverId]) async {
+  Future<McpListInvocationsResponse?> listInvocations([int? page, int? pageSize, String? cursor, String? q, String? serverId]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
