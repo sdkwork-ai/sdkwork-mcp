@@ -73,3 +73,70 @@ pub async fn wrap_router_with_web_framework_from_env(router: Router) -> Router {
     let resolver = sdkwork_iam_web_adapter::iam_web_request_context_resolver_from_env().await;
     wrap_router_with_web_framework(resolver, router)
 }
+
+#[cfg(test)]
+mod tests {
+    use sdkwork_web_core::{
+        ServerRequestId, WebApiSurface, WebAuthMode, WebRequestContext, WebRequestPrincipal,
+        WebTransportFacts,
+    };
+
+    use super::*;
+
+    fn request_context(role_codes: Vec<String>, path: &str) -> WebRequestContext {
+        let principal = WebRequestPrincipal::builder()
+            .tenant_id("100001")
+            .organization_id(Some("42".to_string()))
+            .user_id("30")
+            .app_id("sdkwork-cloudrouter")
+            .role_codes(role_codes)
+            .build();
+        WebRequestContext {
+            request_id: ServerRequestId("mcp-app-context-test".to_owned()),
+            api_surface: WebApiSurface::AppApi,
+            auth_mode: WebAuthMode::DualToken,
+            principal: Some(principal),
+            transport: WebTransportFacts {
+                path: path.to_owned(),
+                method: "GET".to_owned(),
+                auth_token_present: true,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: false,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            locale: None,
+            client_kind: None,
+            operation: None,
+            trace_id: Some("mcp-app-context-trace".to_owned()),
+            idempotency_key: None,
+        }
+    }
+
+    #[test]
+    fn principals_iam_roles_are_projected_into_the_app_context() {
+        let context = request_context(
+            vec!["Org_Finance".to_string(), "org_admin".to_string()],
+            "/app/v3/api/mcp/featured_shelves",
+        );
+        let app = mcp_app_context_from_web_request(&context)
+            .expect("an authenticated principal yields the app context");
+        assert_eq!(app.tenant_id, 100_001);
+        assert_eq!(app.actor_id, Some(30));
+        assert_eq!(app.organization_id, Some(42));
+        // Roles come only from the verified principal, not from the query.
+        assert_eq!(app.viewer_role_codes, ["Org_Finance", "org_admin"]);
+    }
+
+    #[test]
+    fn query_role_codes_are_not_projected_as_viewer_roles() {
+        let context = request_context(
+            Vec::new(),
+            "/app/v3/api/mcp/featured_shelves?role_codes=org_finance",
+        );
+        let app = mcp_app_context_from_web_request(&context)
+            .expect("an authenticated principal yields the app context");
+        assert!(app.viewer_role_codes.is_empty());
+    }
+}

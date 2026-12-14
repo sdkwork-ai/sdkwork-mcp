@@ -848,10 +848,20 @@ where
     finish_api_json(
         &ctx,
         async {
-            let tenant_id =
-                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let (tenant_id, organization_id, user_id) =
+                resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
+            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
             let scope = mcp_featured_scope(query.scope.as_deref())?;
-            list_featured_shelves(state.service.as_ref(), tenant_id, scope, &query.pagination).await
+            list_featured_shelves(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                user_id,
+                scope,
+                &viewer_role_codes,
+                &query.pagination,
+            )
+            .await
         }
         .await,
     )
@@ -1255,6 +1265,194 @@ mod tests {
         }
     }
 
+    fn server(
+        repository: &InMemoryMcpRepository,
+        key: &str,
+        visibility: &str,
+        organization_id: u64,
+        owner_user_id: u64,
+        role_codes: &[&str],
+    ) {
+        let visibility = match visibility {
+            "public" => McpVisibility::Public,
+            "tenant" => McpVisibility::Tenant,
+            "organization" => McpVisibility::Organization,
+            "private" => McpVisibility::Private,
+            other => panic!("unknown visibility {other}"),
+        };
+        let mut record = server_record(
+            EntityWriteContext {
+                tenant_id: TENANT_ID,
+                operator_id: 7,
+            },
+            owner_user_id,
+            key.to_string(),
+            key.to_string(),
+            McpTransportKind::Http,
+            visibility,
+        );
+        record.organization_id = organization_id;
+        record.allowed_role_codes = role_codes.iter().map(|role| (*role).to_string()).collect();
+        repository.seed_server(record);
+    }
+
+    fn shelf_command(
+        code: &str,
+        sort_order: i32,
+        visibility: &str,
+        role_codes: &[&str],
+        members: &[&str],
+    ) -> UpsertFeaturedShelfCommand {
+        UpsertFeaturedShelfCommand {
+            scope: "mcp".to_string(),
+            shelf_code: code.to_string(),
+            kind: "collection".to_string(),
+            title: code.to_string(),
+            description: None,
+            title_locales: serde_json::json!({}),
+            description_locales: serde_json::json!({}),
+            artwork_url: None,
+            sort_order,
+            visibility: Some(visibility.to_string()),
+            allowed_role_codes: role_codes.iter().map(|role| (*role).to_string()).collect(),
+            members: members
+                .iter()
+                .enumerate()
+                .map(|(index, key)| FeaturedShelfMemberCommand {
+                    item_key: (*key).to_string(),
+                    sort_order: i32::try_from(index).unwrap_or(0) * 10,
+                    install_with_collection: true,
+                    display_name: None,
+                    display_description: None,
+                })
+                .collect(),
+        }
+    }
+
+    async fn seeded_service() -> McpService<InMemoryMcpRepository> {
+        let repository = InMemoryMcpRepository::new();
+        server(&repository, "mcp.open", "public", 0, 0, &[]);
+        server(
+            &repository,
+            "mcp.restricted",
+            "public",
+            0,
+            0,
+            &["org_finance"],
+        );
+        server(&repository, "mcp.org", "organization", 42, 0, &[]);
+        server(&repository, "mcp.private", "private", 0, 7, &[]);
+        let mut disabled = server_record(
+            EntityWriteContext {
+                tenant_id: TENANT_ID,
+                operator_id: 7,
+            },
+            7,
+            "mcp.disabled".to_string(),
+            "mcp.disabled".to_string(),
+            McpTransportKind::Http,
+            McpVisibility::Public,
+        );
+        disabled.lifecycle_status = McpLifecycleStatus::Disabled;
+        repository.seed_server(disabled);
+
+        let service = McpService::new(repository);
+        for command in [
+            shelf_command("mixed", 10, "public", &[], &["mcp.open", "mcp.restricted"]),
+            shelf_command(
+                "finance-granted",
+                20,
+                "public",
+                &["org_finance"],
+                &["mcp.open"],
+            ),
+            shelf_command("restricted-only", 30, "public", &[], &["mcp.restricted"]),
+            shelf_command("org-gated", 40, "organization", &[], &["mcp.open"]),
+            shelf_command("private-gated", 50, "private", &[], &["mcp.open"]),
+            shelf_command("org-member", 60, "public", &[], &["mcp.org"]),
+            shelf_command("disabled-member", 70, "public", &[], &["mcp.disabled"]),
+        ] {
+            service
+                .upsert_featured_shelf(TENANT_ID, 7, &command)
+                .await
+                .expect("seed MCP shelf");
+        }
+        service
+    }
+
+    fn app_context(
+        organization_id: u64,
+        actor_id: u64,
+        role_codes: &[&str],
+    ) -> Option<Extension<McpAppRequestContext>> {
+        Some(Extension(McpAppRequestContext {
+            tenant_id: TENANT_ID,
+            actor_id: Some(actor_id),
+            organization_id: Some(organization_id),
+            session_id: None,
+            viewer_role_codes: role_codes.iter().map(|role| (*role).to_string()).collect(),
+        }))
+    }
+
+    fn featured_query(page: Option<i32>, page_size: Option<i32>) -> FeaturedShelfListQuery {
+        FeaturedShelfListQuery {
+            pagination: SdkWorkListQuery {
+                page,
+                page_size,
+                ..SdkWorkListQuery::default()
+            },
+            scope: None,
+        }
+    }
+
+    async fn fetch_page(
+        service: Arc<McpService<InMemoryMcpRepository>>,
+        query: FeaturedShelfListQuery,
+        context: Option<Extension<McpAppRequestContext>>,
+    ) -> serde_json::Value {
+        let response = list_featured_shelves_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state(service)),
+            HeaderMap::new(),
+            Query(query),
+            context,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = to_bytes(response.into_body(), 1_000_000)
+            .await
+            .expect("read response body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("response body is JSON");
+        body["data"].clone()
+    }
+
+    fn shelf_codes(data: &serde_json::Value) -> Vec<&str> {
+        data["items"]
+            .as_array()
+            .expect("items array")
+            .iter()
+            .map(|shelf| shelf["shelfCode"].as_str().expect("shelf code"))
+            .collect()
+    }
+
+    fn item_keys(shelf: &serde_json::Value) -> Vec<&str> {
+        shelf["items"]
+            .as_array()
+            .expect("member array")
+            .iter()
+            .map(|item| item["itemKey"].as_str().expect("item key"))
+            .collect()
+    }
+
+    async fn enable_policy(service: &McpService<InMemoryMcpRepository>) {
+        let record = service
+            .update_visibility_policy(TENANT_ID, true, 1, 7)
+            .await
+            .expect("enable MCP role restriction");
+        assert!(record.role_restriction_enabled);
+    }
+
     /// Mounting the business router registers the unified featured-shelf read
     /// next to the MCP catalog reads; constructing it is the regression guard
     /// against an overlapping path or method.
@@ -1272,7 +1470,10 @@ mod tests {
     /// `data.pageInfo`) and defaults a missing `scope` to the MCP catalog.
     #[tokio::test]
     async fn featured_shelf_read_returns_curation_in_page_shape() {
-        let service = Arc::new(McpService::new(InMemoryMcpRepository::new()));
+        let repository = InMemoryMcpRepository::new();
+        server(&repository, "mcp.demo.alpha", "public", 0, 0, &[]);
+        server(&repository, "mcp.demo.beta", "public", 0, 0, &[]);
+        let service = Arc::new(McpService::new(repository));
         service
             .upsert_featured_shelf(TENANT_ID, 1, &command())
             .await
@@ -1306,6 +1507,195 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["mcp.demo.beta", "mcp.demo.alpha"]
         );
+    }
+
+    #[tokio::test]
+    async fn policy_toggle_is_immediately_effective_without_a_cache() {
+        let service = Arc::new(seeded_service().await);
+        let query = || featured_query(None, None);
+        let before = fetch_page(service.clone(), query(), None).await;
+        assert_eq!(
+            shelf_codes(&before),
+            ["mixed", "finance-granted", "restricted-only", "org-gated"]
+        );
+        assert_eq!(
+            item_keys(&before["items"][0]),
+            ["mcp.open", "mcp.restricted"]
+        );
+
+        enable_policy(service.as_ref()).await;
+        let enabled = fetch_page(service.clone(), query(), None).await;
+        assert_eq!(shelf_codes(&enabled), ["mixed", "org-gated"]);
+        assert_eq!(item_keys(&enabled["items"][0]), ["mcp.open"]);
+        assert_eq!(enabled["pageInfo"]["totalItems"], "2");
+
+        service
+            .update_visibility_policy(TENANT_ID, false, 1, 7)
+            .await
+            .expect("disable MCP role restriction");
+        let after = fetch_page(service, query(), None).await;
+        assert_eq!(shelf_codes(&after), shelf_codes(&before));
+    }
+
+    #[tokio::test]
+    async fn enabled_policy_filters_shelves_and_servers_by_server_roles() {
+        let service = Arc::new(seeded_service().await);
+        enable_policy(service.as_ref()).await;
+
+        let no_roles = fetch_page(service.clone(), featured_query(None, None), None).await;
+        assert_eq!(shelf_codes(&no_roles), ["mixed", "org-gated"]);
+        assert_eq!(item_keys(&no_roles["items"][0]), ["mcp.open"]);
+        assert_eq!(no_roles["pageInfo"]["totalItems"], "2");
+
+        let finance = fetch_page(
+            service.clone(),
+            featured_query(None, None),
+            app_context(0, 0, &["org_finance"]),
+        )
+        .await;
+        assert_eq!(
+            shelf_codes(&finance),
+            ["mixed", "finance-granted", "restricted-only", "org-gated"]
+        );
+        assert_eq!(
+            item_keys(&finance["items"][0]),
+            ["mcp.open", "mcp.restricted"]
+        );
+        assert_eq!(finance["pageInfo"]["totalItems"], "4");
+
+        let other_role = fetch_page(
+            service.clone(),
+            featured_query(None, None),
+            app_context(0, 0, &["org_auditor"]),
+        )
+        .await;
+        assert_eq!(shelf_codes(&other_role), ["mixed", "org-gated"]);
+
+        // Only the viewer's IAM roles change; the next read reflects them.
+        let changed = fetch_page(
+            service,
+            featured_query(None, None),
+            app_context(0, 0, &["org_finance"]),
+        )
+        .await;
+        assert_eq!(changed["pageInfo"]["totalItems"], "4");
+    }
+
+    #[tokio::test]
+    async fn shelf_and_member_audience_lanes_are_checked_independently() {
+        let service = Arc::new(seeded_service().await);
+        enable_policy(service.as_ref()).await;
+
+        let tenant_scope = fetch_page(service.clone(), featured_query(None, None), None).await;
+        assert!(!shelf_codes(&tenant_scope).contains(&"org-member"));
+        let org_scope = fetch_page(
+            service.clone(),
+            featured_query(None, None),
+            app_context(42, 0, &["org_finance"]),
+        )
+        .await;
+        let org_shelf = org_scope["items"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .find(|shelf| shelf["shelfCode"] == "org-member")
+            .expect("organization member shelf");
+        assert_eq!(item_keys(org_shelf), ["mcp.org"]);
+        assert!(!shelf_codes(&org_scope).contains(&"org-gated"));
+
+        let in_org = fetch_page(service.clone(), featured_query(None, None), None).await;
+        assert!(shelf_codes(&in_org).contains(&"org-gated"));
+        let owner = fetch_page(
+            service.clone(),
+            featured_query(None, None),
+            app_context(0, 7, &[]),
+        )
+        .await;
+        assert!(shelf_codes(&owner).contains(&"private-gated"));
+        assert!(!shelf_codes(&in_org).contains(&"private-gated"));
+        assert!(!shelf_codes(&in_org).contains(&"disabled-member"));
+    }
+
+    #[tokio::test]
+    async fn forged_query_role_codes_never_widens_the_filter() {
+        let service = Arc::new(seeded_service().await);
+        enable_policy(service.as_ref()).await;
+        let query = FeaturedShelfListQuery {
+            pagination: SdkWorkListQuery {
+                catalog: sdkwork_utils_rust::CatalogViewQuery {
+                    category_code: None,
+                    role_codes: Some("org_finance".to_string()),
+                },
+                ..SdkWorkListQuery::default()
+            },
+            scope: None,
+        };
+        let page = fetch_page(service, query, None).await;
+        assert_eq!(shelf_codes(&page), ["mixed", "org-gated"]);
+        assert_eq!(item_keys(&page["items"][0]), ["mcp.open"]);
+    }
+
+    #[tokio::test]
+    async fn pagination_and_totals_come_from_the_filtered_shelves() {
+        let service = Arc::new(seeded_service().await);
+        enable_policy(service.as_ref()).await;
+        let first = fetch_page(
+            service.clone(),
+            featured_query(Some(1), Some(2)),
+            app_context(0, 0, &["org_finance"]),
+        )
+        .await;
+        assert_eq!(shelf_codes(&first), ["mixed", "finance-granted"]);
+        assert_eq!(first["pageInfo"]["totalItems"], "4");
+        assert_eq!(first["pageInfo"]["totalPages"], 2);
+        assert_eq!(first["pageInfo"]["hasMore"], true);
+
+        let second = fetch_page(
+            service,
+            featured_query(Some(2), Some(2)),
+            app_context(0, 0, &["org_finance"]),
+        )
+        .await;
+        assert_eq!(shelf_codes(&second), ["restricted-only", "org-gated"]);
+        assert_eq!(second["pageInfo"]["totalItems"], "4");
+        assert_eq!(second["pageInfo"]["hasMore"], false);
+    }
+
+    #[tokio::test]
+    async fn admin_projection_stays_complete_after_policy_is_enabled() {
+        let service = seeded_service().await;
+        enable_policy(&service).await;
+        let admin = sdkwork_routes_mcp_shared::list_featured_shelves_admin(
+            &service,
+            TENANT_ID,
+            "mcp",
+            &SdkWorkListQuery::default(),
+        )
+        .await
+        .expect("admin featured shelves");
+        assert_eq!(admin.items.len(), 7);
+        assert_eq!(
+            admin
+                .items
+                .iter()
+                .map(|record| record.shelf.shelf_code.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "mixed",
+                "finance-granted",
+                "restricted-only",
+                "org-gated",
+                "private-gated",
+                "org-member",
+                "disabled-member"
+            ]
+        );
+        let mixed = admin
+            .items
+            .iter()
+            .find(|record| record.shelf.shelf_code == "mixed")
+            .expect("admin sees mixed shelf");
+        assert_eq!(mixed.shelf.items.len(), 2);
     }
 
     /// The one-shot snapshot route is declared with the list route's auth class:

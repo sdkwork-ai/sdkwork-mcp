@@ -102,6 +102,12 @@ pub struct FeaturedShelfAdminRecord {
     pub shelf: FeaturedShelfRecord,
     pub visibility: String,
     pub allowed_role_codes: Vec<String>,
+    /// Audience columns kept internal for the consumer visibility gate. The
+    /// Admin wire contract only exposes `visibility` and `allowedRoleCodes`.
+    #[serde(skip)]
+    pub organization_id: u64,
+    #[serde(skip)]
+    pub created_by: u64,
 }
 
 impl From<FeaturedShelfAdminRecord> for FeaturedShelfRecord {
@@ -213,7 +219,9 @@ pub(crate) fn command_members_in_order(
 }
 
 impl<R: McpRepository> McpService<R> {
-    /// Curated shelves of the MCP scope as consuming surfaces read them.
+    /// Raw curated shelves of the MCP scope. This store projection does not
+    /// apply viewer visibility; the consumer read in `sdkwork-routes-mcp-shared`
+    /// applies the shelf and member server audience/role gates.
     pub async fn list_featured_shelves(
         &self,
         tenant_id: u64,

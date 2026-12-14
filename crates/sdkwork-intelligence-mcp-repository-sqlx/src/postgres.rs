@@ -2975,8 +2975,9 @@ pub async fn append_invocation(
 
 /// Curated MCP shelves of one scope, each with its members in curation order.
 ///
-/// The consuming surface reads this projection; the Admin surface needs the
-/// governance columns too and reads [`list_featured_shelves_admin`].
+/// Raw curation projection. Consumers must apply shelf and member server
+/// visibility before returning it; the Admin surface reads
+/// [`list_featured_shelves_admin`] for the governance columns.
 pub async fn list_featured_shelves(
     pool: &PgPool,
     tenant_id: u64,
@@ -3003,7 +3004,7 @@ pub async fn list_featured_shelves_admin(
 ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
     let shelf_rows = sqlx::query(
         r#"
-        SELECT id, uuid, shelf_code, scope, kind, title, description,
+        SELECT id, uuid, shelf_code, scope, kind, title, description, organization_id, created_by,
                title_locales_json::text AS title_locales_json,
                description_locales_json::text AS description_locales_json,
                artwork_url, sort_order, visibility,
@@ -3088,6 +3089,8 @@ pub async fn list_featured_shelves_admin(
                 &allowed_role_codes,
                 "featured allowed role codes",
             )?,
+            organization_id: row.try_get::<i64, _>("organization_id").map_err(map_sqlx)? as u64,
+            created_by: row.try_get::<i64, _>("created_by").map_err(map_sqlx)? as u64,
         });
     }
     Ok(shelves)
@@ -3142,7 +3145,7 @@ pub async fn upsert_featured_shelf(
             version = mcp_featured_shelf.version + 1,
             updated_at = CURRENT_TIMESTAMP,
             updated_by = EXCLUDED.updated_by
-        RETURNING id, uuid, shelf_code, scope, kind, title, description,
+        RETURNING id, uuid, shelf_code, scope, kind, title, description, organization_id, created_by,
                   title_locales_json::text AS title_locales_json,
                   description_locales_json::text AS description_locales_json,
                   artwork_url, sort_order, visibility,
@@ -3269,6 +3272,8 @@ pub async fn upsert_featured_shelf(
             &allowed_role_codes,
             "featured allowed role codes",
         )?,
+        organization_id: row.try_get::<i64, _>("organization_id").map_err(map_sqlx)? as u64,
+        created_by: row.try_get::<i64, _>("created_by").map_err(map_sqlx)? as u64,
     })
 }
 

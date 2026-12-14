@@ -13,7 +13,7 @@ use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
     McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
-    McpServerRecord, McpToolRecord, VisibilityPolicyRecord,
+    McpServerRecord, McpToolRecord, McpVisibility, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -34,6 +34,10 @@ pub struct InMemoryMcpRepository {
 struct InMemoryState {
     /// Curated shelves by `(tenant, scope)`, each with its members.
     featured_shelves: HashMap<(u64, String), Vec<FeaturedShelfAdminRecord>>,
+    /// Last policy written per tenant; absent means the default (off, v1).
+    visibility_policies: HashMap<u64, VisibilityPolicyRecord>,
+    /// Catalog servers keyed by `(tenant, server_key)`.
+    servers: HashMap<(u64, String), McpServerRecord>,
     next_id: u64,
 }
 
@@ -58,9 +62,19 @@ impl InMemoryMcpRepository {
                     shelf,
                     visibility: "public".to_string(),
                     allowed_role_codes: Vec::new(),
+                    organization_id: 0,
+                    created_by: 0,
                 })
                 .collect(),
         );
+    }
+
+    /// Seeds a catalog server for featured-member visibility tests.
+    pub fn seed_server(&self, record: McpServerRecord) {
+        let mut state = self.state.lock().expect("in-memory MCP store poisoned");
+        state
+            .servers
+            .insert((record.tenant_id, record.server_key.clone()), record);
     }
 
     fn allocate_id(state: &mut InMemoryState) -> String {
@@ -125,13 +139,36 @@ impl McpRepository for InMemoryMcpRepository {
 
     async fn get_catalog_server(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _user_id: u64,
-        _server_key: &str,
-        _visibility: &VisibilityFilter,
+        tenant_id: u64,
+        organization_id: u64,
+        user_id: u64,
+        server_key: &str,
+        visibility: &VisibilityFilter,
     ) -> McpResult<Option<McpServerRecord>> {
-        unsupported("get_catalog_server")
+        let state = self.state.lock().map_err(lock_error)?;
+        let Some(server) = state
+            .servers
+            .get(&(tenant_id, server_key.to_string()))
+            .cloned()
+        else {
+            return Ok(None);
+        };
+        if server.lifecycle_status != McpLifecycleStatus::Active || server.deleted_at.is_some() {
+            return Ok(None);
+        }
+        let lane_visible = match server.visibility {
+            McpVisibility::Tenant | McpVisibility::Public => true,
+            McpVisibility::Organization => server.organization_id == organization_id,
+            McpVisibility::Private => server.owner_user_id == user_id,
+        };
+        let role_restricted = server
+            .allowed_role_codes
+            .iter()
+            .any(|code| !code.trim().is_empty());
+        if !lane_visible || !visibility.allows_record(role_restricted, &server.allowed_role_codes) {
+            return Ok(None);
+        }
+        Ok(Some(server))
     }
 
     async fn catalog_server_exists(
@@ -145,18 +182,57 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("catalog_server_exists")
     }
 
-    async fn get_visibility_policy(&self, _tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
-        unsupported("get_visibility_policy")
+    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
+        let state = self.state.lock().map_err(lock_error)?;
+        Ok(state
+            .visibility_policies
+            .get(&tenant_id)
+            .cloned()
+            .unwrap_or(VisibilityPolicyRecord {
+                role_restriction_enabled: false,
+                version: 1,
+                updated_at: String::new(),
+                updated_by: 0,
+            }))
     }
 
     async fn update_visibility_policy(
         &self,
-        _tenant_id: u64,
-        _role_restriction_enabled: bool,
-        _expected_version: u64,
-        _updated_by: u64,
+        tenant_id: u64,
+        role_restriction_enabled: bool,
+        expected_version: u64,
+        updated_by: u64,
     ) -> McpResult<VisibilityPolicyRecord> {
-        unsupported("update_visibility_policy")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        let record = match state.visibility_policies.get_mut(&tenant_id) {
+            None if expected_version > 1 => {
+                return Err(McpServiceError::Conflict(
+                    "visibility policy was created concurrently".to_string(),
+                ));
+            }
+            None => {
+                let record = VisibilityPolicyRecord {
+                    role_restriction_enabled,
+                    version: 1,
+                    updated_at: String::new(),
+                    updated_by,
+                };
+                state.visibility_policies.insert(tenant_id, record.clone());
+                record
+            }
+            Some(record) if record.version != expected_version => {
+                return Err(McpServiceError::Conflict(
+                    "visibility policy version changed".to_string(),
+                ));
+            }
+            Some(record) => {
+                record.role_restriction_enabled = role_restriction_enabled;
+                record.version += 1;
+                record.updated_by = updated_by;
+                record.clone()
+            }
+        };
+        Ok(record)
     }
 
     async fn list_owned_servers(
@@ -474,7 +550,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn upsert_featured_shelf(
         &self,
         tenant_id: u64,
-        _operator_id: u64,
+        operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord> {
         let mut state = self.state.lock().map_err(lock_error)?;
@@ -515,6 +591,8 @@ impl McpRepository for InMemoryMcpRepository {
                 .clone()
                 .unwrap_or_else(|| "public".to_string()),
             allowed_role_codes: normalize_allowed_role_codes(&command.allowed_role_codes),
+            organization_id: 0,
+            created_by: operator_id,
         };
         match existing {
             Some(index) => shelves[index] = record.clone(),

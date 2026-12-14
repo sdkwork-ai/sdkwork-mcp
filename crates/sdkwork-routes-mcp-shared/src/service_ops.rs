@@ -8,11 +8,8 @@ use sdkwork_mcp_contract::{
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
     VisibilityPolicyRecord,
 };
-use sdkwork_utils_rust::data_visibility::{
-    VisibilityFilter, VisibilityPolicy, VisibilityPolicyCache, VisibilityViewer,
-};
+use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
-use std::sync::OnceLock;
 
 use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
 use crate::response::{item_data, page_data_from_total, paginate_items, ApiProblem, ApiResult};
@@ -219,34 +216,19 @@ impl CatalogScope {
     }
 }
 
-/// Consumer policy lookups are read-mostly; one entry per tenant.
-fn visibility_policy_cache() -> &'static VisibilityPolicyCache {
-    static POLICY_CACHE: OnceLock<VisibilityPolicyCache> = OnceLock::new();
-    POLICY_CACHE.get_or_init(|| VisibilityPolicyCache::new(30, 4096))
-}
-
-fn invalidate_visibility_policy_cache(tenant_id: u64) {
-    visibility_policy_cache().invalidate("mcp", tenant_id);
-}
-
 /// Loads the tenant policy and pairs it with the authenticated viewer's roles.
 pub async fn catalog_visibility<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     viewer_role_codes: &[String],
 ) -> ApiResult<VisibilityFilter> {
-    let cache = visibility_policy_cache();
-    let policy = match cache.get("mcp", tenant_id) {
-        Some(policy) => policy,
-        None => {
-            let record = service.get_visibility_policy(tenant_id).await?;
-            let policy = VisibilityPolicy {
-                role_restriction_enabled: record.role_restriction_enabled,
-                version: record.version,
-            };
-            cache.insert("mcp", tenant_id, policy.clone());
-            policy
-        }
+    // The database is the single authority. Reading the policy on every
+    // consumer request makes an enable/disable write immediately effective
+    // across instances; a process-local cache would leave a stale-open window.
+    let record = service.get_visibility_policy(tenant_id).await?;
+    let policy = VisibilityPolicy {
+        role_restriction_enabled: record.role_restriction_enabled,
+        version: record.version,
     };
     Ok(VisibilityFilter::new(
         &policy,
@@ -419,7 +401,6 @@ pub async fn update_visibility_policy<R: McpRepository>(
             updated_by,
         )
         .await?;
-    invalidate_visibility_policy_cache(tenant_id);
     Ok(item_data(record))
 }
 
@@ -848,21 +829,83 @@ pub async fn upsert_prompt<R: McpRepository>(
     Ok(item_data(saved))
 }
 
-/// Curated MCP shelves of one scope.
+/// Whether a curated shelf and its governance columns are visible to one
+/// consumer.
+///
+/// The shelf audience lane is independent of its role grants: `public` and
+/// `tenant` are tenant-wide, `organization` belongs to the caller's
+/// organization, and `private` belongs to its creator. Grants only narrow the
+/// shelf further when the tenant policy is on.
+fn featured_shelf_visible_to_viewer(
+    record: &FeaturedShelfAdminRecord,
+    organization_id: u64,
+    user_id: u64,
+    visibility: &VisibilityFilter,
+) -> bool {
+    let lane_visible = match record.visibility.as_str() {
+        "public" | "tenant" => true,
+        "organization" => record.organization_id == organization_id,
+        "private" => record.created_by == user_id,
+        _ => false,
+    };
+    let role_restricted = record
+        .allowed_role_codes
+        .iter()
+        .any(|code| !code.trim().is_empty());
+    lane_visible && visibility.allows_record(role_restricted, &record.allowed_role_codes)
+}
+
+/// Curated MCP shelves of one scope for the authenticated consumer.
 ///
 /// A shelf is a single placement or a collection, and its members are MCP
-/// `serverKey`s this catalog resolves, so the payload carries curation only.
-/// The curated list is small, so the keyword filter and the page window are
-/// applied in memory after one store read, and the page info reports the honest
-/// filtered total.
+/// `serverKey`s this catalog resolves. Both the shelf's own audience/role
+/// grants and each member server's catalogue visibility (lifecycle, audience,
+/// tenant role policy and IAM viewer roles) are applied before the keyword
+/// filter, totals and page window. A shelf whose members are all hidden is
+/// omitted entirely rather than returned as an empty shelf carrying a title.
 pub async fn list_featured_shelves<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
+    user_id: u64,
     scope: &str,
+    viewer_role_codes: &[String],
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<FeaturedShelfRecord>> {
     query.validate()?;
-    let mut shelves = service.list_featured_shelves(tenant_id, scope).await?;
+    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
+    let records = service
+        .list_featured_shelves_admin(tenant_id, scope)
+        .await?;
+    let mut shelves = Vec::new();
+    for record in records {
+        if !featured_shelf_visible_to_viewer(&record, organization_id, user_id, &visibility) {
+            continue;
+        }
+        let mut shelf = record.shelf;
+        let shelf_items = std::mem::take(&mut shelf.items);
+        let mut items = Vec::with_capacity(shelf_items.len());
+        for item in shelf_items {
+            let member_visible = service
+                .get_catalog_server(
+                    tenant_id,
+                    organization_id,
+                    user_id,
+                    item.item_key.as_str(),
+                    &visibility,
+                )
+                .await?
+                .is_some();
+            if member_visible {
+                items.push(item);
+            }
+        }
+        if items.is_empty() {
+            continue;
+        }
+        shelf.items = items;
+        shelves.push(shelf);
+    }
     if let Some(keyword) = query.search_keyword() {
         let keyword = keyword.to_lowercase();
         shelves.retain(|shelf| {

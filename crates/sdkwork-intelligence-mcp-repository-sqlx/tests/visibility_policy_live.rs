@@ -2,12 +2,13 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
 use sdkwork_intelligence_mcp_repository_sqlx::SqlxMcpRepository;
-use sdkwork_intelligence_mcp_service::McpRepository;
+use sdkwork_intelligence_mcp_service::{
+    FeaturedShelfMemberCommand, McpRepository, UpsertFeaturedShelfCommand,
+};
+use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 
 const BASELINE: &str =
     include_str!("../../../database/ddl/baseline/postgres/0001_mcp_baseline.sql");
-const MIGRATION: &str =
-    include_str!("../../../database/migrations/postgres/0005_mcp_role_visibility_policy.up.sql");
 const FEATURED_MIGRATION: &str =
     include_str!("../../../database/migrations/postgres/0006_mcp_featured_shelves.up.sql");
 
@@ -55,10 +56,6 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
         .execute(&pool)
         .await
         .expect("apply MCP baseline");
-    sqlx::raw_sql(MIGRATION)
-        .execute(&pool)
-        .await
-        .expect("apply MCP visibility migration");
 
     let repository = SqlxMcpRepository::new(pool.clone());
     let default = repository
@@ -99,6 +96,54 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
             .await
             .is_err(),
         "a stale expected version must be rejected"
+    );
+
+    sqlx::query(
+        "INSERT INTO ai_mcp_server \
+             (id, uuid, tenant_id, server_key, name, visibility, lifecycle_status, role_restricted) \
+         VALUES \
+             (1, 'mcp-open', 100001, 'mcp.open', 'Open', 'public', 1, FALSE), \
+             (2, 'mcp-roled', 100001, 'mcp.roled', 'Roled', 'public', 1, TRUE)",
+    )
+    .execute(&pool)
+    .await
+    .expect("seed MCP catalog servers");
+    sqlx::query(
+        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code) \
+         VALUES (100001, 2, 'org_finance')",
+    )
+    .execute(&pool)
+    .await
+    .expect("grant the restricted MCP server");
+
+    let no_roles = VisibilityFilter::new(
+        &VisibilityPolicy::role_restricted(),
+        VisibilityViewer::default(),
+    );
+    assert!(repository
+        .get_catalog_server(100001, 0, 0, "mcp.open", &no_roles)
+        .await
+        .expect("read open server")
+        .is_some());
+    assert!(
+        repository
+            .get_catalog_server(100001, 0, 0, "mcp.roled", &no_roles)
+            .await
+            .expect("read restricted server")
+            .is_none(),
+        "a viewer without the granted role must not see the server"
+    );
+    let finance = VisibilityFilter::new(
+        &VisibilityPolicy::role_restricted(),
+        VisibilityViewer::new(vec!["org_finance".to_string()]),
+    );
+    assert!(
+        repository
+            .get_catalog_server(100001, 0, 0, "mcp.roled", &finance)
+            .await
+            .expect("read granted server")
+            .is_some(),
+        "the matching role must see the server through the real SQL predicate"
     );
 
     let tables: i64 = sqlx::query_scalar(
@@ -175,6 +220,44 @@ async fn featured_shelves_migration_creates_the_curation_tables() {
         .execute(&pool)
         .await
         .expect("apply MCP featured migration");
+
+    let repository = SqlxMcpRepository::new(pool.clone());
+    let stored = repository
+        .upsert_featured_shelf(
+            100001,
+            42,
+            &UpsertFeaturedShelfCommand {
+                scope: "mcp".to_string(),
+                shelf_code: "audience-check".to_string(),
+                kind: "collection".to_string(),
+                title: "Audience check".to_string(),
+                description: None,
+                title_locales: serde_json::json!({}),
+                description_locales: serde_json::json!({}),
+                artwork_url: None,
+                sort_order: 10,
+                visibility: Some("organization".to_string()),
+                allowed_role_codes: vec!["org_finance".to_string()],
+                members: vec![FeaturedShelfMemberCommand {
+                    item_key: "mcp.demo.alpha".to_string(),
+                    sort_order: 10,
+                    install_with_collection: true,
+                    display_name: None,
+                    display_description: None,
+                }],
+            },
+        )
+        .await
+        .expect("store one MCP shelf");
+    assert_eq!(stored.organization_id, 0);
+    assert_eq!(stored.created_by, 42);
+    let admin_shelves = repository
+        .list_featured_shelves_admin(100001, "mcp")
+        .await
+        .expect("read the MCP admin projection");
+    assert_eq!(admin_shelves.len(), 1);
+    assert_eq!(admin_shelves[0].created_by, 42);
+    assert_eq!(admin_shelves[0].allowed_role_codes, ["org_finance"]);
 
     let tables: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM information_schema.tables \
