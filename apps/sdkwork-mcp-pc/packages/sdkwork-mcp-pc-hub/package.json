@@ -16,7 +16,6 @@
     "@sdkwork/mcp-pc-commons": "workspace:*",
     "@sdkwork/mcp-pc-core": "workspace:*",
     "@sdkwork/utils": "workspace:*",
-    "react": "^19.1.0",
     "react-router-dom": "^7.6.0"
   },
   "sdkwork": {
@@ -25,5 +24,8 @@
     "domain": "intelligence",
     "capability": "hub",
     "status": "ready"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
   }
 }

@@ -43,10 +43,11 @@ packages:
   - "../sdkwork-search/apps/sdkwork-search-common/packages/sdkwork-search-contracts"
   - "../sdkwork-appbase/packages/mobile-react/foundation/sdkwork-appbase-mobile-react"
   - "../sdkwork-appbase/packages/mobile-react/foundation/sdkwork-shell-mobile-react"
+  - "../sdkwork-appbase/packages/common/foundation/sdkwork-appbase-component-core"
 
 catalog:
-  react: ^19.2.8
-  react-dom: ^19.2.8
+  react: ^19.3.1
+  react-dom: ^19.3.1
   "@types/react": ^19.2.14
   "@types/react-dom": ^19.2.3
   typescript: ^6.0.2

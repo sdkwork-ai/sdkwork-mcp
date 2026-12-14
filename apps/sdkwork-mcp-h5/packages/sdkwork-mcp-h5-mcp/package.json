@@ -16,7 +16,6 @@
     "@sdkwork/mcp-h5-shell": "workspace:*",
     "@sdkwork/mcp-app-sdk": "workspace:*",
     "motion": "catalog:",
-    "react": "catalog:",
     "react-router-dom": "^7.17.0"
   },
   "sdkwork": {
@@ -25,5 +24,8 @@
     "domain": "intelligence",
     "capability": "mcp",
     "status": "ready"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }
