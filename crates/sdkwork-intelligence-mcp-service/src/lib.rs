@@ -90,6 +90,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_servers_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -152,10 +153,15 @@ pub trait McpRepository: Send + Sync {
         server_id: u64,
         visibility: &VisibilityFilter,
     ) -> McpResult<bool>;
-    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord>;
+    async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord>;
     async fn update_visibility_policy(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         role_restriction_enabled: bool,
         expected_version: u64,
         updated_by: u64,
@@ -165,10 +171,25 @@ pub trait McpRepository: Send + Sync {
         tenant_id: u64,
         owner_user_id: u64,
     ) -> McpResult<Vec<McpServerRecord>>;
-    async fn get_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord>;
-    async fn get_server_by_id(&self, tenant_id: u64, server_id: u64) -> McpResult<McpServerRecord>;
+    async fn get_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord>;
+    async fn get_server_by_id(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+    ) -> McpResult<McpServerRecord>;
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord>;
-    async fn delete_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord>;
+    async fn delete_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord>;
     /// Tenant-wide bulk status flip in one statement: every live server whose
     /// status is `source` moves to `target`, optionally narrowed to one
     /// category code. Returns the number of rows moved; rows already at the
@@ -176,12 +197,17 @@ pub trait McpRepository: Send + Sync {
     async fn set_servers_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         source_status: McpLifecycleStatus,
         target_status: McpLifecycleStatus,
         category_code: Option<&str>,
     ) -> McpResult<u64>;
 
-    async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>>;
+    async fn list_categories(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerCategoryRecord>>;
     /// Admin category listing, filtered and windowed by the store.
     ///
     /// The category selector, the keyword, the optional `lifecycle_status`
@@ -190,6 +216,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -204,11 +231,13 @@ pub trait McpRepository: Send + Sync {
     async fn list_catalog_categories(
         &self,
         tenant_id: u64,
+        organization_id: u64,
     ) -> McpResult<Vec<McpServerCategoryRecord>>;
     /// Catalog-visible category listing, filtered and windowed by the store.
     async fn list_catalog_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         limit: i64,
@@ -217,6 +246,7 @@ pub trait McpRepository: Send + Sync {
     async fn get_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord>;
     async fn upsert_category(
@@ -226,6 +256,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord>;
     /// Tenant-wide bulk category status flip in one statement, scoped to the
@@ -234,12 +265,18 @@ pub trait McpRepository: Send + Sync {
     async fn set_categories_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         source_status: McpLifecycleStatus,
         target_status: McpLifecycleStatus,
     ) -> McpResult<u64>;
     /// Rewrites `(ids, sort_order)` rows of one sibling group in a single
     /// statement. The caller has already computed the complete new order.
-    async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()>;
+    async fn apply_category_order(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        orders: &[(u64, i32)],
+    ) -> McpResult<()>;
 
     /// Published marketplace catalog entry page for the application surface.
     ///
@@ -404,6 +441,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_invocations(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: Option<u64>,
         user_id: Option<u64>,
         search: Option<&str>,
@@ -420,6 +458,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_featured_shelves(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfRecord>>;
 
@@ -430,6 +469,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_featured_shelves_admin(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfAdminRecord>>;
 
@@ -441,6 +481,7 @@ pub trait McpRepository: Send + Sync {
     async fn upsert_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord>;
@@ -449,6 +490,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
         shelf_code: &str,
     ) -> McpResult<()>;
@@ -473,6 +515,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_servers_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -482,6 +525,7 @@ impl<R: McpRepository> McpService<R> {
         self.repository
             .list_servers_page(
                 tenant_id,
+                organization_id,
                 filter,
                 keyword,
                 lifecycle_status,
@@ -564,13 +608,20 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
-    pub async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
-        self.repository.get_visibility_policy(tenant_id).await
+    pub async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        self.repository
+            .get_visibility_policy(tenant_id, organization_id)
+            .await
     }
 
     pub async fn update_visibility_policy(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         role_restriction_enabled: bool,
         expected_version: u64,
         updated_by: u64,
@@ -578,6 +629,7 @@ impl<R: McpRepository> McpService<R> {
         self.repository
             .update_visibility_policy(
                 tenant_id,
+                organization_id,
                 role_restriction_enabled,
                 expected_version,
                 updated_by,
@@ -595,17 +647,27 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
-    pub async fn get_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord> {
+    pub async fn get_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
         validation::validate_server_key(server_key)?;
-        self.repository.get_server(tenant_id, server_key).await
+        self.repository
+            .get_server(tenant_id, organization_id, server_key)
+            .await
     }
 
     pub async fn get_server_by_id(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
     ) -> McpResult<McpServerRecord> {
-        self.repository.get_server_by_id(tenant_id, server_id).await
+        self.repository
+            .get_server_by_id(tenant_id, organization_id, server_id)
+            .await
     }
 
     pub async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
@@ -623,10 +685,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_server(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_key: &str,
     ) -> McpResult<McpServerRecord> {
         validation::validate_server_key(server_key)?;
-        self.repository.delete_server(tenant_id, server_key).await
+        self.repository
+            .delete_server(tenant_id, organization_id, server_key)
+            .await
     }
 
     /// Tenant-wide bulk enable/disable: every live server at the source
@@ -637,6 +702,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn set_servers_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         target_status: McpLifecycleStatus,
         category_code: Option<&str>,
     ) -> McpResult<u64> {
@@ -646,12 +712,24 @@ impl<R: McpRepository> McpService<R> {
             )
         })?;
         self.repository
-            .set_servers_status(tenant_id, source_status, target_status, category_code)
+            .set_servers_status(
+                tenant_id,
+                organization_id,
+                source_status,
+                target_status,
+                category_code,
+            )
             .await
     }
 
-    pub async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
-        self.repository.list_categories(tenant_id).await
+    pub async fn list_categories(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerCategoryRecord>> {
+        self.repository
+            .list_categories(tenant_id, organization_id)
+            .await
     }
 
     /// Published catalog entry page for the marketplace surface: the store
@@ -705,6 +783,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -714,6 +793,7 @@ impl<R: McpRepository> McpService<R> {
         self.repository
             .list_categories_page(
                 tenant_id,
+                organization_id,
                 filter,
                 keyword,
                 lifecycle_status,
@@ -727,31 +807,45 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_catalog_categories(
         &self,
         tenant_id: u64,
+        organization_id: u64,
     ) -> McpResult<Vec<McpServerCategoryRecord>> {
-        self.repository.list_catalog_categories(tenant_id).await
+        self.repository
+            .list_catalog_categories(tenant_id, organization_id)
+            .await
     }
 
     /// Catalog-visible category page, filtered and windowed by the store.
     pub async fn list_catalog_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
         self.repository
-            .list_catalog_categories_page(tenant_id, filter, keyword, limit, offset)
+            .list_catalog_categories_page(
+                tenant_id,
+                organization_id,
+                filter,
+                keyword,
+                limit,
+                offset,
+            )
             .await
     }
 
     pub async fn get_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         validation::validate_category_code(category_code)?;
-        self.repository.get_category(tenant_id, category_code).await
+        self.repository
+            .get_category(tenant_id, organization_id, category_code)
+            .await
     }
 
     /// Create-or-update used by the POST compatibility endpoint.
@@ -770,13 +864,14 @@ impl<R: McpRepository> McpService<R> {
     pub async fn update_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
         command: McpCategoryUpdate,
     ) -> McpResult<McpServerCategoryRecord> {
         validation::validate_category_code(category_code)?;
         let existing = self
             .repository
-            .get_category(tenant_id, category_code)
+            .get_category(tenant_id, organization_id, category_code)
             .await?;
         let mut record = existing;
         if let Some(name) = command.name.as_deref() {
@@ -822,7 +917,10 @@ impl<R: McpRepository> McpService<R> {
         record.attributes = validation::normalize_category_attributes(record.attributes);
         validation::validate_category_record(&record)?;
 
-        let categories = self.repository.list_categories(record.tenant_id).await?;
+        let categories = self
+            .repository
+            .list_categories(record.tenant_id, record.organization_id)
+            .await?;
         let mut existing_id = 0;
         if let Some(existing) = categories
             .iter()
@@ -851,6 +949,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn set_categories_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         target_status: McpLifecycleStatus,
     ) -> McpResult<u64> {
         let source_status = target_status.bulk_source_status().ok_or_else(|| {
@@ -859,7 +958,7 @@ impl<R: McpRepository> McpService<R> {
             )
         })?;
         self.repository
-            .set_categories_status(tenant_id, source_status, target_status)
+            .set_categories_status(tenant_id, organization_id, source_status, target_status)
             .await
     }
 
@@ -868,15 +967,19 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         validation::validate_category_code(category_code)?;
         let category = self
             .repository
-            .get_category(tenant_id, category_code)
+            .get_category(tenant_id, organization_id, category_code)
             .await?;
         let servers = self.repository.list_servers(tenant_id).await?;
-        let categories = self.repository.list_categories(tenant_id).await?;
+        let categories = self
+            .repository
+            .list_categories(tenant_id, organization_id)
+            .await?;
         let descendant_ids = validation::descendant_category_ids(&categories, category.id);
         let descendant_codes = categories
             .iter()
@@ -900,7 +1003,7 @@ impl<R: McpRepository> McpService<R> {
             )));
         }
         self.repository
-            .delete_category(category.tenant_id, category_code)
+            .delete_category(category.tenant_id, organization_id, category_code)
             .await
     }
 
@@ -911,15 +1014,19 @@ impl<R: McpRepository> McpService<R> {
     pub async fn move_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
         direction: McpCategoryMoveDirection,
     ) -> McpResult<()> {
         validation::validate_category_code(category_code)?;
         let category = self
             .repository
-            .get_category(tenant_id, category_code)
+            .get_category(tenant_id, organization_id, category_code)
             .await?;
-        let categories = self.repository.list_categories(tenant_id).await?;
+        let categories = self
+            .repository
+            .list_categories(tenant_id, organization_id)
+            .await?;
         let mut siblings = categories
             .iter()
             .filter(|candidate| {
@@ -965,7 +1072,7 @@ impl<R: McpRepository> McpService<R> {
             })
             .collect::<Vec<_>>();
         self.repository
-            .apply_category_order(category.tenant_id, &orders)
+            .apply_category_order(category.tenant_id, organization_id, &orders)
             .await
     }
 
@@ -1156,6 +1263,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_invocations(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: Option<u64>,
         user_id: Option<u64>,
         search: Option<&str>,
@@ -1163,7 +1271,15 @@ impl<R: McpRepository> McpService<R> {
         offset: i64,
     ) -> McpResult<(Vec<McpInvocationRecord>, i64)> {
         self.repository
-            .list_invocations(tenant_id, server_id, user_id, search, limit, offset)
+            .list_invocations(
+                tenant_id,
+                organization_id,
+                server_id,
+                user_id,
+                search,
+                limit,
+                offset,
+            )
             .await
     }
 

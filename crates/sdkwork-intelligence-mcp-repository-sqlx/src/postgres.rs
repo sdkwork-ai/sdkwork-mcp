@@ -103,7 +103,7 @@ const INVOCATION_PAGE_SQL: &str = r#"
         error_message, duration_ms, invoked_at, created_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_invocation_log
-    WHERE tenant_id = $1
+    WHERE tenant_id = $1 AND organization_id = $7
       AND ($2::bigint IS NULL OR server_id = $2)
       AND ($3::bigint IS NULL OR user_id = $3)
       AND ($4::text IS NULL OR target_key ILIKE $4)
@@ -116,7 +116,8 @@ const INVOCATION_PAGE_SQL: &str = r#"
 ///
 /// `$2` is the normalized category code, `$3` the caller's IAM role scope,
 /// `$4` the lowercased keyword pattern, `$5` the optional lifecycle-status
-/// narrowing and `$6`/`$7` the page window. Parameters stay consecutive:
+/// narrowing, `$6`/`$7` the page window and `$8` the resolved organization
+/// scope. Parameters stay consecutive:
 /// PostgreSQL counts the highest `$n` in the text, so a numbering gap makes
 /// the bind message short by the gap size and every call fails. The role
 /// predicate is an admin
@@ -139,6 +140,7 @@ const SERVER_PAGE_SQL: &str = r#"
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server
     WHERE tenant_id = $1 AND deleted_at IS NULL AND lifecycle_status <> 4
+      AND organization_id = $8
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND (cardinality($3::text[]) = 0
            OR role_restricted = FALSE
@@ -170,7 +172,7 @@ const SERVER_PAGE_SQL: &str = r#"
 const SERVER_SET_STATUS_SQL: &str = r#"
     UPDATE ai_mcp_server
     SET lifecycle_status = $3, version = version + 1, updated_at = CURRENT_TIMESTAMP
-    WHERE tenant_id = $1
+    WHERE tenant_id = $1 AND organization_id = $5
       AND deleted_at IS NULL
       AND lifecycle_status = $2
       AND ($4::text IS NULL OR LOWER(category_code) = $4)
@@ -182,7 +184,7 @@ const SERVER_SET_STATUS_SQL: &str = r#"
 const CATEGORY_SET_STATUS_SQL: &str = r#"
     UPDATE ai_mcp_server_category
     SET lifecycle_status = $3, version = version + 1, updated_at = CURRENT_TIMESTAMP
-    WHERE tenant_id = $1
+    WHERE tenant_id = $1 AND organization_id = $4
       AND deleted_at IS NULL
       AND lifecycle_status = $2
 "#;
@@ -245,7 +247,8 @@ const CATEGORY_PAGE_SQL: &str = r#"
         updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
-    WHERE tenant_id IN (0, $1) AND deleted_at IS NULL AND lifecycle_status <> 4
+    WHERE tenant_id IN (0, $1) AND organization_id IN (0, $7)
+      AND deleted_at IS NULL AND lifecycle_status <> 4
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND ($3::text IS NULL
            OR LOWER(category_code) LIKE $3
@@ -265,7 +268,8 @@ const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
         updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
-    WHERE tenant_id IN (0, $1) AND deleted_at IS NULL AND lifecycle_status = 1
+    WHERE tenant_id IN (0, $1) AND organization_id IN (0, $6)
+      AND deleted_at IS NULL AND lifecycle_status = 1
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND ($3::text IS NULL
            OR LOWER(category_code) LIKE $3
@@ -1155,17 +1159,20 @@ async fn load_catalog_prompts(
 pub async fn list_categories(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
 ) -> McpResult<Vec<McpServerCategoryRecord>> {
     let query = format!(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND {ACTIVE_ENTITY_FILTER}
+        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $2)
+          AND {ACTIVE_ENTITY_FILTER}
         ORDER BY sort_order ASC, category_code ASC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1180,17 +1187,20 @@ pub async fn list_categories(
 pub async fn list_catalog_categories(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
 ) -> McpResult<Vec<McpServerCategoryRecord>> {
     let query = format!(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND {CATALOG_VISIBLE_FILTER}
+        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $2)
+          AND {CATALOG_VISIBLE_FILTER}
         ORDER BY sort_order ASC, category_code ASC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1202,6 +1212,7 @@ pub async fn list_catalog_categories(
 pub async fn list_categories_page(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     filter: &CatalogViewFilter,
     keyword: Option<&str>,
     lifecycle_status: Option<McpLifecycleStatus>,
@@ -1216,6 +1227,7 @@ pub async fn list_categories_page(
         .bind(lifecycle_code)
         .bind(limit)
         .bind(offset)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1228,6 +1240,7 @@ pub async fn list_categories_page(
             .bind(lifecycle_code)
             .bind(1_i64)
             .bind(0_i64)
+            .bind(organization_id as i64)
             .fetch_optional(pool)
             .await
             .map_err(map_sqlx)?
@@ -1244,6 +1257,7 @@ pub async fn list_categories_page(
 pub async fn list_catalog_categories_page(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     filter: &CatalogViewFilter,
     keyword: Option<&str>,
     limit: i64,
@@ -1255,6 +1269,7 @@ pub async fn list_catalog_categories_page(
         .bind(keyword_like_pattern(keyword))
         .bind(limit)
         .bind(offset)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1266,6 +1281,7 @@ pub async fn list_catalog_categories_page(
             .bind(keyword_like_pattern(keyword))
             .bind(1_i64)
             .bind(0_i64)
+            .bind(organization_id as i64)
             .fetch_optional(pool)
             .await
             .map_err(map_sqlx)?
@@ -1280,13 +1296,15 @@ pub async fn list_catalog_categories_page(
 pub async fn get_category(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
 ) -> McpResult<McpServerCategoryRecord> {
     let query = format!(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND category_code = $2 AND deleted_at IS NULL
+        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $3)
+          AND category_code = $2 AND deleted_at IS NULL
         ORDER BY tenant_id DESC
         LIMIT 1
         "#
@@ -1294,6 +1312,7 @@ pub async fn get_category(
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(category_code)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1323,7 +1342,7 @@ pub async fn upsert_category(
         ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
         )
-        ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+        ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
             organization_id = EXCLUDED.organization_id,
             name = EXCLUDED.name,
             description = EXCLUDED.description,
@@ -1366,6 +1385,7 @@ pub async fn upsert_category(
 pub async fn delete_category(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
 ) -> McpResult<McpServerCategoryRecord> {
     let query = format!(
@@ -1375,13 +1395,15 @@ pub async fn delete_category(
             deleted_at = CURRENT_TIMESTAMP,
             version = version + 1,
             updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND category_code = $2 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND organization_id = $3
+          AND category_code = $2 AND deleted_at IS NULL
         RETURNING {CATEGORY_SELECT}
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(category_code)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1400,6 +1422,7 @@ pub async fn delete_category(
 pub async fn apply_category_order(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     orders: &[(u64, i32)],
 ) -> McpResult<()> {
     if orders.is_empty() {
@@ -1419,6 +1442,7 @@ pub async fn apply_category_order(
             updated_at = CURRENT_TIMESTAMP
         FROM ordered
         WHERE category.tenant_id = $1
+          AND category.organization_id = $4
           AND category.id = ordered.category_id
           AND category.deleted_at IS NULL
         "#,
@@ -1426,6 +1450,7 @@ pub async fn apply_category_order(
     .bind(tenant_id as i64)
     .bind(ids)
     .bind(sort_orders)
+    .bind(organization_id as i64)
     .execute(pool)
     .await
     .map_err(map_sqlx)?;
@@ -1695,6 +1720,7 @@ pub async fn list_catalog_servers(
 pub async fn list_servers_page(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     filter: &CatalogViewFilter,
     keyword: Option<&str>,
     lifecycle_status: Option<McpLifecycleStatus>,
@@ -1710,6 +1736,7 @@ pub async fn list_servers_page(
         .bind(lifecycle_code)
         .bind(limit)
         .bind(offset)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1723,6 +1750,7 @@ pub async fn list_servers_page(
             .bind(lifecycle_code)
             .bind(1_i64)
             .bind(0_i64)
+            .bind(organization_id as i64)
             .fetch_optional(pool)
             .await
             .map_err(map_sqlx)?
@@ -1740,6 +1768,7 @@ pub async fn list_servers_page(
 pub async fn set_servers_status(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     source_status: McpLifecycleStatus,
     target_status: McpLifecycleStatus,
     category_code: Option<&str>,
@@ -1749,6 +1778,7 @@ pub async fn set_servers_status(
         .bind(source_status.as_db_code())
         .bind(target_status.as_db_code())
         .bind(normalize_category_filter(category_code))
+        .bind(organization_id as i64)
         .execute(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1760,6 +1790,7 @@ pub async fn set_servers_status(
 pub async fn set_categories_status(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     source_status: McpLifecycleStatus,
     target_status: McpLifecycleStatus,
 ) -> McpResult<u64> {
@@ -1767,6 +1798,7 @@ pub async fn set_categories_status(
         .bind(tenant_id as i64)
         .bind(source_status.as_db_code())
         .bind(target_status.as_db_code())
+        .bind(organization_id as i64)
         .execute(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1847,19 +1879,21 @@ pub async fn list_owned_servers(
 pub async fn get_server(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_key: &str,
 ) -> McpResult<McpServerRecord> {
     let query = format!(
         r#"
         SELECT {SERVER_SELECT}
         FROM ai_mcp_server
-        WHERE tenant_id = $1 AND server_key = $2 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND organization_id = $3 AND server_key = $2 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1927,19 +1961,21 @@ pub async fn catalog_server_exists(
 pub async fn get_server_by_id(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
 ) -> McpResult<McpServerRecord> {
     let query = format!(
         r#"
         SELECT {SERVER_SELECT}
         FROM ai_mcp_server
-        WHERE tenant_id = $1 AND id = $2 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND organization_id = $3 AND id = $2 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1953,12 +1989,14 @@ pub async fn get_server_by_id(
 pub async fn get_visibility_policy(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
 ) -> McpResult<VisibilityPolicyRecord> {
     let row = sqlx::query(
         "SELECT role_restriction_enabled, version, updated_at, updated_by
-         FROM mcp_visibility_policy WHERE tenant_id = $1",
+         FROM mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
     )
     .bind(tenant_id as i64)
+    .bind(organization_id as i64)
     .fetch_optional(pool)
     .await
     .map_err(map_sqlx)?;
@@ -1982,16 +2020,20 @@ pub async fn get_visibility_policy(
 pub async fn update_visibility_policy(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     role_restriction_enabled: bool,
     expected_version: u64,
     updated_by: u64,
 ) -> McpResult<VisibilityPolicyRecord> {
     let mut tx = pool.begin().await.map_err(map_sqlx)?;
     let tenant = tenant_id as i64;
+    let organization = organization_id as i64;
     let existing = sqlx::query_scalar::<_, i64>(
-        "SELECT version FROM mcp_visibility_policy WHERE tenant_id = $1 FOR UPDATE",
+        "SELECT version FROM mcp_visibility_policy
+         WHERE tenant_id = $1 AND organization_id = $2 FOR UPDATE",
     )
     .bind(tenant)
+    .bind(organization)
     .fetch_optional(&mut *tx)
     .await
     .map_err(map_sqlx)?;
@@ -2005,10 +2047,11 @@ pub async fn update_visibility_policy(
         None => {
             sqlx::query(
                 "INSERT INTO mcp_visibility_policy
-                     (tenant_id, role_restriction_enabled, version, updated_at, updated_by)
-                 VALUES ($1, $2, 1, CURRENT_TIMESTAMP, $3)",
+                     (tenant_id, organization_id, role_restriction_enabled, version, updated_at, updated_by)
+                 VALUES ($1, $2, $3, 1, CURRENT_TIMESTAMP, $4)",
             )
             .bind(tenant)
+            .bind(organization)
             .bind(role_restriction_enabled)
             .bind(updated_by as i64)
             .execute(&mut *tx)
@@ -2023,13 +2066,14 @@ pub async fn update_visibility_policy(
         Some(_) => {
             sqlx::query(
                 "UPDATE mcp_visibility_policy
-                 SET role_restriction_enabled = $2,
+                 SET role_restriction_enabled = $3,
                      version = version + 1,
                      updated_at = CURRENT_TIMESTAMP,
-                     updated_by = $3
-                 WHERE tenant_id = $1",
+                     updated_by = $4
+                 WHERE tenant_id = $1 AND organization_id = $2",
             )
             .bind(tenant)
+            .bind(organization)
             .bind(role_restriction_enabled)
             .bind(updated_by as i64)
             .execute(&mut *tx)
@@ -2040,9 +2084,10 @@ pub async fn update_visibility_policy(
 
     let row = sqlx::query(
         "SELECT role_restriction_enabled, version, updated_at, updated_by
-         FROM mcp_visibility_policy WHERE tenant_id = $1",
+         FROM mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
     )
     .bind(tenant)
+    .bind(organization)
     .fetch_one(&mut *tx)
     .await
     .map_err(map_sqlx)?;
@@ -2115,7 +2160,7 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
             $19, $20, $21, $22, $23, $24, $25
         )
-        ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+        ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
             organization_id = EXCLUDED.organization_id,
             owner_user_id = EXCLUDED.owner_user_id,
             name = EXCLUDED.name,
@@ -2179,25 +2224,33 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
     )
     .await?;
     tx.commit().await.map_err(map_sqlx)?;
-    get_server(pool, record.tenant_id, &record.server_key).await
+    get_server(
+        pool,
+        record.tenant_id,
+        record.organization_id,
+        &record.server_key,
+    )
+    .await
 }
 
 pub async fn delete_server(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_key: &str,
 ) -> McpResult<McpServerRecord> {
     let query = format!(
         r#"
         UPDATE ai_mcp_server
         SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND server_key = $2 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND organization_id = $3 AND server_key = $2 AND deleted_at IS NULL
         RETURNING {SERVER_SELECT}
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2859,6 +2912,7 @@ pub async fn delete_prompt(
 pub async fn list_invocations(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: Option<u64>,
     user_id: Option<u64>,
     search: Option<&str>,
@@ -2875,6 +2929,7 @@ pub async fn list_invocations(
         .bind(keyword.clone())
         .bind(limit)
         .bind(offset)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2887,6 +2942,7 @@ pub async fn list_invocations(
             .bind(keyword)
             .bind(1_i64)
             .bind(0_i64)
+            .bind(organization_id as i64)
             .fetch_optional(pool)
             .await
             .map_err(map_sqlx)?
@@ -2901,19 +2957,21 @@ pub async fn list_invocations(
 pub async fn get_invocation_by_idempotency(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     idempotency_key: &str,
 ) -> McpResult<Option<McpInvocationRecord>> {
     let query = format!(
         r#"
         SELECT {INVOCATION_SELECT}
         FROM ai_mcp_invocation_log
-        WHERE tenant_id = $1 AND idempotency_key = $2
+        WHERE tenant_id = $1 AND organization_id = $3 AND idempotency_key = $2
         LIMIT 1
         "#
     );
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(idempotency_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2929,7 +2987,14 @@ pub async fn append_invocation(
         .as_deref()
         .filter(|value| !value.is_empty())
     {
-        if let Some(existing) = get_invocation_by_idempotency(pool, record.tenant_id, key).await? {
+        if let Some(existing) = get_invocation_by_idempotency(
+            pool,
+            record.tenant_id,
+            record.organization_id,
+            key,
+        )
+        .await?
+        {
             return Ok(existing);
         }
     }
@@ -2981,9 +3046,10 @@ pub async fn append_invocation(
 pub async fn list_featured_shelves(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     scope: &str,
 ) -> McpResult<Vec<FeaturedShelfRecord>> {
-    Ok(list_featured_shelves_admin(pool, tenant_id, scope)
+    Ok(list_featured_shelves_admin(pool, tenant_id, organization_id, scope)
         .await?
         .into_iter()
         .map(|record| record.shelf)
@@ -3000,6 +3066,7 @@ pub async fn list_featured_shelves(
 pub async fn list_featured_shelves_admin(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     scope: &str,
 ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
     let shelf_rows = sqlx::query(
@@ -3010,12 +3077,14 @@ pub async fn list_featured_shelves_admin(
                artwork_url, sort_order, visibility,
                allowed_role_codes_json::text AS allowed_role_codes_json
         FROM mcp_featured_shelf
-        WHERE tenant_id = $1 AND scope = $2 AND lifecycle_status = 1
+        WHERE tenant_id = $1 AND scope = $2
+          AND organization_id IN (0, $3) AND lifecycle_status = 1
         ORDER BY sort_order ASC, shelf_code ASC
         "#,
     )
     .bind(tenant_id as i64)
     .bind(scope)
+    .bind(organization_id as i64)
     .fetch_all(pool)
     .await
     .map_err(map_sqlx)?;
@@ -3031,12 +3100,14 @@ pub async fn list_featured_shelves_admin(
         FROM mcp_featured_shelf_item AS item
         JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
         WHERE shelf.tenant_id = $1 AND shelf.scope = $2
+          AND shelf.organization_id IN (0, $3)
           AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
         ORDER BY item.sort_order ASC, item.item_key ASC
         "#,
     )
     .bind(tenant_id as i64)
     .bind(scope)
+    .bind(organization_id as i64)
     .fetch_all(pool)
     .await
     .map_err(map_sqlx)?;
@@ -3105,6 +3176,7 @@ pub async fn list_featured_shelves_admin(
 pub async fn upsert_featured_shelf(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     operator_id: u64,
     command: &UpsertFeaturedShelfCommand,
 ) -> McpResult<FeaturedShelfAdminRecord> {
@@ -3128,9 +3200,9 @@ pub async fn upsert_featured_shelf(
             title_locales_json, description_locales_json, artwork_url, sort_order, visibility,
             allowed_role_codes_json, version, created_by, updated_by
         )
-        VALUES ($1, $2, $3, 0, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13,
+        VALUES ($1, $2, $3, $16, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13,
                 $14::jsonb, 1, $15, $15)
-        ON CONFLICT (tenant_id, scope, shelf_code) DO UPDATE SET
+        ON CONFLICT (tenant_id, organization_id, scope, shelf_code) DO UPDATE SET
             kind = EXCLUDED.kind,
             title = EXCLUDED.title,
             description = EXCLUDED.description,
@@ -3167,6 +3239,7 @@ pub async fn upsert_featured_shelf(
     .bind(visibility)
     .bind(roles)
     .bind(operator_id as i64)
+    .bind(organization_id as i64)
     .fetch_one(&mut *tx)
     .await
     .map_err(map_sqlx)?;
@@ -3284,6 +3357,7 @@ pub async fn upsert_featured_shelf(
 pub async fn delete_featured_shelf(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     scope: &str,
     shelf_code: &str,
 ) -> McpResult<()> {
@@ -3294,21 +3368,24 @@ pub async fn delete_featured_shelf(
         WHERE featured_id IN (
             SELECT id FROM mcp_featured_shelf
             WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3
+              AND organization_id = $4
         )
         "#,
     )
     .bind(tenant_id as i64)
     .bind(scope)
     .bind(shelf_code)
+    .bind(organization_id as i64)
     .execute(&mut *tx)
     .await
     .map_err(map_sqlx)?;
     sqlx::query(
-        "DELETE FROM mcp_featured_shelf WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3",
+        "DELETE FROM mcp_featured_shelf WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3 AND organization_id = $4",
     )
     .bind(tenant_id as i64)
     .bind(scope)
     .bind(shelf_code)
+    .bind(organization_id as i64)
     .execute(&mut *tx)
     .await
     .map_err(map_sqlx)?;
@@ -3469,7 +3546,7 @@ mod tests {
     ///
     /// The exact clause is pinned so the bind order cannot drift: `$1` tenant,
     /// `$2` optional server, `$3` optional owner, `$4` optional keyword,
-    /// `$5`/`$6` the page window.
+    /// `$5`/`$6` the page window and `$7` the resolved organization scope.
     #[test]
     fn paged_invocation_query_counts_filters_and_windows_in_the_store() {
         let sql = normalized(INVOCATION_PAGE_SQL);
@@ -3483,6 +3560,7 @@ mod tests {
         );
         assert!(sql.contains(&normalized(
             "WHERE tenant_id = $1
+             AND organization_id = $7
              AND ($2::bigint IS NULL OR server_id = $2)
              AND ($3::bigint IS NULL OR user_id = $3)
              AND ($4::text IS NULL OR target_key ILIKE $4)

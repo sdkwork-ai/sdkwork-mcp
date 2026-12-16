@@ -32,10 +32,10 @@ pub struct InMemoryMcpRepository {
 
 #[derive(Default)]
 struct InMemoryState {
-    /// Curated shelves by `(tenant, scope)`, each with its members.
-    featured_shelves: HashMap<(u64, String), Vec<FeaturedShelfAdminRecord>>,
+    /// Curated shelves by `(tenant, organization, scope)`, each with its members.
+    featured_shelves: HashMap<(u64, u64, String), Vec<FeaturedShelfAdminRecord>>,
     /// Last policy written per tenant; absent means the default (off, v1).
-    visibility_policies: HashMap<u64, VisibilityPolicyRecord>,
+    visibility_policies: HashMap<(u64, u64), VisibilityPolicyRecord>,
     /// Catalog servers keyed by `(tenant, server_key)`.
     servers: HashMap<(u64, String), McpServerRecord>,
     next_id: u64,
@@ -55,7 +55,7 @@ impl InMemoryMcpRepository {
     ) {
         let mut state = self.state.lock().expect("in-memory MCP store poisoned");
         state.featured_shelves.insert(
-            (tenant_id, scope.to_string()),
+            (tenant_id, 0, scope.to_string()),
             shelves
                 .into_iter()
                 .map(|shelf| FeaturedShelfAdminRecord {
@@ -104,6 +104,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_servers_page(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _filter: &CatalogViewFilter,
         _keyword: Option<&str>,
         _lifecycle_status: Option<McpLifecycleStatus>,
@@ -182,11 +183,15 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("catalog_server_exists")
     }
 
-    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
+    async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
         let state = self.state.lock().map_err(lock_error)?;
         Ok(state
             .visibility_policies
-            .get(&tenant_id)
+            .get(&(tenant_id, organization_id))
             .cloned()
             .unwrap_or(VisibilityPolicyRecord {
                 role_restriction_enabled: false,
@@ -199,12 +204,16 @@ impl McpRepository for InMemoryMcpRepository {
     async fn update_visibility_policy(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         role_restriction_enabled: bool,
         expected_version: u64,
         updated_by: u64,
     ) -> McpResult<VisibilityPolicyRecord> {
         let mut state = self.state.lock().map_err(lock_error)?;
-        let record = match state.visibility_policies.get_mut(&tenant_id) {
+        let record = match state
+            .visibility_policies
+            .get_mut(&(tenant_id, organization_id))
+        {
             None if expected_version > 1 => {
                 return Err(McpServiceError::Conflict(
                     "visibility policy was created concurrently".to_string(),
@@ -217,7 +226,9 @@ impl McpRepository for InMemoryMcpRepository {
                     updated_at: String::new(),
                     updated_by,
                 };
-                state.visibility_policies.insert(tenant_id, record.clone());
+                state
+                    .visibility_policies
+                    .insert((tenant_id, organization_id), record.clone());
                 record
             }
             Some(record) if record.version != expected_version => {
@@ -243,13 +254,19 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("list_owned_servers")
     }
 
-    async fn get_server(&self, _tenant_id: u64, _server_key: &str) -> McpResult<McpServerRecord> {
+    async fn get_server(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+        _server_key: &str,
+    ) -> McpResult<McpServerRecord> {
         unsupported("get_server")
     }
 
     async fn get_server_by_id(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _server_id: u64,
     ) -> McpResult<McpServerRecord> {
         unsupported("get_server_by_id")
@@ -262,6 +279,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn delete_server(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _server_key: &str,
     ) -> McpResult<McpServerRecord> {
         unsupported("delete_server")
@@ -270,6 +288,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn set_servers_status(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _source_status: McpLifecycleStatus,
         _target_status: McpLifecycleStatus,
         _category_code: Option<&str>,
@@ -277,13 +296,18 @@ impl McpRepository for InMemoryMcpRepository {
         unsupported("set_servers_status")
     }
 
-    async fn list_categories(&self, _tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
+    async fn list_categories(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+    ) -> McpResult<Vec<McpServerCategoryRecord>> {
         unsupported("list_categories")
     }
 
     async fn list_categories_page(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _filter: &CatalogViewFilter,
         _keyword: Option<&str>,
         _lifecycle_status: Option<McpLifecycleStatus>,
@@ -296,6 +320,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_catalog_categories(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
     ) -> McpResult<Vec<McpServerCategoryRecord>> {
         unsupported("list_catalog_categories")
     }
@@ -303,6 +328,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_catalog_categories_page(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _filter: &CatalogViewFilter,
         _keyword: Option<&str>,
         _limit: i64,
@@ -314,6 +340,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn get_category(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         unsupported("get_category")
@@ -329,6 +356,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn delete_category(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
         unsupported("delete_category")
@@ -337,13 +365,19 @@ impl McpRepository for InMemoryMcpRepository {
     async fn set_categories_status(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _source_status: McpLifecycleStatus,
         _target_status: McpLifecycleStatus,
     ) -> McpResult<u64> {
         unsupported("set_categories_status")
     }
 
-    async fn apply_category_order(&self, _tenant_id: u64, _orders: &[(u64, i32)]) -> McpResult<()> {
+    async fn apply_category_order(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+        _orders: &[(u64, i32)],
+    ) -> McpResult<()> {
         unsupported("apply_category_order")
     }
 
@@ -505,6 +539,7 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_invocations(
         &self,
         _tenant_id: u64,
+        _organization_id: u64,
         _server_id: Option<u64>,
         _user_id: Option<u64>,
         _search: Option<&str>,
@@ -524,10 +559,11 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_featured_shelves(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfRecord>> {
         Ok(self
-            .list_featured_shelves_admin(tenant_id, scope)
+            .list_featured_shelves_admin(tenant_id, organization_id, scope)
             .await?
             .into_iter()
             .map(|record| record.shelf)
@@ -537,24 +573,40 @@ impl McpRepository for InMemoryMcpRepository {
     async fn list_featured_shelves_admin(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
         let state = self.state.lock().map_err(lock_error)?;
-        Ok(state
+        let mut shelves = state
             .featured_shelves
-            .get(&(tenant_id, scope.to_string()))
+            .get(&(tenant_id, 0, scope.to_string()))
             .cloned()
-            .unwrap_or_default())
+            .unwrap_or_default();
+        if organization_id != 0 {
+            if let Some(own) = state
+                .featured_shelves
+                .get(&(tenant_id, organization_id, scope.to_string()))
+                .cloned()
+            {
+                shelves.extend(own);
+            }
+        }
+        Ok(shelves)
     }
 
     async fn upsert_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord> {
         let mut state = self.state.lock().map_err(lock_error)?;
-        let key = (tenant_id, FEATURED_MCP_SCOPE.to_string());
+        let key = (
+            tenant_id,
+            organization_id,
+            FEATURED_MCP_SCOPE.to_string(),
+        );
         // Take the shelf list out of the map so the new id counter stays
         // borrow-free while the record is assembled.
         let mut shelves = state.featured_shelves.remove(&key).unwrap_or_default();
@@ -591,7 +643,7 @@ impl McpRepository for InMemoryMcpRepository {
                 .clone()
                 .unwrap_or_else(|| "public".to_string()),
             allowed_role_codes: normalize_allowed_role_codes(&command.allowed_role_codes),
-            organization_id: 0,
+            organization_id,
             created_by: operator_id,
         };
         match existing {
@@ -611,13 +663,14 @@ impl McpRepository for InMemoryMcpRepository {
     async fn delete_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
         shelf_code: &str,
     ) -> McpResult<()> {
         let mut state = self.state.lock().map_err(lock_error)?;
         if let Some(shelves) = state
             .featured_shelves
-            .get_mut(&(tenant_id, scope.to_string()))
+            .get_mut(&(tenant_id, organization_id, scope.to_string()))
         {
             // Members live inside the shelf record, so dropping the shelf drops
             // the whole member set with it.

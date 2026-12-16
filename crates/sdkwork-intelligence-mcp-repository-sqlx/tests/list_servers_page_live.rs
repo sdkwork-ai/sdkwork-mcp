@@ -69,7 +69,7 @@ async fn admin_server_page_executes_with_every_filter_combination() {
     .to_filter();
 
     let (items, total) = repository
-        .list_servers_page(100001, &filter, None, None, 20, 0)
+        .list_servers_page(100001, 0, &filter, None, None, 20, 0)
         .await
         .expect("admin server page without filters must execute");
     assert!(total > 0, "the catalog seed must land server rows");
@@ -78,6 +78,7 @@ async fn admin_server_page_executes_with_every_filter_combination() {
     let (items, total) = repository
         .list_servers_page(
             100001,
+            0,
             &filter,
             Some("web"),
             Some(McpLifecycleStatus::Draft),
@@ -93,7 +94,7 @@ async fn admin_server_page_executes_with_every_filter_combination() {
     assert!(!items.is_empty());
 
     let (items, total) = repository
-        .list_servers_page(100001, &filter, None, None, 1, 10_000)
+        .list_servers_page(100001, 0, &filter, None, None, 1, 10_000)
         .await
         .expect("past-the-end admin server page must execute its total fallback");
     assert!(items.is_empty());

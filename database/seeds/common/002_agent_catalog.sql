@@ -20,7 +20,7 @@ INSERT INTO ai_mcp_server_category (
   'engineering', 'engineering', NULL, 0, 1, 'Code2', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -36,7 +36,7 @@ INSERT INTO ai_mcp_server_category (
   'education', 'education', NULL, 0, 2, 'GraduationCap', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -52,7 +52,7 @@ INSERT INTO ai_mcp_server_category (
   'healthcare', 'healthcare', NULL, 0, 3, 'Stethoscope', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -68,7 +68,7 @@ INSERT INTO ai_mcp_server_category (
   'legal', 'legal', NULL, 0, 4, 'Scale', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -84,7 +84,7 @@ INSERT INTO ai_mcp_server_category (
   'travel', 'travel', NULL, 0, 5, 'Plane', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -100,7 +100,7 @@ INSERT INTO ai_mcp_server_category (
   'ecommerce', 'ecommerce', NULL, 0, 6, 'ShoppingCart', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -116,7 +116,7 @@ INSERT INTO ai_mcp_server_category (
   'realestate', 'realestate', NULL, 0, 7, 'House', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -132,7 +132,7 @@ INSERT INTO ai_mcp_server_category (
   'restaurant', 'restaurant', NULL, 0, 8, 'UtensilsCrossed', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -148,7 +148,7 @@ INSERT INTO ai_mcp_server_category (
   'enterprise', 'enterprise', NULL, 0, 9, 'Building2', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -164,7 +164,7 @@ INSERT INTO ai_mcp_server_category (
   'government', 'government', NULL, 0, 10, 'Landmark', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -180,7 +180,7 @@ INSERT INTO ai_mcp_server_category (
   'hospitality', 'hospitality', NULL, 0, 11, 'BedDouble', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -196,7 +196,7 @@ INSERT INTO ai_mcp_server_category (
   'writing', 'writing', NULL, 0, 12, 'PenLine', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -212,7 +212,7 @@ INSERT INTO ai_mcp_server_category (
   'research', 'research', NULL, 0, 13, 'Search', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -228,7 +228,7 @@ INSERT INTO ai_mcp_server_category (
   'analysis', 'analysis', NULL, 0, 14, 'ChartNoAxesCombined', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -244,7 +244,7 @@ INSERT INTO ai_mcp_server_category (
   'productivity', 'productivity', NULL, 0, 15, 'ClipboardList', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -260,7 +260,7 @@ INSERT INTO ai_mcp_server_category (
   'language', 'language', NULL, 0, 16, 'Languages', 1, 0,
   TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -278,7 +278,7 @@ INSERT INTO ai_mcp_server (
   'research', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["web","search","citation"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -299,7 +299,7 @@ INSERT INTO ai_mcp_server (
   'engineering', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["code","repository","review"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -320,7 +320,7 @@ INSERT INTO ai_mcp_server (
   'research', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["docs","api","standards"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -341,7 +341,7 @@ INSERT INTO ai_mcp_server (
   'education', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["curriculum","exam","textbook"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -362,7 +362,7 @@ INSERT INTO ai_mcp_server (
   'healthcare', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["guideline","drug-label","evidence"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -383,7 +383,7 @@ INSERT INTO ai_mcp_server (
   'legal', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["statute","case","regulation"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -404,7 +404,7 @@ INSERT INTO ai_mcp_server (
   'travel', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["flight","hotel","poi"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -425,7 +425,7 @@ INSERT INTO ai_mcp_server (
   'ecommerce', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["catalog","traffic","ads"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -446,7 +446,7 @@ INSERT INTO ai_mcp_server (
   'realestate', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["listing","comparable","policy"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -467,7 +467,7 @@ INSERT INTO ai_mcp_server (
   'analysis', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["calculator","model","scenario"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -488,7 +488,7 @@ INSERT INTO ai_mcp_server (
   'productivity', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["file","document","table"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -509,7 +509,7 @@ INSERT INTO ai_mcp_server (
   'language', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["translation","terminology","locale"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -530,7 +530,7 @@ INSERT INTO ai_mcp_server (
   'restaurant', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["menu","food-safety","pos","supplier"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -551,7 +551,7 @@ INSERT INTO ai_mcp_server (
   'enterprise', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["registration","tax","hr","qualification"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -572,7 +572,7 @@ INSERT INTO ai_mcp_server (
   'government', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["policy","service-guide","regulation"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -593,7 +593,7 @@ INSERT INTO ai_mcp_server (
   'hospitality', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["pms","rate","ota","guest"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -614,7 +614,7 @@ INSERT INTO ai_mcp_server (
   'writing', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["style-guide","fact-check","citation","editorial"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,
@@ -635,7 +635,7 @@ INSERT INTO ai_mcp_server (
   'writing', 'streamable-http', 'tenant', 3, 'unknown', 0,
   '["notes","draft","knowledge","manuscript"]'::jsonb, TIMESTAMPTZ '2026-11-03T00:00:00+08:00', TIMESTAMPTZ '2026-11-03T00:00:00+08:00', 0, 1, 1
 )
-ON CONFLICT (tenant_id, server_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, server_key) DO UPDATE SET
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   category_code = EXCLUDED.category_code,

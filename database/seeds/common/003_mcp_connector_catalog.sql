@@ -21,7 +21,7 @@ INSERT INTO ai_mcp_server_category (
   'finance', 'finance', NULL, 0, 17, 'LineChart', 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,
@@ -37,7 +37,7 @@ INSERT INTO ai_mcp_server_category (
   'other', 'other', NULL, 0, 18, 'Shapes', 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, category_code) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET
   name = EXCLUDED.name,
   sort_order = EXCLUDED.sort_order,
   icon_ref = EXCLUDED.icon_ref,

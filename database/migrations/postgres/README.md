@@ -16,3 +16,17 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
   batched-child read indexes plus the `pg_trgm` GIN keyword index. `pg_trgm` is
   a prerequisite: the release DDL step must enable the extension when the
   migration role is not allowed to (the manifest keeps `autoMigrate` false).
+- `0009_mcp_organization_scoped_server_and_category_keys` replaces the
+  tenant-wide server/category natural unique keys with
+  `(tenant_id, organization_id, server_key)` and
+  `(tenant_id, organization_id, category_code)`, so organizations in one
+  tenant can own the same key without upserting another organization's row.
+- `0010_mcp_invocation_idempotency_organization_scope` scopes the invocation
+  idempotency unique index and lookup by `organization_id`, preventing one
+  organization's retry from reading another organization's recorded payload.
+- `0011_mcp_visibility_policy_organization_scope` adds `organization_id` to
+  `mcp_visibility_policy` and changes its primary key to
+  `(tenant_id, organization_id)` so each organization can own its role
+  restriction switch.
+- `0012_mcp_featured_shelf_organization_scope` scopes the featured shelf natural
+  key by organization; platform shelves stay at `organization_id = 0`.

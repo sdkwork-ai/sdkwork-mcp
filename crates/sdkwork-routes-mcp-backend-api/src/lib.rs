@@ -416,6 +416,20 @@ fn resolve_request_tenant_id(
     sdkwork_routes_mcp_shared::resolve_tenant_id_from_context(ctx, default_tenant_id)
 }
 
+fn resolve_request_organization_id(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpBackendRequestContext>>,
+) -> u64 {
+    if let Some(extension) = context {
+        return extension.0.organization_id;
+    }
+    ctx.principal()
+        .and_then(|principal| {
+            sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+        })
+        .unwrap_or(0)
+}
+
 async fn list_servers_handler<R>(
     ctx: WebRequestContext,
     State(state): State<BackendState<R>>,
@@ -431,7 +445,16 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(list_servers(state.service.as_ref(), tenant_id, &query).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                list_servers(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -451,8 +474,13 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            sdkwork_routes_mcp_shared::get_visibility_policy(state.service.as_ref(), tenant_id)
-                .await
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            sdkwork_routes_mcp_shared::get_visibility_policy(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+            )
+            .await
         }
         .await,
     )
@@ -475,6 +503,7 @@ where
             sdkwork_routes_mcp_shared::update_visibility_policy(
                 state.service.as_ref(),
                 write_ctx.tenant_id,
+                write_ctx.organization_id,
                 body.role_restriction_enabled,
                 body.expected_version,
                 write_ctx.operator_id,
@@ -541,9 +570,15 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            let mut record = get_server(state.service.as_ref(), tenant_id, server_key.as_str())
-                .await?
-                .item;
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            let mut record = get_server(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_key.as_str(),
+            )
+            .await?
+            .item;
             if let Some(value) = body.name {
                 record.name = value;
             }
@@ -602,10 +637,12 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ok_json(
                 set_servers_status(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     body.lifecycle_status,
                     body.category_code.as_deref(),
                 )
@@ -631,10 +668,12 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ok_json(
                 set_categories_status(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     body.lifecycle_status,
                 )
                 .await?,
@@ -659,7 +698,16 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(list_categories(state.service.as_ref(), tenant_id, &query).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                list_categories(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -672,8 +720,29 @@ fn resolve_write_context(
 ) -> EntityWriteContext {
     EntityWriteContext {
         tenant_id: resolve_request_tenant_id(ctx, context, default_tenant_id),
+        organization_id: resolve_request_organization_id(ctx, context),
         operator_id: context.and_then(|value| value.0.operator_id).unwrap_or(0),
     }
+}
+
+/// Sub-resources are addressed by server id, so the parent must belong to the
+/// authenticated organization before the tenant + server scoped child query
+/// runs. A foreign or missing server is reported as not found.
+async fn ensure_server_in_organization<R>(
+    state: &BackendState<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    server_id: u64,
+) -> Result<(), sdkwork_routes_mcp_shared::ApiProblem>
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    state
+        .service
+        .get_server_by_id(tenant_id, organization_id, server_id)
+        .await
+        .map(|_| ())
+        .map_err(sdkwork_routes_mcp_shared::ApiProblem::from)
 }
 
 async fn upsert_category_handler<R>(
@@ -726,6 +795,7 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             let command = McpCategoryUpdate {
                 name: body.name,
                 description: body.description,
@@ -740,6 +810,7 @@ where
                 update_category(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     category_code.as_str(),
                     command,
                 )
@@ -766,10 +837,12 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ok_json(
                 move_category(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     category_code.as_str(),
                     body.direction.into(),
                 )
@@ -795,7 +868,16 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(delete_server(state.service.as_ref(), tenant_id, server_key.as_str()).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                delete_server(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    server_key.as_str(),
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -816,7 +898,16 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(get_category(state.service.as_ref(), tenant_id, category_code.as_str()).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                get_category(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    category_code.as_str(),
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -837,8 +928,15 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ok_json(
-                delete_category(state.service.as_ref(), tenant_id, category_code.as_str()).await?,
+                delete_category(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    category_code.as_str(),
+                )
+                .await?,
             )
         }
         .await,
@@ -861,6 +959,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(list_connectors(state.service.as_ref(), tenant_id, server_id, &query).await?)
         }
         .await,
@@ -882,6 +982,13 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ensure_server_in_organization(
+                &state,
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                server_id,
+            )
+            .await?;
             let record = connector_record(
                 write_ctx,
                 server_id,
@@ -919,6 +1026,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 delete_connector(
                     state.service.as_ref(),
@@ -948,6 +1057,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 get_connector(
                     state.service.as_ref(),
@@ -989,6 +1100,8 @@ where
             query.validate()?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 list_tools(
                     state.service.as_ref(),
@@ -1020,6 +1133,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 get_tool(
                     state.service.as_ref(),
@@ -1050,6 +1165,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 delete_tool(
                     state.service.as_ref(),
@@ -1088,6 +1205,8 @@ where
             query.validate()?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 list_resources(
                     state.service.as_ref(),
@@ -1119,6 +1238,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 get_resource(
                     state.service.as_ref(),
@@ -1149,6 +1270,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 delete_resource(
                     state.service.as_ref(),
@@ -1187,6 +1310,8 @@ where
             query.validate()?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 list_prompts(
                     state.service.as_ref(),
@@ -1218,6 +1343,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 get_prompt(
                     state.service.as_ref(),
@@ -1248,6 +1375,8 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
             ok_json(
                 delete_prompt(
                     state.service.as_ref(),
@@ -1277,6 +1406,13 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ensure_server_in_organization(
+                &state,
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                server_id,
+            )
+            .await?;
             let record = tool_record(
                 write_ctx,
                 server_id,
@@ -1312,6 +1448,13 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ensure_server_in_organization(
+                &state,
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                server_id,
+            )
+            .await?;
             let record = resource_record(
                 write_ctx,
                 server_id,
@@ -1344,6 +1487,13 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ensure_server_in_organization(
+                &state,
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                server_id,
+            )
+            .await?;
             let record = prompt_record(
                 write_ctx,
                 server_id,
@@ -1379,7 +1529,17 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(list_invocations(state.service.as_ref(), tenant_id, None, &query).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                list_invocations(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    None,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -1445,9 +1605,16 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             let scope = mcp_featured_scope(query.scope.as_deref())?;
-            list_featured_shelves_admin(state.service.as_ref(), tenant_id, scope, &query.pagination)
-                .await
+            list_featured_shelves_admin(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                scope,
+                &query.pagination,
+            )
+            .await
         }
         .await,
     )
@@ -1490,6 +1657,7 @@ where
             upsert_featured_shelf(
                 state.service.as_ref(),
                 write_ctx.tenant_id,
+                write_ctx.organization_id,
                 write_ctx.operator_id,
                 body,
             )
@@ -1515,10 +1683,12 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             let scope = mcp_featured_scope(Some(scope.as_str()))?;
             delete_featured_shelf(
                 state.service.as_ref(),
                 tenant_id,
+                organization_id,
                 scope,
                 shelf_code.as_str(),
             )

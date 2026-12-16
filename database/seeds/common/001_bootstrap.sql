@@ -49,4 +49,4 @@ INSERT INTO ai_mcp_server_category (
         0,
         0
     )
-ON CONFLICT (tenant_id, category_code) DO NOTHING;
+ON CONFLICT (tenant_id, organization_id, category_code) DO NOTHING;

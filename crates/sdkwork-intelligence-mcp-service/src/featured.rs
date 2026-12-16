@@ -225,10 +225,11 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_featured_shelves(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfRecord>> {
         self.repository
-            .list_featured_shelves(tenant_id, require_mcp_scope(scope)?)
+            .list_featured_shelves(tenant_id, organization_id, require_mcp_scope(scope)?)
             .await
     }
 
@@ -236,10 +237,11 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_featured_shelves_admin(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
         self.repository
-            .list_featured_shelves_admin(tenant_id, require_mcp_scope(scope)?)
+            .list_featured_shelves_admin(tenant_id, organization_id, require_mcp_scope(scope)?)
             .await
     }
 
@@ -247,12 +249,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn upsert_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord> {
         validate_featured_shelf_command(command)?;
         self.repository
-            .upsert_featured_shelf(tenant_id, operator_id, command)
+            .upsert_featured_shelf(tenant_id, organization_id, operator_id, command)
             .await
     }
 
@@ -260,6 +263,7 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
         shelf_code: &str,
     ) -> McpResult<()> {
@@ -270,7 +274,12 @@ impl<R: McpRepository> McpService<R> {
             ));
         }
         self.repository
-            .delete_featured_shelf(tenant_id, require_mcp_scope(scope)?, shelf_code)
+            .delete_featured_shelf(
+                tenant_id,
+                organization_id,
+                require_mcp_scope(scope)?,
+                shelf_code,
+            )
             .await
     }
 }

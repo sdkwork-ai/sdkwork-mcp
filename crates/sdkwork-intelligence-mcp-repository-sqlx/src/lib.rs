@@ -80,6 +80,7 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_servers_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -89,6 +90,7 @@ impl McpRepository for SqlxMcpRepository {
         postgres::list_servers_page(
             &self.pool,
             tenant_id,
+            organization_id,
             filter,
             keyword,
             lifecycle_status,
@@ -172,13 +174,18 @@ impl McpRepository for SqlxMcpRepository {
         .await
     }
 
-    async fn get_visibility_policy(&self, tenant_id: u64) -> McpResult<VisibilityPolicyRecord> {
-        postgres::get_visibility_policy(&self.pool, tenant_id).await
+    async fn get_visibility_policy(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<VisibilityPolicyRecord> {
+        postgres::get_visibility_policy(&self.pool, tenant_id, organization_id).await
     }
 
     async fn update_visibility_policy(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         role_restriction_enabled: bool,
         expected_version: u64,
         updated_by: u64,
@@ -186,6 +193,7 @@ impl McpRepository for SqlxMcpRepository {
         let record = postgres::update_visibility_policy(
             &self.pool,
             tenant_id,
+            organization_id,
             role_restriction_enabled,
             expected_version,
             updated_by,
@@ -203,12 +211,22 @@ impl McpRepository for SqlxMcpRepository {
         postgres::list_owned_servers(&self.pool, tenant_id, owner_user_id).await
     }
 
-    async fn get_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord> {
-        postgres::get_server(&self.pool, tenant_id, server_key).await
+    async fn get_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        postgres::get_server(&self.pool, tenant_id, organization_id, server_key).await
     }
 
-    async fn get_server_by_id(&self, tenant_id: u64, server_id: u64) -> McpResult<McpServerRecord> {
-        postgres::get_server_by_id(&self.pool, tenant_id, server_id).await
+    async fn get_server_by_id(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+    ) -> McpResult<McpServerRecord> {
+        postgres::get_server_by_id(&self.pool, tenant_id, organization_id, server_id).await
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
@@ -217,8 +235,14 @@ impl McpRepository for SqlxMcpRepository {
         Ok(stored)
     }
 
-    async fn delete_server(&self, tenant_id: u64, server_key: &str) -> McpResult<McpServerRecord> {
-        let deleted = postgres::delete_server(&self.pool, tenant_id, server_key).await?;
+    async fn delete_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        let deleted =
+            postgres::delete_server(&self.pool, tenant_id, organization_id, server_key).await?;
         self.mark_catalog_dirty();
         Ok(deleted)
     }
@@ -226,6 +250,7 @@ impl McpRepository for SqlxMcpRepository {
     async fn set_servers_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         source_status: McpLifecycleStatus,
         target_status: McpLifecycleStatus,
         category_code: Option<&str>,
@@ -233,6 +258,7 @@ impl McpRepository for SqlxMcpRepository {
         let moved = postgres::set_servers_status(
             &self.pool,
             tenant_id,
+            organization_id,
             source_status,
             target_status,
             category_code,
@@ -242,13 +268,18 @@ impl McpRepository for SqlxMcpRepository {
         Ok(moved)
     }
 
-    async fn list_categories(&self, tenant_id: u64) -> McpResult<Vec<McpServerCategoryRecord>> {
-        postgres::list_categories(&self.pool, tenant_id).await
+    async fn list_categories(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerCategoryRecord>> {
+        postgres::list_categories(&self.pool, tenant_id, organization_id).await
     }
 
     async fn list_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
@@ -258,6 +289,7 @@ impl McpRepository for SqlxMcpRepository {
         postgres::list_categories_page(
             &self.pool,
             tenant_id,
+            organization_id,
             filter,
             keyword,
             lifecycle_status,
@@ -270,20 +302,28 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_catalog_categories(
         &self,
         tenant_id: u64,
+        organization_id: u64,
     ) -> McpResult<Vec<McpServerCategoryRecord>> {
-        postgres::list_catalog_categories(&self.pool, tenant_id).await
+        postgres::list_catalog_categories(&self.pool, tenant_id, organization_id).await
     }
 
     async fn list_catalog_categories_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
         postgres::list_catalog_categories_page(
-            &self.pool, tenant_id, filter, keyword, limit, offset,
+            &self.pool,
+            tenant_id,
+            organization_id,
+            filter,
+            keyword,
+            limit,
+            offset,
         )
         .await
     }
@@ -291,9 +331,10 @@ impl McpRepository for SqlxMcpRepository {
     async fn get_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
-        postgres::get_category(&self.pool, tenant_id, category_code).await
+        postgres::get_category(&self.pool, tenant_id, organization_id, category_code).await
     }
 
     async fn upsert_category(
@@ -308,9 +349,12 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_category(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         category_code: &str,
     ) -> McpResult<McpServerCategoryRecord> {
-        let deleted = postgres::delete_category(&self.pool, tenant_id, category_code).await?;
+        let deleted =
+            postgres::delete_category(&self.pool, tenant_id, organization_id, category_code)
+                .await?;
         self.mark_catalog_dirty();
         Ok(deleted)
     }
@@ -318,18 +362,29 @@ impl McpRepository for SqlxMcpRepository {
     async fn set_categories_status(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         source_status: McpLifecycleStatus,
         target_status: McpLifecycleStatus,
     ) -> McpResult<u64> {
-        let moved =
-            postgres::set_categories_status(&self.pool, tenant_id, source_status, target_status)
-                .await?;
+        let moved = postgres::set_categories_status(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            source_status,
+            target_status,
+        )
+        .await?;
         self.mark_catalog_dirty();
         Ok(moved)
     }
 
-    async fn apply_category_order(&self, tenant_id: u64, orders: &[(u64, i32)]) -> McpResult<()> {
-        postgres::apply_category_order(&self.pool, tenant_id, orders).await
+    async fn apply_category_order(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        orders: &[(u64, i32)],
+    ) -> McpResult<()> {
+        postgres::apply_category_order(&self.pool, tenant_id, organization_id, orders).await
     }
 
     async fn list_catalog_entries(
@@ -519,6 +574,7 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_invocations(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: Option<u64>,
         user_id: Option<u64>,
         search: Option<&str>,
@@ -526,7 +582,14 @@ impl McpRepository for SqlxMcpRepository {
         offset: i64,
     ) -> McpResult<(Vec<McpInvocationRecord>, i64)> {
         postgres::list_invocations(
-            &self.pool, tenant_id, server_id, user_id, search, limit, offset,
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            user_id,
+            search,
+            limit,
+            offset,
         )
         .await
     }
@@ -541,27 +604,36 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_featured_shelves(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfRecord>> {
-        postgres::list_featured_shelves(&self.pool, tenant_id, scope).await
+        postgres::list_featured_shelves(&self.pool, tenant_id, organization_id, scope).await
     }
 
     async fn list_featured_shelves_admin(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
-        postgres::list_featured_shelves_admin(&self.pool, tenant_id, scope).await
+        postgres::list_featured_shelves_admin(&self.pool, tenant_id, organization_id, scope).await
     }
 
     async fn upsert_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         operator_id: u64,
         command: &UpsertFeaturedShelfCommand,
     ) -> McpResult<FeaturedShelfAdminRecord> {
-        let shelf =
-            postgres::upsert_featured_shelf(&self.pool, tenant_id, operator_id, command).await?;
+        let shelf = postgres::upsert_featured_shelf(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            operator_id,
+            command,
+        )
+        .await?;
         self.mark_catalog_dirty();
         Ok(shelf)
     }
@@ -569,10 +641,18 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_featured_shelf(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         scope: &str,
         shelf_code: &str,
     ) -> McpResult<()> {
-        postgres::delete_featured_shelf(&self.pool, tenant_id, scope, shelf_code).await?;
+        postgres::delete_featured_shelf(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            scope,
+            shelf_code,
+        )
+        .await?;
         self.mark_catalog_dirty();
         Ok(())
     }

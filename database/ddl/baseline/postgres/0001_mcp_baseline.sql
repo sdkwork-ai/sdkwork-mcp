@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS ai_mcp_server_category (
     updated_by BIGINT NOT NULL DEFAULT 0,
     deleted_at TIMESTAMPTZ,
     UNIQUE (uuid),
-    UNIQUE (tenant_id, category_code),
+    CONSTRAINT uk_ai_mcp_server_category_tenant_org_code
+        UNIQUE (tenant_id, organization_id, category_code),
     CONSTRAINT ck_ai_mcp_server_category_tags CHECK (jsonb_typeof(tags_json) = 'array'),
     CONSTRAINT ck_ai_mcp_server_category_attributes CHECK (jsonb_typeof(attributes_json) = 'object')
 );
@@ -72,7 +73,8 @@ CREATE TABLE IF NOT EXISTS ai_mcp_server (
     CONSTRAINT ck_ai_mcp_server_allowed_roles CHECK (jsonb_typeof(allowed_role_codes) = 'array'),
     CONSTRAINT ck_ai_mcp_server_screenshot_refs CHECK (jsonb_typeof(screenshot_refs) = 'array'),
     UNIQUE (uuid),
-    UNIQUE (tenant_id, server_key)
+    CONSTRAINT uk_ai_mcp_server_tenant_org_key
+        UNIQUE (tenant_id, organization_id, server_key)
 );
 
 CREATE TABLE IF NOT EXISTS ai_mcp_connector (
@@ -208,7 +210,7 @@ CREATE TABLE IF NOT EXISTS ai_mcp_invocation_log (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_invocation_log_idempotency
-    ON ai_mcp_invocation_log (tenant_id, idempotency_key)
+    ON ai_mcp_invocation_log (tenant_id, organization_id, idempotency_key)
     WHERE idempotency_key IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_category_tenant
@@ -731,11 +733,13 @@ COMMIT;
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS mcp_visibility_policy (
-    tenant_id                BIGINT NOT NULL PRIMARY KEY,
+    tenant_id                BIGINT NOT NULL,
+    organization_id          BIGINT NOT NULL DEFAULT 0,
     role_restriction_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     version                  BIGINT NOT NULL DEFAULT 1,
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_by               BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (tenant_id, organization_id),
     CONSTRAINT ck_mcp_visibility_policy_version CHECK (version > 0)
 );
 
@@ -825,7 +829,8 @@ CREATE TABLE IF NOT EXISTS mcp_featured_shelf (
     updated_by BIGINT NOT NULL DEFAULT 0,
     deleted_at TIMESTAMPTZ,
     UNIQUE (uuid),
-    UNIQUE (tenant_id, scope, shelf_code),
+    CONSTRAINT uk_mcp_featured_shelf_tenant_org_scope_code
+        UNIQUE (tenant_id, organization_id, scope, shelf_code),
     CONSTRAINT ck_mcp_featured_shelf_scope CHECK (scope = 'mcp'),
     CONSTRAINT ck_mcp_featured_shelf_kind CHECK (kind IN ('item', 'collection')),
     CONSTRAINT ck_mcp_featured_shelf_visibility

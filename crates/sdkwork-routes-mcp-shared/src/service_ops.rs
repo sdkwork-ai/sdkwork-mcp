@@ -101,6 +101,7 @@ fn filter_prompts(items: Vec<McpPromptRecord>, query: &SdkWorkListQuery) -> Vec<
 pub async fn list_categories<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerCategoryRecord>> {
     query.validate()?;
@@ -110,6 +111,7 @@ pub async fn list_categories<R: McpRepository>(
     let (items, total) = service
         .list_categories_page(
             tenant_id,
+            organization_id,
             &filter,
             query.search_keyword(),
             lifecycle_status,
@@ -126,13 +128,21 @@ pub async fn list_categories<R: McpRepository>(
 pub async fn list_catalog_categories<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerCategoryRecord>> {
     query.validate()?;
     let filter = query.catalog_filter();
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
-        .list_catalog_categories_page(tenant_id, &filter, query.search_keyword(), limit, offset)
+        .list_catalog_categories_page(
+            tenant_id,
+            organization_id,
+            &filter,
+            query.search_keyword(),
+            limit,
+            offset,
+        )
         .await?;
     Ok(page_data_from_total(items, total, query))
 }
@@ -220,12 +230,15 @@ impl CatalogScope {
 pub async fn catalog_visibility<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     viewer_role_codes: &[String],
 ) -> ApiResult<VisibilityFilter> {
     // The database is the single authority. Reading the policy on every
     // consumer request makes an enable/disable write immediately effective
     // across instances; a process-local cache would leave a stale-open window.
-    let record = service.get_visibility_policy(tenant_id).await?;
+    let record = service
+        .get_visibility_policy(tenant_id, organization_id)
+        .await?;
     let policy = VisibilityPolicy {
         role_restriction_enabled: record.role_restriction_enabled,
         version: record.version,
@@ -264,7 +277,7 @@ async fn ensure_sub_resource_server_visible<R: McpRepository>(
     let Some(scope) = scope else {
         return Ok(());
     };
-    let visibility = catalog_visibility(service, tenant_id, scope.role_codes()).await?;
+    let visibility = catalog_visibility(service, tenant_id, scope.organization_id, scope.role_codes()).await?;
     let server_visible = service
         .catalog_server_exists(
             tenant_id,
@@ -289,7 +302,7 @@ pub async fn get_catalog_server<R: McpRepository>(
     server_key: &str,
     viewer_role_codes: &[String],
 ) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
-    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
+    let visibility = catalog_visibility(service, tenant_id, organization_id, viewer_role_codes).await?;
     let record = service
         .get_catalog_server(tenant_id, organization_id, user_id, server_key, &visibility)
         .await?
@@ -317,6 +330,7 @@ pub fn catalog_visible_server(record: &McpServerRecord) -> bool {
 pub async fn list_servers<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
     query.validate()?;
@@ -326,6 +340,7 @@ pub async fn list_servers<R: McpRepository>(
     let (items, total) = service
         .list_servers_page(
             tenant_id,
+            organization_id,
             &filter,
             query.search_keyword(),
             lifecycle_status,
@@ -349,7 +364,7 @@ pub async fn list_catalog_servers<R: McpRepository>(
 ) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
     query.validate()?;
     let filter = query.catalog_filter();
-    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
+    let visibility = catalog_visibility(service, tenant_id, organization_id, viewer_role_codes).await?;
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
         .list_catalog_servers_page(
@@ -381,14 +396,20 @@ pub async fn list_owned_servers<R: McpRepository>(
 pub async fn get_visibility_policy<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
 ) -> ApiResult<SdkWorkResourceData<VisibilityPolicyRecord>> {
-    Ok(item_data(service.get_visibility_policy(tenant_id).await?))
+    Ok(item_data(
+        service
+            .get_visibility_policy(tenant_id, organization_id)
+            .await?,
+    ))
 }
 
 /// Flips the tenant's role-restriction policy with optimistic concurrency.
 pub async fn update_visibility_policy<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     role_restriction_enabled: bool,
     expected_version: u64,
     updated_by: u64,
@@ -396,6 +417,7 @@ pub async fn update_visibility_policy<R: McpRepository>(
     let record = service
         .update_visibility_policy(
             tenant_id,
+            organization_id,
             role_restriction_enabled,
             expected_version,
             updated_by,
@@ -407,9 +429,12 @@ pub async fn update_visibility_policy<R: McpRepository>(
 pub async fn get_server<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
-    let record = service.get_server(tenant_id, server_key).await?;
+    let record = service
+        .get_server(tenant_id, organization_id, server_key)
+        .await?;
     Ok(item_data(record))
 }
 
@@ -480,9 +505,12 @@ pub async fn get_tool<R: McpRepository>(
 pub async fn get_category<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
 ) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
-    let record = service.get_category(tenant_id, category_code).await?;
+    let record = service
+        .get_category(tenant_id, organization_id, category_code)
+        .await?;
     Ok(item_data(record))
 }
 
@@ -609,6 +637,7 @@ fn invocation_user_scope(scope: Option<CatalogScope>) -> Option<u64> {
 pub async fn list_invocations<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     scope: Option<CatalogScope>,
     query: &McpInvocationListQuery,
 ) -> ApiResult<SdkWorkPageData<McpInvocationRecord>> {
@@ -621,6 +650,7 @@ pub async fn list_invocations<R: McpRepository>(
     let (items, total) = service
         .list_invocations(
             tenant_id,
+            organization_id,
             query.server_id,
             user_id,
             query.list.search_keyword(),
@@ -650,11 +680,12 @@ pub async fn upsert_category<R: McpRepository>(
 pub async fn update_category<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
     command: McpCategoryUpdate,
 ) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
     let saved = service
-        .update_category(tenant_id, category_code, command)
+        .update_category(tenant_id, organization_id, category_code, command)
         .await?;
     Ok(item_data(saved))
 }
@@ -663,11 +694,12 @@ pub async fn update_category<R: McpRepository>(
 pub async fn move_category<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
     direction: McpCategoryMoveDirection,
 ) -> ApiResult<SdkWorkCommandData> {
     service
-        .move_category(tenant_id, category_code, direction)
+        .move_category(tenant_id, organization_id, category_code, direction)
         .await?;
     Ok(SdkWorkCommandData::accepted())
 }
@@ -683,9 +715,12 @@ pub async fn upsert_server<R: McpRepository>(
 pub async fn delete_server<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
-    let deleted = service.delete_server(tenant_id, server_key).await?;
+    let deleted = service
+        .delete_server(tenant_id, organization_id, server_key)
+        .await?;
     Ok(item_data(deleted))
 }
 
@@ -711,12 +746,13 @@ fn bulk_source_or_bad_request(
 pub async fn set_servers_status<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     target_status: McpLifecycleStatus,
     category_code: Option<&str>,
 ) -> ApiResult<BulkSetStatusResult> {
     let source_status = bulk_source_or_bad_request(target_status)?;
     let updated_count = service
-        .set_servers_status(tenant_id, target_status, category_code)
+        .set_servers_status(tenant_id, organization_id, target_status, category_code)
         .await?;
     Ok(BulkSetStatusResult {
         updated_count,
@@ -729,11 +765,12 @@ pub async fn set_servers_status<R: McpRepository>(
 pub async fn set_categories_status<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     target_status: McpLifecycleStatus,
 ) -> ApiResult<BulkSetStatusResult> {
     let source_status = bulk_source_or_bad_request(target_status)?;
     let updated_count = service
-        .set_categories_status(tenant_id, target_status)
+        .set_categories_status(tenant_id, organization_id, target_status)
         .await?;
     Ok(BulkSetStatusResult {
         updated_count,
@@ -765,9 +802,12 @@ pub async fn delete_connector<R: McpRepository>(
 pub async fn delete_category<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     category_code: &str,
 ) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
-    let deleted = service.delete_category(tenant_id, category_code).await?;
+    let deleted = service
+        .delete_category(tenant_id, organization_id, category_code)
+        .await?;
     Ok(item_data(deleted))
 }
 
@@ -873,9 +913,9 @@ pub async fn list_featured_shelves<R: McpRepository>(
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<FeaturedShelfRecord>> {
     query.validate()?;
-    let visibility = catalog_visibility(service, tenant_id, viewer_role_codes).await?;
+    let visibility = catalog_visibility(service, tenant_id, organization_id, viewer_role_codes).await?;
     let records = service
-        .list_featured_shelves_admin(tenant_id, scope)
+        .list_featured_shelves_admin(tenant_id, organization_id, scope)
         .await?;
     let mut shelves = Vec::new();
     for record in records {
@@ -935,12 +975,13 @@ pub async fn list_featured_shelves<R: McpRepository>(
 pub async fn list_featured_shelves_admin<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     scope: &str,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<FeaturedShelfAdminRecord>> {
     query.validate()?;
     let mut shelves = service
-        .list_featured_shelves_admin(tenant_id, scope)
+        .list_featured_shelves_admin(tenant_id, organization_id, scope)
         .await?;
     if let Some(keyword) = query.search_keyword() {
         let keyword = keyword.to_lowercase();
@@ -968,12 +1009,13 @@ pub async fn list_featured_shelves_admin<R: McpRepository>(
 pub async fn upsert_featured_shelf<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     operator_id: u64,
     command: UpsertFeaturedShelfCommand,
 ) -> ApiResult<SdkWorkResourceData<FeaturedShelfAdminRecord>> {
     Ok(item_data(
         service
-            .upsert_featured_shelf(tenant_id, operator_id, &command)
+            .upsert_featured_shelf(tenant_id, organization_id, operator_id, &command)
             .await?,
     ))
 }
@@ -982,11 +1024,12 @@ pub async fn upsert_featured_shelf<R: McpRepository>(
 pub async fn delete_featured_shelf<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     scope: &str,
     shelf_code: &str,
 ) -> ApiResult<()> {
     service
-        .delete_featured_shelf(tenant_id, scope, shelf_code)
+        .delete_featured_shelf(tenant_id, organization_id, scope, shelf_code)
         .await?;
     Ok(())
 }
@@ -1014,6 +1057,7 @@ mod tests {
         let mut record = server_record(
             EntityWriteContext {
                 tenant_id: 1,
+                organization_id: 0,
                 operator_id: 7,
             },
             7,

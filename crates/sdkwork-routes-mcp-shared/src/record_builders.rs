@@ -7,12 +7,13 @@ use sdkwork_mcp_contract::{
 #[derive(Debug, Clone, Copy)]
 pub struct EntityWriteContext {
     pub tenant_id: u64,
+    pub organization_id: u64,
     pub operator_id: u64,
 }
 
 impl EntityWriteContext {
     pub fn organization_id(self) -> u64 {
-        0
+        self.organization_id
     }
 
     pub fn actor_id(self) -> u64 {

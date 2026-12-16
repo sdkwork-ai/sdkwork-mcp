@@ -227,6 +227,20 @@ fn resolve_request_tenant_id(
     sdkwork_routes_mcp_shared::resolve_tenant_id_from_context(ctx, default_tenant_id)
 }
 
+fn resolve_request_organization_id(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpAppRequestContext>>,
+) -> u64 {
+    if let Some(extension) = context {
+        return extension.0.organization_id.unwrap_or(0);
+    }
+    ctx.principal()
+        .and_then(|principal| {
+            sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+        })
+        .unwrap_or(0)
+}
+
 /// Catalog read scope: the tenant from the request plus the caller's
 /// organization and user id.
 ///
@@ -270,9 +284,18 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             // The marketplace lists the taxonomy a visitor can file against:
             // only active categories, in registry order.
-            ok_json(list_catalog_categories(state.service.as_ref(), tenant_id, &query).await?)
+            ok_json(
+                list_catalog_categories(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -815,6 +838,7 @@ where
                 list_invocations(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     Some(CatalogScope::new(
                         organization_id,
                         actor_id,
@@ -938,6 +962,10 @@ where
                     context.as_ref(),
                     state.default_tenant_id,
                 ),
+                organization_id: context
+                    .as_ref()
+                    .map(|value| value.0.organization_id.unwrap_or(0))
+                    .unwrap_or(0),
                 operator_id: actor_id,
             };
             let mut record = server_record(
@@ -977,9 +1005,15 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            let mut record = get_server(state.service.as_ref(), tenant_id, server_key.as_str())
-                .await?
-                .item;
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            let mut record = get_server(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_key.as_str(),
+            )
+            .await?
+            .item;
             ensure_owned_server(context.as_ref(), &record)?;
             if let Some(value) = body.name {
                 record.name = value;
@@ -1029,11 +1063,25 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            let record = get_server(state.service.as_ref(), tenant_id, server_key.as_str())
-                .await?
-                .item;
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            let record = get_server(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_key.as_str(),
+            )
+            .await?
+            .item;
             ensure_owned_server(context.as_ref(), &record)?;
-            ok_json(delete_server(state.service.as_ref(), tenant_id, server_key.as_str()).await?)
+            ok_json(
+                delete_server(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    server_key.as_str(),
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -1057,13 +1105,21 @@ where
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let server = state
                 .service
-                .get_server_by_id(tenant_id, server_id)
+                .get_server_by_id(
+                    tenant_id,
+                    resolve_request_organization_id(&ctx, context.as_ref()),
+                    server_id,
+                )
                 .await
                 .map_err(ApiProblem::from)?;
             ensure_owned_server(context.as_ref(), &server)?;
             let actor_id = require_actor_id(context.as_ref())?;
             let write_ctx = EntityWriteContext {
                 tenant_id,
+                organization_id: context
+                    .as_ref()
+                    .and_then(|value| value.0.organization_id)
+                    .unwrap_or(0),
                 operator_id: actor_id,
             };
             let record = connector_record(
@@ -1105,7 +1161,11 @@ where
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let server = state
                 .service
-                .get_server_by_id(tenant_id, server_id)
+                .get_server_by_id(
+                    tenant_id,
+                    resolve_request_organization_id(&ctx, context.as_ref()),
+                    server_id,
+                )
                 .await
                 .map_err(ApiProblem::from)?;
             ensure_owned_server(context.as_ref(), &server)?;
@@ -1283,6 +1343,7 @@ mod tests {
         let mut record = server_record(
             EntityWriteContext {
                 tenant_id: TENANT_ID,
+                organization_id: 0,
                 operator_id: 7,
             },
             owner_user_id,
@@ -1345,6 +1406,7 @@ mod tests {
         let mut disabled = server_record(
             EntityWriteContext {
                 tenant_id: TENANT_ID,
+                organization_id: 0,
                 operator_id: 7,
             },
             7,
