@@ -5,6 +5,33 @@ use sdkwork_utils_rust::{CatalogViewFilter, CatalogViewQuery};
 
 use crate::response::ApiProblem;
 
+/// Trims a free-text query value; blank means absent.
+fn trimmed_query_value(value: Option<&str>) -> Option<&str> {
+    value
+        .map(str::trim)
+        .filter(|candidate| !candidate.is_empty())
+}
+
+/// Parses the backend-admin lifecycle narrowing. Unknown values and `deleted`
+/// (soft-deleted rows are never listable) are a typed `40003` rejection instead
+/// of a silently widened listing.
+fn parse_lifecycle_status_filter(
+    raw: Option<&str>,
+) -> Result<Option<McpLifecycleStatus>, ApiProblem> {
+    let Some(raw) = trimmed_query_value(raw) else {
+        return Ok(None);
+    };
+    match raw.to_ascii_lowercase().as_str() {
+        "draft" => Ok(Some(McpLifecycleStatus::Draft)),
+        "active" => Ok(Some(McpLifecycleStatus::Active)),
+        "disabled" => Ok(Some(McpLifecycleStatus::Disabled)),
+        "archived" => Ok(Some(McpLifecycleStatus::Archived)),
+        _ => Err(ApiProblem::invalid_parameter(format!(
+            "lifecycle_status must be one of draft, active, disabled, archived; got {raw}"
+        ))),
+    }
+}
+
 /// Standard GET list query parameters (`API_SPEC.md` section 14.1) plus the
 /// catalog view filters (`category_code`, `role_codes`).
 #[derive(Debug, Default, Deserialize)]
@@ -71,37 +98,53 @@ impl SdkWorkListQuery {
     }
 
     pub fn search_keyword(&self) -> Option<&str> {
-        self.q
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
+        trimmed_query_value(self.q.as_deref())
     }
 
     /// Parses the admin lifecycle narrowing. Unknown values and `deleted`
     /// (soft-deleted rows are never listable) are a typed `40003` rejection
     /// instead of a silently widened listing.
     pub fn lifecycle_status_filter(&self) -> Result<Option<McpLifecycleStatus>, ApiProblem> {
-        let Some(raw) = self
-            .lifecycle_status
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-        else {
-            return Ok(None);
-        };
-        match raw.to_ascii_lowercase().as_str() {
-            "draft" => Ok(Some(McpLifecycleStatus::Draft)),
-            "active" => Ok(Some(McpLifecycleStatus::Active)),
-            "disabled" => Ok(Some(McpLifecycleStatus::Disabled)),
-            "archived" => Ok(Some(McpLifecycleStatus::Archived)),
-            _ => Err(ApiProblem::invalid_parameter(format!(
-                "lifecycle_status must be one of draft, active, disabled, archived; got {raw}"
-            ))),
-        }
+        parse_lifecycle_status_filter(self.lifecycle_status.as_deref())
     }
 
     /// Normalized catalog view: `all`/blank keeps every category, and an empty
     /// role scope keeps the "all data" view. Values are canonical lowercase.
+    pub fn catalog_filter(&self) -> CatalogViewFilter {
+        self.catalog.to_filter()
+    }
+}
+
+/// Backend-admin server summary query: exactly the filters of `listServers`
+/// without its pagination window (`q`, `category_code`, `role_codes`,
+/// `lifecycle_status`).
+///
+/// There is no page, page size or cursor: the summary is one aggregate over
+/// the whole filtered result set, so accepting a page window here would be an
+/// unused binding and an invitation to misread the totals as page-local.
+#[derive(Debug, Default, Deserialize)]
+pub struct McpAdminServerSummaryQuery {
+    pub q: Option<String>,
+    pub lifecycle_status: Option<String>,
+    /// Shared catalog view vocabulary: one category code (`all` keeps every
+    /// category) and the comma-separated IAM role codes of the caller.
+    #[serde(flatten)]
+    pub catalog: CatalogViewQuery,
+}
+
+impl McpAdminServerSummaryQuery {
+    pub fn search_keyword(&self) -> Option<&str> {
+        trimmed_query_value(self.q.as_deref())
+    }
+
+    /// Same validation as the list's lifecycle narrowing: unknown values and
+    /// `deleted` are a typed `40003` rejection.
+    pub fn lifecycle_status_filter(&self) -> Result<Option<McpLifecycleStatus>, ApiProblem> {
+        parse_lifecycle_status_filter(self.lifecycle_status.as_deref())
+    }
+
+    /// Normalized catalog view: `all`/blank keeps every category, and an empty
+    /// role scope keeps the "all data" view.
     pub fn catalog_filter(&self) -> CatalogViewFilter {
         self.catalog.to_filter()
     }
@@ -132,6 +175,48 @@ mod tests {
 
     fn roles(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn server_summary_query_shares_the_list_filters_without_pagination() {
+        let query: McpAdminServerSummaryQuery = serde_json::from_str(
+            r#"{"q":"  web  ","category_code":"Data-Retrieval","role_codes":"Org_Admin, org_auditor","lifecycle_status":"disabled"}"#,
+        )
+        .expect("summary query parses");
+        assert_eq!(query.search_keyword(), Some("web"));
+        assert_eq!(
+            query.catalog_filter().category_code(),
+            Some("data-retrieval")
+        );
+        assert_eq!(
+            query.catalog_filter().role_codes(),
+            ["org_admin".to_string(), "org_auditor".to_string()]
+        );
+        assert_eq!(
+            query.lifecycle_status_filter().expect("known lifecycle"),
+            Some(McpLifecycleStatus::Disabled)
+        );
+    }
+
+    #[test]
+    fn server_summary_query_rejects_an_unknown_or_deleted_lifecycle() {
+        for raw in ["deleted", "bogus"] {
+            let query = McpAdminServerSummaryQuery {
+                lifecycle_status: Some(raw.to_string()),
+                ..Default::default()
+            };
+            assert!(query.lifecycle_status_filter().is_err());
+        }
+        let blank = McpAdminServerSummaryQuery {
+            lifecycle_status: Some("  ".to_string()),
+            ..Default::default()
+        };
+        assert_eq!(
+            blank
+                .lifecycle_status_filter()
+                .expect("blank means omitted"),
+            None
+        );
     }
 
     #[test]

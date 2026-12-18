@@ -39,11 +39,11 @@ pub use handlers::{
     delete_resource, delete_server, delete_tool, finish_api_json, get_category, get_connector,
     get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
     list_invocations, list_prompts, list_resources, list_servers, list_tools, move_category,
-    ok_json, resolve_tenant_id, set_categories_status, set_servers_status, update_category,
-    upsert_category, upsert_connector, upsert_prompt, upsert_resource, upsert_server, upsert_tool,
-    BulkSetStatusResult, McpAdminPromptListQuery,
-    McpAdminResourceListQuery, McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
-    SharedMcpService,
+    ok_json, resolve_tenant_id, set_categories_status, set_servers_status, summarize_servers,
+    update_category, upsert_category, upsert_connector, upsert_prompt, upsert_resource,
+    upsert_server, upsert_tool, BulkSetStatusResult, McpAdminPromptListQuery,
+    McpAdminResourceListQuery, McpAdminServerSummaryQuery, McpAdminToolListQuery,
+    McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::backend_route_manifest;
@@ -317,6 +317,7 @@ where
             post(set_categories_status_handler),
         )
         .route(paths::ADMIN_SERVERS_LIST, get(list_servers_handler))
+        .route(paths::ADMIN_SERVERS_SUMMARY, get(summarize_servers_handler))
         .route(
             paths::ADMIN_VISIBILITY_POLICY,
             get(get_visibility_policy_handler).put(update_visibility_policy_handler),
@@ -455,6 +456,28 @@ where
                 )
                 .await?,
             )
+        }
+        .await,
+    )
+}
+
+async fn summarize_servers_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<McpAdminServerSummaryQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            summarize_servers(state.service.as_ref(), tenant_id, organization_id, &query).await
         }
         .await,
     )
@@ -1844,6 +1867,136 @@ mod tests {
             .await
             .expect("read response body");
         serde_json::from_slice(&bytes).expect("response body is JSON")
+    }
+
+    fn admin_server(
+        repository: &InMemoryMcpRepository,
+        tenant_id: u64,
+        organization_id: u64,
+        id: u64,
+        key: &str,
+        lifecycle_status: McpLifecycleStatus,
+    ) {
+        let mut record = sdkwork_routes_mcp_shared::record_builders::server_record(
+            sdkwork_routes_mcp_shared::record_builders::EntityWriteContext {
+                tenant_id,
+                organization_id,
+                operator_id: 1,
+            },
+            1,
+            key.to_string(),
+            key.to_string(),
+            McpTransportKind::Http,
+            McpVisibility::Organization,
+        );
+        record.id = id;
+        record.lifecycle_status = lifecycle_status;
+        repository.seed_server(record);
+    }
+
+    /// The summary handler reads the resolved tenant/organization from the
+    /// request context, aggregates every matching row for that lane, and
+    /// serializes the three counters as decimal strings inside the standard
+    /// envelope. A request without the resolved organization stays in the
+    /// tenant-global `0` lane instead of widening to every organization.
+    #[tokio::test]
+    async fn summarize_servers_handler_uses_the_resolved_scope_and_list_filters() {
+        let repository = InMemoryMcpRepository::new();
+        for (id, key, status) in [
+            (1, "org42-active-1", McpLifecycleStatus::Active),
+            (2, "org42-active-2", McpLifecycleStatus::Active),
+            (3, "org42-active-3", McpLifecycleStatus::Active),
+            (4, "org42-disabled-1", McpLifecycleStatus::Disabled),
+        ] {
+            admin_server(&repository, TENANT_ID, 42, id, key, status);
+        }
+        admin_server(
+            &repository,
+            TENANT_ID,
+            0,
+            5,
+            "tenant-global-active",
+            McpLifecycleStatus::Active,
+        );
+        admin_server(
+            &repository,
+            TENANT_ID,
+            42,
+            6,
+            "org42-deleted",
+            McpLifecycleStatus::Deleted,
+        );
+        let state = BackendState {
+            service: Arc::new(McpService::new(repository)),
+            default_tenant_id: TENANT_ID,
+            readiness: None,
+        };
+
+        let scoped = summarize_servers_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Query(McpAdminServerSummaryQuery::default()),
+            Some(Extension(McpBackendRequestContext {
+                tenant_id: TENANT_ID,
+                organization_id: 42,
+                operator_id: Some(7),
+            })),
+        )
+        .await;
+        assert_eq!(scoped.status(), StatusCode::OK);
+        let scoped_body = json_body(scoped).await;
+        assert_eq!(scoped_body["code"], 0);
+        assert_eq!(
+            scoped_body["data"],
+            serde_json::json!({ "total": "4", "active": "3", "disabled": "1" })
+        );
+        assert_eq!(
+            scoped_body["data"]
+                .as_object()
+                .expect("summary data is an object")
+                .len(),
+            3,
+            "the data object carries exactly total, active and disabled"
+        );
+
+        let disabled = summarize_servers_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Query(McpAdminServerSummaryQuery {
+                lifecycle_status: Some("disabled".to_string()),
+                ..Default::default()
+            }),
+            Some(Extension(McpBackendRequestContext {
+                tenant_id: TENANT_ID,
+                organization_id: 42,
+                operator_id: Some(7),
+            })),
+        )
+        .await;
+        assert_eq!(disabled.status(), StatusCode::OK);
+        let disabled_body = json_body(disabled).await;
+        assert_eq!(
+            disabled_body["data"],
+            serde_json::json!({ "total": "1", "active": "0", "disabled": "1" })
+        );
+
+        // No resolved organization: the tenant-global `0` lane only.
+        let unscoped = summarize_servers_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state),
+            HeaderMap::new(),
+            Query(McpAdminServerSummaryQuery::default()),
+            None,
+        )
+        .await;
+        assert_eq!(unscoped.status(), StatusCode::OK);
+        let unscoped_body = json_body(unscoped).await;
+        assert_eq!(
+            unscoped_body["data"],
+            serde_json::json!({ "total": "1", "active": "1", "disabled": "0" })
+        );
     }
 
     fn shelf_path() -> Path<(String, String)> {

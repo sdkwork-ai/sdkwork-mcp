@@ -194,8 +194,9 @@ pub fn validate_featured_shelf_command(command: &UpsertFeaturedShelfCommand) -> 
 
 /// The members a command lands, ordered by curation order and then key.
 ///
-/// Stores answer in this order, so the write response and a later read agree on
-/// a collection's order.
+/// The write response uses this deterministic order. Persistent reads keep the
+/// curated `sort_order` first and break equal-order ties by newest first
+/// (`created_at DESC, id DESC`).
 pub(crate) fn command_members_in_order(
     command: &UpsertFeaturedShelfCommand,
 ) -> Vec<FeaturedShelfItemRecord> {

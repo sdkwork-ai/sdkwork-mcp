@@ -76,6 +76,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     admin_route(
         HttpMethod::Get,
+        "/backend/v3/api/mcp/servers/summary",
+        "mcpAdmin.summarizeServers",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
+        HttpMethod::Get,
         "/backend/v3/api/mcp/visibility_policy",
         "mcpAdmin.getVisibilityPolicy",
         PERM_ADMIN_SERVER_MANAGE,

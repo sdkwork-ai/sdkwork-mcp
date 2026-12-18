@@ -13,7 +13,7 @@ pub use http::{
 };
 pub use list_query::{
     FeaturedShelfListQuery, McpAdminPromptListQuery, McpAdminResourceListQuery,
-    McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
+    McpAdminServerSummaryQuery, McpAdminToolListQuery, McpInvocationListQuery, SdkWorkListQuery,
 };
 pub use response::{
     finish_api_json, finish_no_content, item_data, ok_json, page_data, page_data_from_total,
@@ -27,9 +27,9 @@ pub use service_ops::{
     list_catalog_entries, list_catalog_servers, list_categories, list_connectors,
     list_featured_shelves, list_featured_shelves_admin, list_invocations, list_owned_servers,
     list_prompts, list_resources, list_servers, list_tools, mcp_featured_scope, move_category,
-    set_categories_status, set_servers_status, update_category, update_visibility_policy,
-    upsert_category, upsert_connector, upsert_featured_shelf, upsert_prompt, upsert_resource,
-    upsert_server, upsert_tool, BulkSetStatusResult, CatalogScope,
+    set_categories_status, set_servers_status, summarize_servers, update_category,
+    update_visibility_policy, upsert_category, upsert_connector, upsert_featured_shelf,
+    upsert_prompt, upsert_resource, upsert_server, upsert_tool, BulkSetStatusResult, CatalogScope,
 };
 
 pub fn gateway_mount() -> axum::Router {

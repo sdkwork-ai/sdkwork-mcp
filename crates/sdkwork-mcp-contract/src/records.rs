@@ -376,6 +376,22 @@ impl McpServerRecord {
     }
 }
 
+/// Tenant-wide server counts for the backend-admin header cards.
+///
+/// The store aggregates every matching row of the resolved tenant and
+/// organization scope, never one page. The three counters cross the JSON
+/// boundary as decimal strings (`API_SPEC.md` §13.6): a `BIGINT` count can
+/// exceed `Number.MAX_SAFE_INTEGER`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpServerSummary {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub total: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub active: u64,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub disabled: u64,
+}
+
 /// Canonical role-assignment list: trimmed, empty entries dropped,
 /// de-duplicated and sorted.
 pub fn normalize_allowed_role_codes(values: &[String]) -> Vec<String> {
@@ -559,5 +575,29 @@ mod tests {
         let decoded: McpServerRecord =
             serde_json::from_value(value).expect("server record round-trips");
         assert_eq!(decoded, record);
+    }
+
+    /// The header counters are 64-bit integers: they cross the wire as decimal
+    /// strings, and the object carries exactly the three contracted keys.
+    #[test]
+    fn server_summary_serializes_every_count_as_a_decimal_string() {
+        let summary = McpServerSummary {
+            total: 9_007_199_254_740_993,
+            active: 2,
+            disabled: 1,
+        };
+        let value = serde_json::to_value(summary).expect("server summary serializes");
+        assert_eq!(
+            value,
+            json!({
+                "total": "9007199254740993",
+                "active": "2",
+                "disabled": "1"
+            })
+        );
+
+        let decoded: McpServerSummary =
+            serde_json::from_value(value).expect("server summary round-trips");
+        assert_eq!(decoded, summary);
     }
 }

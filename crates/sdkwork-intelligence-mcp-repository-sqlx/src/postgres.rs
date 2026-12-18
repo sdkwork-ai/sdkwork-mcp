@@ -11,8 +11,8 @@ use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpAuthKind, McpCatalogEntryRecord, McpCatalogPromptRecord,
     McpCatalogServerRecord, McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind,
     McpInvocationRecord, McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
-    McpServerCategoryRecord, McpServerRecord, McpToolRecord, McpTransportKind, McpVisibility,
-    VisibilityPolicyRecord,
+    McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, McpTransportKind,
+    McpVisibility, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{normalize_category_filter, CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
@@ -157,8 +157,46 @@ const SERVER_PAGE_SQL: &str = r#"
            OR LOWER(COALESCE(category_code, '')) LIKE $4
            OR LOWER(tags_json::text) LIKE $4)
       AND ($5::smallint IS NULL OR lifecycle_status = $5)
-    ORDER BY updated_at DESC, server_key ASC
+    ORDER BY created_at DESC, id DESC
     LIMIT $6 OFFSET $7
+"#;
+
+/// Admin server summary: one aggregate statement over the same filtered set as
+/// [`SERVER_PAGE_SQL`], without its page window.
+///
+/// `$1` is the tenant, `$2` the normalized category code, `$3` the caller's
+/// IAM role scope, `$4` the lowercased keyword pattern, `$5` the optional
+/// lifecycle-status narrowing and `$6` the resolved organization scope. The
+/// organization predicate is the same exact-lane equality the list uses: no
+/// widening and no analytics exception. Soft-deleted rows (`deleted_at` set or
+/// `lifecycle_status = 4`) never count, whatever the narrowing.
+///
+/// `total` counts every matching row, not one page. `active` and `disabled`
+/// count the lifecycle codes 1 and 2 inside that same filtered set.
+const SERVER_SUMMARY_SQL: &str = r#"
+    SELECT
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE lifecycle_status = 1) AS active,
+        COUNT(*) FILTER (WHERE lifecycle_status = 2) AS disabled
+    FROM ai_mcp_server
+    WHERE tenant_id = $1 AND deleted_at IS NULL AND lifecycle_status <> 4
+      AND organization_id = $6
+      AND ($2::text IS NULL OR LOWER(category_code) = $2)
+      AND (cardinality($3::text[]) = 0
+           OR role_restricted = FALSE
+           OR EXISTS (
+               SELECT 1 FROM mcp_visibility_grant preview_grant
+               WHERE preview_grant.tenant_id = ai_mcp_server.tenant_id
+                 AND preview_grant.resource_id = ai_mcp_server.id
+                 AND preview_grant.role_code = ANY($3::text[])
+           ))
+      AND ($4::text IS NULL
+           OR LOWER(server_key) LIKE $4
+           OR LOWER(name) LIKE $4
+           OR LOWER(COALESCE(description, '')) LIKE $4
+           OR LOWER(COALESCE(category_code, '')) LIKE $4
+           OR LOWER(tags_json::text) LIKE $4)
+      AND ($5::smallint IS NULL OR lifecycle_status = $5)
 "#;
 
 /// Tenant-wide bulk server status flip: one statement moves every live row
@@ -255,7 +293,7 @@ const CATEGORY_PAGE_SQL: &str = r#"
            OR LOWER(name) LIKE $3
            OR LOWER(COALESCE(description, '')) LIKE $3)
       AND ($4::smallint IS NULL OR lifecycle_status = $4)
-    ORDER BY sort_order ASC, category_code ASC
+    ORDER BY sort_order ASC, created_at DESC, id DESC
     LIMIT $5 OFFSET $6
 "#;
 
@@ -296,7 +334,7 @@ const CONNECTOR_PAGE_SQL: &str = r#"
     FROM ai_mcp_connector
     WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND lifecycle_status <> 4
       AND ($3::text IS NULL OR LOWER(connector_key) LIKE $3)
-    ORDER BY updated_at DESC, connector_key ASC
+    ORDER BY created_at DESC, id DESC
     LIMIT $4 OFFSET $5
 "#;
 
@@ -1167,7 +1205,7 @@ pub async fn list_categories(
         FROM ai_mcp_server_category
         WHERE tenant_id IN (0, $1) AND organization_id IN (0, $2)
           AND {ACTIVE_ENTITY_FILTER}
-        ORDER BY sort_order ASC, category_code ASC
+        ORDER BY sort_order ASC, created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -1662,7 +1700,7 @@ pub async fn list_servers(pool: &PgPool, tenant_id: u64) -> McpResult<Vec<McpSer
         SELECT {SERVER_SELECT}
         FROM ai_mcp_server
         WHERE tenant_id = $1 AND {ACTIVE_ENTITY_FILTER}
-        ORDER BY updated_at DESC, server_key ASC
+        ORDER BY created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -1760,6 +1798,46 @@ pub async fn list_servers_page(
             .unwrap_or(0);
     }
     Ok((items, total))
+}
+
+/// Reads one `COUNT(*)` column of the summary row as an unsigned counter.
+fn summary_count(row: &sqlx::postgres::PgRow, column: &str) -> McpResult<u64> {
+    let value = row.try_get::<i64, _>(column).map_err(map_sqlx)?;
+    u64::try_from(value).map_err(|_| {
+        McpServiceError::Repository(format!(
+            "server summary {column} must be a non-negative count"
+        ))
+    })
+}
+
+/// Admin server summary: aggregates every row matching the list filters and
+/// the caller's resolved tenant/organization scope in one statement. The page
+/// window of [`list_servers_page`] is intentionally absent, so `total` equals
+/// the list's `total` for the same filters no matter which page a caller read.
+pub async fn summarize_servers(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+    filter: &CatalogViewFilter,
+    keyword: Option<&str>,
+    lifecycle_status: Option<McpLifecycleStatus>,
+) -> McpResult<McpServerSummary> {
+    let lifecycle_code = lifecycle_status.map(|status| status.as_db_code());
+    let row = sqlx::query(SERVER_SUMMARY_SQL)
+        .bind(tenant_id as i64)
+        .bind(filter.category_code())
+        .bind(filter.role_codes().to_vec())
+        .bind(keyword_like_pattern(keyword))
+        .bind(lifecycle_code)
+        .bind(organization_id as i64)
+        .fetch_one(pool)
+        .await
+        .map_err(map_sqlx)?;
+    Ok(McpServerSummary {
+        total: summary_count(&row, "total")?,
+        active: summary_count(&row, "active")?,
+        disabled: summary_count(&row, "disabled")?,
+    })
 }
 
 /// Tenant-wide bulk server status flip in one statement; returns the moved
@@ -2270,7 +2348,7 @@ pub async fn list_connectors(
         SELECT {CONNECTOR_SELECT}
         FROM ai_mcp_connector
         WHERE tenant_id = $1 AND server_id = $2 AND {ACTIVE_ENTITY_FILTER}
-        ORDER BY updated_at DESC, connector_key ASC
+        ORDER BY created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
@@ -2465,7 +2543,7 @@ fn tool_list_sql(include_disabled: bool) -> String {
         SELECT {TOOL_SELECT}
         FROM ai_mcp_tool
         WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
-        ORDER BY sort_weight ASC, tool_key ASC
+        ORDER BY sort_weight ASC, created_at DESC, id DESC
         "#
     )
 }
@@ -2629,7 +2707,7 @@ fn resource_list_sql(include_disabled: bool) -> String {
         SELECT {RESOURCE_SELECT}
         FROM ai_mcp_resource
         WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
-        ORDER BY resource_key ASC
+        ORDER BY created_at DESC, id DESC
         "#
     )
 }
@@ -2778,7 +2856,7 @@ fn prompt_list_sql(include_disabled: bool) -> String {
         SELECT {PROMPT_SELECT}
         FROM ai_mcp_prompt
         WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
-        ORDER BY prompt_key ASC
+        ORDER BY created_at DESC, id DESC
         "#
     )
 }
@@ -3056,6 +3134,31 @@ pub async fn list_featured_shelves(
         .collect())
 }
 
+/// Admin shelf rows in curation order: `sort_order` first, then newest first.
+const FEATURED_SHELF_ADMIN_SQL: &str = r#"
+    SELECT id, uuid, shelf_code, scope, kind, title, description, organization_id, created_by,
+           title_locales_json::text AS title_locales_json,
+           description_locales_json::text AS description_locales_json,
+           artwork_url, sort_order, visibility,
+           allowed_role_codes_json::text AS allowed_role_codes_json
+    FROM mcp_featured_shelf
+    WHERE tenant_id = $1 AND scope = $2
+      AND organization_id IN (0, $3) AND lifecycle_status = 1
+    ORDER BY sort_order ASC, created_at DESC, id DESC
+"#;
+
+/// Members of the admin shelves: curated `sort_order` first, newest first on ties.
+const FEATURED_SHELF_MEMBER_SQL: &str = r#"
+    SELECT item.featured_id, item.item_key, item.sort_order,
+           item.install_with_collection, item.display_name, item.display_description
+    FROM mcp_featured_shelf_item AS item
+    JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
+    WHERE shelf.tenant_id = $1 AND shelf.scope = $2
+      AND shelf.organization_id IN (0, $3)
+      AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
+    ORDER BY item.sort_order ASC, item.created_at DESC, item.id DESC
+"#;
+
 /// Curated MCP shelves of one scope including the visibility and role columns
 /// Admin edits.
 ///
@@ -3063,54 +3166,35 @@ pub async fn list_featured_shelves(
 /// carry the MCP `serverKey`s. The store reads them in two queries and groups
 /// the members by shelf, so a catalog renders a collection without ever loading
 /// a record it did not ask for.
+///
+/// Both statements keep the configured `sort_order` first and fall back to the
+/// newest row (`created_at DESC, id DESC`) for ties, so shelves and members
+/// without an explicit order are served newest-first.
 pub async fn list_featured_shelves_admin(
     pool: &PgPool,
     tenant_id: u64,
     organization_id: u64,
     scope: &str,
 ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
-    let shelf_rows = sqlx::query(
-        r#"
-        SELECT id, uuid, shelf_code, scope, kind, title, description, organization_id, created_by,
-               title_locales_json::text AS title_locales_json,
-               description_locales_json::text AS description_locales_json,
-               artwork_url, sort_order, visibility,
-               allowed_role_codes_json::text AS allowed_role_codes_json
-        FROM mcp_featured_shelf
-        WHERE tenant_id = $1 AND scope = $2
-          AND organization_id IN (0, $3) AND lifecycle_status = 1
-        ORDER BY sort_order ASC, shelf_code ASC
-        "#,
-    )
-    .bind(tenant_id as i64)
-    .bind(scope)
-    .bind(organization_id as i64)
-    .fetch_all(pool)
-    .await
-    .map_err(map_sqlx)?;
+    let shelf_rows = sqlx::query(FEATURED_SHELF_ADMIN_SQL)
+        .bind(tenant_id as i64)
+        .bind(scope)
+        .bind(organization_id as i64)
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
 
     if shelf_rows.is_empty() {
         return Ok(Vec::new());
     }
 
-    let item_rows = sqlx::query(
-        r#"
-        SELECT item.featured_id, item.item_key, item.sort_order,
-               item.install_with_collection, item.display_name, item.display_description
-        FROM mcp_featured_shelf_item AS item
-        JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
-        WHERE shelf.tenant_id = $1 AND shelf.scope = $2
-          AND shelf.organization_id IN (0, $3)
-          AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
-        ORDER BY item.sort_order ASC, item.item_key ASC
-        "#,
-    )
-    .bind(tenant_id as i64)
-    .bind(scope)
-    .bind(organization_id as i64)
-    .fetch_all(pool)
-    .await
-    .map_err(map_sqlx)?;
+    let item_rows = sqlx::query(FEATURED_SHELF_MEMBER_SQL)
+        .bind(tenant_id as i64)
+        .bind(scope)
+        .bind(organization_id as i64)
+        .fetch_all(pool)
+        .await
+        .map_err(map_sqlx)?;
 
     let mut items_by_shelf: BTreeMap<i64, Vec<FeaturedShelfItemRecord>> = BTreeMap::new();
     for row in item_rows.iter() {
@@ -3401,6 +3485,21 @@ mod tests {
         sql.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
+    /// The filter block of an admin server statement from the category
+    /// predicate through the lifecycle narrowing; the page statement continues
+    /// with its `ORDER BY`, the summary ends after the same predicate.
+    fn server_filter_predicates(sql: &str) -> String {
+        let normalized = normalized(sql);
+        let start = normalized
+            .find("AND ($2::text IS NULL")
+            .unwrap_or_else(|| panic!("missing server filter predicate in `{normalized}`"));
+        let end = normalized[start..]
+            .find("ORDER BY")
+            .map(|offset| start + offset)
+            .unwrap_or(normalized.len());
+        normalized[start..end].trim().to_string()
+    }
+
     /// The catalog filter is a literal SQL clause, so it is pinned to the
     /// contract's active lifecycle code to keep the two in step.
     #[test]
@@ -3535,6 +3634,42 @@ mod tests {
             assert!(sql.contains(&format!("LOWER(tags_json::text) LIKE {keyword}")));
             assert!(normalized(sql).contains(&normalized(SERVER_SELECT)));
         }
+        assert!(normalized(SERVER_PAGE_SQL).contains("ORDER BY created_at DESC, id DESC"));
+    }
+
+    /// The header summary is one aggregate over the same filtered set as the
+    /// admin server page: every filter predicate is the list's, the resolved
+    /// organization stays an exact equality, and no page window is present so
+    /// the counts cover all pages. `active`/`disabled` filter on the lifecycle
+    /// codes inside that same set.
+    #[test]
+    fn server_summary_aggregates_the_list_filter_set_without_a_page_window() {
+        let summary = normalized(SERVER_SUMMARY_SQL);
+        let page = normalized(SERVER_PAGE_SQL);
+        assert_eq!(
+            server_filter_predicates(SERVER_SUMMARY_SQL),
+            server_filter_predicates(SERVER_PAGE_SQL),
+            "the summary must keep the list's category, role, keyword and lifecycle predicates"
+        );
+        assert!(page.contains("organization_id = $8"));
+        assert!(summary.contains("organization_id = $6"));
+        for sql in [&page, &summary] {
+            assert!(
+                sql.contains("tenant_id = $1 AND deleted_at IS NULL AND lifecycle_status <> 4")
+            );
+            assert!(sql.contains("role_restricted = FALSE"));
+            assert!(sql.contains("mcp_visibility_grant preview_grant"));
+            assert!(sql.contains("LOWER(server_key) LIKE $4"));
+            assert!(sql.contains("LOWER(tags_json::text) LIKE $4"));
+            assert!(sql.contains("($5::smallint IS NULL OR lifecycle_status = $5)"));
+        }
+        assert_eq!(summary.matches("FROM ai_mcp_server").count(), 1);
+        assert!(summary.contains("COUNT(*) AS total"));
+        assert!(summary.contains("COUNT(*) FILTER (WHERE lifecycle_status = 1) AS active"));
+        assert!(summary.contains("COUNT(*) FILTER (WHERE lifecycle_status = 2) AS disabled"));
+        assert!(!summary.contains("LIMIT "));
+        assert!(!summary.contains("OFFSET "));
+        assert!(!summary.contains("ORDER BY"));
     }
 
     /// The invocation list must be one static statement whose nullable binds
@@ -3587,6 +3722,54 @@ mod tests {
             assert!(normalized(sql).contains(&normalized(CATEGORY_SELECT)));
         }
         assert!(CATEGORY_PAGE_SQL.contains("($4::smallint IS NULL OR lifecycle_status = $4)"));
+        assert!(normalized(CATEGORY_PAGE_SQL)
+            .contains("ORDER BY sort_order ASC, created_at DESC, id DESC"));
+    }
+
+    /// Every backend-admin list defaults to the newest row first. A configured
+    /// `sort_order`/`sort_weight` stays the leading key and the newest row
+    /// (`created_at DESC, id DESC`) breaks its ties; the invocation list is
+    /// already newest-first by its invocation timestamp.
+    #[test]
+    fn admin_list_queries_default_to_newest_first_with_configured_sort_first() {
+        let expected = [
+            (
+                normalized(SERVER_PAGE_SQL),
+                "ORDER BY created_at DESC, id DESC",
+            ),
+            (
+                normalized(CONNECTOR_PAGE_SQL),
+                "ORDER BY created_at DESC, id DESC",
+            ),
+            (
+                normalized(CATEGORY_PAGE_SQL),
+                "ORDER BY sort_order ASC, created_at DESC, id DESC",
+            ),
+            (
+                normalized(&tool_list_sql(true)),
+                "ORDER BY sort_weight ASC, created_at DESC, id DESC",
+            ),
+            (
+                normalized(&resource_list_sql(true)),
+                "ORDER BY created_at DESC, id DESC",
+            ),
+            (
+                normalized(&prompt_list_sql(true)),
+                "ORDER BY created_at DESC, id DESC",
+            ),
+            (
+                normalized(FEATURED_SHELF_ADMIN_SQL),
+                "ORDER BY sort_order ASC, created_at DESC, id DESC",
+            ),
+            (
+                normalized(FEATURED_SHELF_MEMBER_SQL),
+                "ORDER BY item.sort_order ASC, item.created_at DESC, item.id DESC",
+            ),
+        ];
+        for (sql, order_by) in expected {
+            assert!(sql.contains(order_by), "expected `{order_by}` in `{sql}`");
+        }
+        assert!(normalized(INVOCATION_PAGE_SQL).contains("ORDER BY invoked_at DESC, id DESC"));
     }
 
     /// The bulk enable/disable commands must stay single statements keyed on
@@ -3627,7 +3810,7 @@ mod tests {
         assert!(sql.contains("server_id = $2"));
         assert!(sql.contains(ACTIVE_ENTITY_FILTER));
         assert!(sql.contains("($3::text IS NULL OR LOWER(connector_key) LIKE $3)"));
-        assert!(sql.contains("ORDER BY updated_at DESC, connector_key ASC"));
+        assert!(sql.contains("ORDER BY created_at DESC, id DESC"));
         assert!(sql.contains(&normalized(CONNECTOR_SELECT)));
     }
 
@@ -3971,7 +4154,7 @@ mod tests {
             assert!(statement.contains("tenant_id = $1"));
             assert!(statement.contains("server_id = $2"));
             assert!(statement.contains("deleted_at IS NULL"));
-            assert!(statement.contains("ORDER BY sort_weight ASC, tool_key ASC"));
+            assert!(statement.contains("ORDER BY sort_weight ASC, created_at DESC, id DESC"));
             assert!(statement.contains(&normalized(TOOL_SELECT)));
         }
 
@@ -3994,14 +4177,14 @@ mod tests {
                 resource_list_sql(false),
                 resource_list_sql(true),
                 ENABLED_RESOURCE_FILTER,
-                "ORDER BY resource_key ASC",
+                "ORDER BY created_at DESC, id DESC",
                 RESOURCE_SELECT,
             ),
             (
                 prompt_list_sql(false),
                 prompt_list_sql(true),
                 ENABLED_PROMPT_FILTER,
-                "ORDER BY prompt_key ASC",
+                "ORDER BY created_at DESC, id DESC",
                 PROMPT_SELECT,
             ),
         ] {
@@ -4199,5 +4382,20 @@ mod tests {
             .expect("the tenant snapshot is published");
         assert_eq!(snapshot.generation, 5);
         assert_eq!(snapshot.entries.len(), 2);
+    }
+
+    /// The read-only catalog/taxonomy fallback is a machine declaration: the
+    /// allowlisted base-data domain and its read-only contract must stay in
+    /// place, and the widened SQL source must be named by the declaration.
+    #[test]
+    fn tenant_global_catalog_fallback_declaration_is_allowlisted() {
+        let declaration = include_str!("../../../specs/organization-global-fallback.json");
+        assert!(declaration.contains("\"kind\": \"sdkwork.organization-global-fallback\""));
+        assert_eq!(declaration.matches("\"domain\": \"base-data\"").count(), 3);
+        assert_eq!(declaration.matches("\"readOnly\": true").count(), 3);
+        assert!(!declaration.contains("\"readOnly\": false"));
+        assert!(declaration.contains(
+            "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
+        ));
     }
 }

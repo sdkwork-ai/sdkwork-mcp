@@ -15,8 +15,8 @@ use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
-    VisibilityPolicyRecord,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
+    McpToolRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{trim, CatalogViewFilter};
@@ -86,7 +86,8 @@ pub trait McpRepository: Send + Sync {
     /// The view filter, the keyword, the optional `lifecycle_status` narrowing
     /// and `limit`/`offset` all reach the database; the returned total is the
     /// filtered row count, not the page size. Soft-deleted rows never appear,
-    /// whatever the status narrowing.
+    /// whatever the status narrowing. Rows are newest first
+    /// (`created_at DESC, id DESC`).
     async fn list_servers_page(
         &self,
         tenant_id: u64,
@@ -97,6 +98,20 @@ pub trait McpRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)>;
+    /// Admin server totals for the whole filtered result set.
+    ///
+    /// Uses the same tenant, organization, category, role, keyword and
+    /// lifecycle predicates as [`McpRepository::list_servers_page`] without its
+    /// page window. `total` equals that list's `total` for the same filters;
+    /// `active` and `disabled` count the corresponding lifecycle statuses.
+    async fn summarize_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+    ) -> McpResult<McpServerSummary>;
     /// Catalog-visible servers only: `lifecycle_status = active`, not
     /// soft-deleted, and within the caller's visibility scope (`tenant` and
     /// `public` for the whole tenant, `organization` for the caller's
@@ -212,7 +227,9 @@ pub trait McpRepository: Send + Sync {
     ///
     /// The category selector, the keyword, the optional `lifecycle_status`
     /// narrowing and `limit`/`offset` all reach the database; the returned
-    /// total is the filtered row count. Soft-deleted rows never appear.
+    /// total is the filtered row count. Soft-deleted rows never appear. Rows
+    /// keep `sort_order ASC` first and fall back to newest
+    /// (`created_at DESC, id DESC`).
     async fn list_categories_page(
         &self,
         tenant_id: u64,
@@ -329,7 +346,8 @@ pub trait McpRepository: Send + Sync {
     /// Admin connector listing, filtered and windowed by the store.
     ///
     /// The keyword matches `connector_key` case-insensitively; the returned
-    /// total is the filtered row count, not the page size.
+    /// total is the filtered row count, not the page size. Rows are newest first
+    /// (`created_at DESC, id DESC`).
     async fn list_connectors_page(
         &self,
         tenant_id: u64,
@@ -352,7 +370,8 @@ pub trait McpRepository: Send + Sync {
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord>;
 
-    /// Tools of one server, ordered by `sort_weight, tool_key`.
+    /// Tools of one server, ordered by `sort_weight`, then newest first
+    /// (`created_at DESC, id DESC`).
     ///
     /// The app-facing listing wants what the server currently serves, so it
     /// passes `include_disabled = false` and the store keeps the `enabled` gate.
@@ -378,7 +397,7 @@ pub trait McpRepository: Send + Sync {
         tool_key: &str,
     ) -> McpResult<McpToolRecord>;
 
-    /// Resources of one server, ordered by `resource_key`.
+    /// Resources of one server, newest first (`created_at DESC, id DESC`).
     ///
     /// The app-facing listing wants what the server currently serves, so it
     /// passes `include_disabled = false` and the store keeps the `enabled` gate.
@@ -405,7 +424,7 @@ pub trait McpRepository: Send + Sync {
         resource_key: &str,
     ) -> McpResult<McpResourceRecord>;
 
-    /// Prompts of one server, ordered by `prompt_key`.
+    /// Prompts of one server, newest first (`created_at DESC, id DESC`).
     ///
     /// The app-facing listing wants what the server currently serves, so it
     /// passes `include_disabled = false` and the store keeps the `enabled` gate.
@@ -531,6 +550,27 @@ impl<R: McpRepository> McpService<R> {
                 lifecycle_status,
                 limit,
                 offset,
+            )
+            .await
+    }
+
+    /// Admin server totals across every matching row (not one page), using the
+    /// same filters and resolved tenant/organization scope as the list.
+    pub async fn summarize_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+    ) -> McpResult<McpServerSummary> {
+        self.repository
+            .summarize_servers(
+                tenant_id,
+                organization_id,
+                filter,
+                keyword,
+                lifecycle_status,
             )
             .await
     }
@@ -1037,7 +1077,8 @@ impl<R: McpRepository> McpService<R> {
         siblings.sort_by(|left, right| {
             left.sort_order
                 .cmp(&right.sort_order)
-                .then_with(|| left.category_code.cmp(&right.category_code))
+                .then_with(|| right.created_at.cmp(&left.created_at))
+                .then_with(|| right.id.cmp(&left.id))
         });
         let index = siblings
             .iter()

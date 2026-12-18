@@ -12,8 +12,8 @@ use sdkwork_intelligence_mcp_service::{
 };
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
-    VisibilityPolicyRecord,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
+    McpToolRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -96,6 +96,25 @@ impl McpRepository for SqlxMcpRepository {
             lifecycle_status,
             limit,
             offset,
+        )
+        .await
+    }
+
+    async fn summarize_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+    ) -> McpResult<McpServerSummary> {
+        postgres::summarize_servers(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            filter,
+            keyword,
+            lifecycle_status,
         )
         .await
     }

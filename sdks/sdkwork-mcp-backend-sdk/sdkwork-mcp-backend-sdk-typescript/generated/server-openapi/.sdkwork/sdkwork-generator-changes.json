@@ -9,10 +9,12 @@
     "protocol": "http",
     "packageName": "sdkwork-mcp-backend-sdk-generated-typescript"
   },
-  "changeFingerprint": "13923f9672767d8617da69784c28de1fed2278a3355f74b76ff161365663a914",
+  "changeFingerprint": "be1b55d37ad96f2650e684a55176422205e346798961aecf4a11335803342165",
   "changes": {
     "createdGeneratedFiles": [],
-    "updatedGeneratedFiles": [],
+    "updatedGeneratedFiles": [
+      "src/types/index.ts"
+    ],
     "unchangedGeneratedFiles": [
       "bin/publish-core.mjs",
       "bin/publish.ps1",
@@ -42,7 +44,6 @@
       "src/types/featured-shelf-member-command.ts",
       "src/types/featured-shelf-record.ts",
       "src/types/field-error.ts",
-      "src/types/index.ts",
       "src/types/mcp-admin-append-invocation-response.ts",
       "src/types/mcp-admin-create-server-response.ts",
       "src/types/mcp-admin-delete-category-response.ts",
@@ -68,6 +69,7 @@
       "src/types/mcp-admin-move-category-response.ts",
       "src/types/mcp-admin-set-categories-status-response.ts",
       "src/types/mcp-admin-set-servers-status-response.ts",
+      "src/types/mcp-admin-summarize-servers-response.ts",
       "src/types/mcp-admin-update-category-response.ts",
       "src/types/mcp-admin-update-server-response.ts",
       "src/types/mcp-admin-update-visibility-policy-response.ts",
@@ -87,6 +89,7 @@
       "src/types/mcp-resource-record.ts",
       "src/types/mcp-server-category-record.ts",
       "src/types/mcp-server-record.ts",
+      "src/types/mcp-server-summary.ts",
       "src/types/mcp-tool-record.ts",
       "src/types/move-mcp-server-category-command.ts",
       "src/types/page-info.ts",
@@ -115,36 +118,105 @@
       "src/types/visibility-policy-record.ts",
       "tsconfig.json"
     ],
-    "deletedGeneratedFiles": [],
+    "deletedGeneratedFiles": [
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-summarize-servers-response.d.ts",
+      "src/types/mcp-server-summary.d.ts"
+    ],
     "scaffoldedFiles": [],
     "preservedScaffoldFiles": [
       "custom/build-runtime.mjs",
       "custom/README.md"
     ],
-    "backedUpFiles": []
+    "backedUpFiles": [
+      "src/api/mcp.d.ts",
+      "src/types/index.d.ts",
+      "src/types/mcp-admin-summarize-servers-response.d.ts",
+      "src/types/mcp-server-summary.d.ts"
+    ]
   },
   "impact": {
     "schemaVersion": 1,
-    "areas": [],
-    "details": [],
-    "requiresVerification": false,
-    "summary": "No generated, scaffold, or backup changes detected. Verification can be skipped."
+    "areas": [
+      "api-surface",
+      "models"
+    ],
+    "details": [
+      {
+        "area": "api-surface",
+        "paths": [
+          "src/api/mcp.d.ts"
+        ]
+      },
+      {
+        "area": "models",
+        "paths": [
+          "src/types/index.d.ts",
+          "src/types/index.ts",
+          "src/types/mcp-admin-summarize-servers-response.d.ts",
+          "src/types/mcp-server-summary.d.ts"
+        ]
+      }
+    ],
+    "requiresVerification": true,
+    "summary": "Detected impact areas: api-surface, models. Verification is required."
   },
   "verificationPlan": {
-    "shouldRun": false,
-    "runPhase": "skip",
-    "summary": "No generated, scaffold, or backup changes detected. Verification can be skipped.",
-    "steps": []
+    "shouldRun": true,
+    "runPhase": "now",
+    "summary": "Detected impact areas: api-surface, models. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "steps": [
+      {
+        "id": "check",
+        "title": "Unified package check",
+        "required": true,
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models.",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
+        "command": "node",
+        "args": [
+          "./bin/publish-core.mjs",
+          "--language",
+          "typescript",
+          "--project-dir",
+          ".",
+          "--action",
+          "check"
+        ],
+        "displayCommand": "node ./bin/publish-core.mjs --language typescript --project-dir . --action check"
+      },
+      {
+        "id": "build",
+        "title": "Unified package build",
+        "required": true,
+        "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models.",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-backend-sdk\\sdkwork-mcp-backend-sdk-typescript\\generated\\server-openapi",
+        "command": "node",
+        "args": [
+          "./bin/publish-core.mjs",
+          "--language",
+          "typescript",
+          "--project-dir",
+          ".",
+          "--action",
+          "build"
+        ],
+        "displayCommand": "node ./bin/publish-core.mjs --language typescript --project-dir . --action build"
+      }
+    ]
   },
   "executionDecision": {
     "schemaVersion": 1,
-    "riskLevel": "low",
-    "nextAction": "skip",
+    "riskLevel": "high",
+    "nextAction": "verify",
     "requiresManualReview": false,
     "applyRequiresExpectedFingerprint": false,
-    "summary": "No actionable changes were detected. No apply or verification step is required.",
+    "summary": "Changes have been applied. Run the required verification plan now.",
     "reasons": [
-      "no-actionable-changes"
+      "backed-up-generated-files",
+      "deleted-generated-files",
+      "manual-review-required",
+      "verification-required"
     ]
   },
   "preservedLegacyFiles": false

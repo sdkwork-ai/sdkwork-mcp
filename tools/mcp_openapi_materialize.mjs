@@ -893,6 +893,31 @@ const domainSchemas = {
   },
 };
 
+/**
+ * Backend-only header counters. The schema stays out of the app authority so
+ * the marketplace document (and its SDK) never advertises an admin-only shape.
+ */
+const serverSummarySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["total", "active", "disabled"],
+  properties: {
+    total: {
+      ...int64String(),
+      description:
+        "All non-deleted servers matching the summary filters in the caller's tenant and organization scope, across every page.",
+    },
+    active: {
+      ...int64String(),
+      description: "Matching servers whose lifecycle_status is active.",
+    },
+    disabled: {
+      ...int64String(),
+      description: "Matching servers whose lifecycle_status is disabled.",
+    },
+  },
+};
+
 const schemas = {
   ...structuredClone(sdkWorkEnvelopeComponentSchemas),
   ...domainSchemas,
@@ -989,6 +1014,22 @@ function bulkStatusResponse() {
   };
 }
 
+/** Tenant-wide server summary: the three header counters inside `data`. */
+function serverSummaryResponse() {
+  return {
+    allOf: [
+      { $ref: "#/components/schemas/SdkWorkApiResponse" },
+      {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/McpServerSummary" },
+        },
+      },
+    ],
+  };
+}
+
 /**
  * Backend-admin lifecycle narrowing for the server/category listings.
  *
@@ -1060,6 +1101,19 @@ function catalogListParameters() {
         "Comma-separated IAM role codes of the signed-in caller, used as the catalog's role scope. An empty value keeps the all-data view; a value keeps servers naming one of these roles plus the servers open to every role.",
       schema: { type: "string", maxLength: 1024 },
     },
+  ];
+}
+
+/**
+ * Backend-admin server summary filters: the list's catalog filters and
+ * lifecycle narrowing, without its page window.
+ */
+function serverSummaryParameters() {
+  return [
+    ...catalogListParameters().filter(
+      (parameter) => !["page", "page_size", "cursor"].includes(parameter.name),
+    ),
+    lifecycleStatusParameter(),
   ];
 }
 
@@ -1180,6 +1234,7 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/categories/bulk_status", "mcpAdmin.setCategoriesStatus", bulkStatusResponse(), [], "SetMcpCategoriesStatusCommand", "mcp.admin.category.manage"),
   route("delete", "/backend/v3/api/mcp/categories/{categoryCode}", "mcpAdmin.deleteCategory", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/servers", "mcpAdmin.listServers", listResponse("#/components/schemas/McpServerRecord"), [...catalogListParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/servers/summary", "mcpAdmin.summarizeServers", serverSummaryResponse(), serverSummaryParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers", "mcpAdmin.createServer", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateMcpServerCommand", "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/servers/{serverKey}", "mcpAdmin.updateServer", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], "UpdateMcpServerCommand", "mcp.admin.server.manage"),
   route("delete", "/backend/v3/api/mcp/servers/{serverKey}", "mcpAdmin.deleteServer", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
@@ -1315,7 +1370,7 @@ function noContentRoute(method, pathKey, operationId, parameters = [], permissio
   return item;
 }
 
-function documentFor({ authority, routes, serverUrl, title, surface }) {
+function documentFor({ authority, routes, serverUrl, title, surface, extraSchemas = {} }) {
   const paths = {};
   for (const item of routes) {
     paths[item.path] ??= {};
@@ -1339,7 +1394,7 @@ function documentFor({ authority, routes, serverUrl, title, surface }) {
         AuthToken: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
         AccessToken: { type: "apiKey", in: "header", name: "Access-Token" },
       },
-      schemas,
+      schemas: { ...schemas, ...extraSchemas },
     },
     "x-sdkwork-owner": OWNER,
     "x-sdkwork-api-authority": authority,
@@ -1368,6 +1423,7 @@ const outputs = [
       serverUrl: "http://127.0.0.1:18101",
       title: "SDKWork MCP Backend API",
       surface: "backend-api",
+      extraSchemas: { McpServerSummary: serverSummarySchema },
     }),
   },
 ];

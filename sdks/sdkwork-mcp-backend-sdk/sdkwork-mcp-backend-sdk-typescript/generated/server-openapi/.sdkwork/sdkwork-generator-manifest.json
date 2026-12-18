@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "c4fdb5d759344e9becb4886ebdd004143d807f3fb2bb2b7d63d7e3dcd42be8ed"
+      "sha256": "d0554d9292083d407a7a4802d1fd4693282dd8df9c99b2bfe36cdd25274c3247"
     },
     {
       "path": "src/api/paths.ts",
@@ -124,7 +124,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "f41eb77270517dd33b9b0e4d4186b3cd19bb3e6d3566bfdcce990b2a6907584f"
+      "sha256": "2523d46e40bd9be99eb920229fd6a390c8fe67fed653936945314138aac45e07"
     },
     {
       "path": "src/types/mcp-admin-append-invocation-response.ts",
@@ -227,6 +227,10 @@
       "sha256": "c7df2c633a39b9024dbe3b164dfcb525c905d030438f3b0006d5a99be3fdd57d"
     },
     {
+      "path": "src/types/mcp-admin-summarize-servers-response.ts",
+      "sha256": "b7b17ed33fccfeaad2b9026436f0b311ead0f1fbbc901caf7835320af41db8cf"
+    },
+    {
       "path": "src/types/mcp-admin-update-category-response.ts",
       "sha256": "cdadcedba1056900f35fc81639b867c7230aaa1731674db38607a73a35f8f946"
     },
@@ -301,6 +305,10 @@
     {
       "path": "src/types/mcp-server-record.ts",
       "sha256": "119fc95b5739ee74bdc7c6ff6bc4d06273c0c14b26109ef650d91c66ccc00782"
+    },
+    {
+      "path": "src/types/mcp-server-summary.ts",
+      "sha256": "11e41c3697aa6a4c3d2413c4cae8c5946077e52588dad4536175f53a979a5456"
     },
     {
       "path": "src/types/mcp-tool-record.ts",

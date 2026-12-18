@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 35,
+  "ownerOnlyOperationCount": 36,
   "operations": [
     {
       "method": "POST",
@@ -151,6 +151,11 @@
       "method": "POST",
       "operationId": "mcpAdmin.setServersStatus",
       "path": "/backend/v3/api/mcp/servers/bulk_status"
+    },
+    {
+      "method": "GET",
+      "operationId": "mcpAdmin.summarizeServers",
+      "path": "/backend/v3/api/mcp/servers/summary"
     },
     {
       "method": "PATCH",

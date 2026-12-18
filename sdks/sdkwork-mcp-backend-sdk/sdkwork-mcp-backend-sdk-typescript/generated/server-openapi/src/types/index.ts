@@ -43,6 +43,7 @@ export type { FeaturedShelfMemberCommand } from './featured-shelf-member-command
 export type { UpsertFeaturedShelfCommand } from './upsert-featured-shelf-command';
 export type { VisibilityPolicyRecord } from './visibility-policy-record';
 export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-command';
+export type { McpServerSummary } from './mcp-server-summary';
 export type { McpAdminListCategoriesResponse } from './mcp-admin-list-categories-response';
 export type { McpAdminUpsertCategoryResponse } from './mcp-admin-upsert-category-response';
 export type { McpAdminGetCategoryResponse } from './mcp-admin-get-category-response';
@@ -52,6 +53,7 @@ export type { McpAdminMoveCategoryResponse } from './mcp-admin-move-category-res
 export type { McpAdminSetCategoriesStatusResponse } from './mcp-admin-set-categories-status-response';
 export type { McpAdminListServersResponse } from './mcp-admin-list-servers-response';
 export type { McpAdminCreateServerResponse } from './mcp-admin-create-server-response';
+export type { McpAdminSummarizeServersResponse } from './mcp-admin-summarize-servers-response';
 export type { McpAdminUpdateServerResponse } from './mcp-admin-update-server-response';
 export type { McpAdminDeleteServerResponse } from './mcp-admin-delete-server-response';
 export type { McpAdminSetServersStatusResponse } from './mcp-admin-set-servers-status-response';

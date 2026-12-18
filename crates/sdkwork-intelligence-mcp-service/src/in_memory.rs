@@ -13,7 +13,7 @@ use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
     McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
-    McpServerRecord, McpToolRecord, McpVisibility, VisibilityPolicyRecord,
+    McpServerRecord, McpServerSummary, McpToolRecord, McpVisibility, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -103,15 +103,85 @@ impl McpRepository for InMemoryMcpRepository {
 
     async fn list_servers_page(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _filter: &CatalogViewFilter,
-        _keyword: Option<&str>,
-        _lifecycle_status: Option<McpLifecycleStatus>,
-        _limit: i64,
-        _offset: i64,
+        tenant_id: u64,
+        organization_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+        limit: i64,
+        offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)> {
-        unsupported("list_servers_page")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut matching = state
+            .servers
+            .values()
+            .filter(|record| {
+                admin_server_matches(
+                    record,
+                    tenant_id,
+                    organization_id,
+                    filter,
+                    keyword,
+                    lifecycle_status,
+                )
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        matching.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        let total = i64::try_from(matching.len()).unwrap_or(i64::MAX);
+        let offset = usize::try_from(offset.max(0)).unwrap_or(usize::MAX);
+        let limit = usize::try_from(limit.max(0)).unwrap_or(0);
+        Ok((
+            matching.into_iter().skip(offset).take(limit).collect(),
+            total,
+        ))
+    }
+
+    async fn summarize_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+    ) -> McpResult<McpServerSummary> {
+        let state = self.state.lock().map_err(lock_error)?;
+        let matching = state
+            .servers
+            .values()
+            .filter(|record| {
+                admin_server_matches(
+                    record,
+                    tenant_id,
+                    organization_id,
+                    filter,
+                    keyword,
+                    lifecycle_status,
+                )
+            })
+            .collect::<Vec<_>>();
+        Ok(McpServerSummary {
+            total: u64::try_from(matching.len()).unwrap_or(u64::MAX),
+            active: u64::try_from(
+                matching
+                    .iter()
+                    .filter(|record| record.lifecycle_status == McpLifecycleStatus::Active)
+                    .count(),
+            )
+            .unwrap_or(u64::MAX),
+            disabled: u64::try_from(
+                matching
+                    .iter()
+                    .filter(|record| record.lifecycle_status == McpLifecycleStatus::Disabled)
+                    .count(),
+            )
+            .unwrap_or(u64::MAX),
+        })
     }
 
     async fn list_catalog_servers(
@@ -678,4 +748,53 @@ impl McpRepository for InMemoryMcpRepository {
         }
         Ok(())
     }
+}
+
+/// Same row gate as the admin SQL: tenant, resolved organization, not
+/// soft-deleted, the catalog view, the keyword and the optional lifecycle
+/// narrowing. The in-memory double exists for tests, so it mirrors the store's
+/// admin listing/summary semantics instead of silently widening them.
+fn admin_server_matches(
+    record: &McpServerRecord,
+    tenant_id: u64,
+    organization_id: u64,
+    filter: &CatalogViewFilter,
+    keyword: Option<&str>,
+    lifecycle_status: Option<McpLifecycleStatus>,
+) -> bool {
+    if record.tenant_id != tenant_id
+        || record.organization_id != organization_id
+        || record.deleted_at.is_some()
+        || record.lifecycle_status == McpLifecycleStatus::Deleted
+    {
+        return false;
+    }
+    if lifecycle_status.is_some_and(|status| status != record.lifecycle_status) {
+        return false;
+    }
+    if !filter.allows(record.category_code.as_deref(), &record.allowed_role_codes) {
+        return false;
+    }
+    let Some(keyword) = keyword.map(str::trim).filter(|value| !value.is_empty()) else {
+        return true;
+    };
+    let needle = keyword.to_lowercase();
+    let tags = serde_json::to_string(&record.tags).unwrap_or_default();
+    [
+        record.server_key.to_lowercase(),
+        record.name.to_lowercase(),
+        record
+            .description
+            .clone()
+            .unwrap_or_default()
+            .to_lowercase(),
+        record
+            .category_code
+            .clone()
+            .unwrap_or_default()
+            .to_lowercase(),
+        tags.to_lowercase(),
+    ]
+    .iter()
+    .any(|value| value.contains(&needle))
 }

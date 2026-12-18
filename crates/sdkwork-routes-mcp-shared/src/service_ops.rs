@@ -5,13 +5,13 @@ use sdkwork_intelligence_mcp_service::{
 };
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpToolRecord,
-    VisibilityPolicyRecord,
+    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
+    McpToolRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
 
-use crate::list_query::{McpInvocationListQuery, SdkWorkListQuery};
+use crate::list_query::{McpAdminServerSummaryQuery, McpInvocationListQuery, SdkWorkListQuery};
 use crate::response::{item_data, page_data_from_total, paginate_items, ApiProblem, ApiResult};
 
 impl From<McpServiceError> for ApiProblem {
@@ -349,6 +349,29 @@ pub async fn list_servers<R: McpRepository>(
         )
         .await?;
     Ok(page_data_from_total(items, total, query))
+}
+
+/// Backend-admin server summary: the whole filtered result set, aggregated by
+/// the store under the same tenant, organization and catalog filters as
+/// [`list_servers`], without its page window. A page-local count would
+/// mis-state the header cards as soon as the list spans more than one page.
+pub async fn summarize_servers<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    query: &McpAdminServerSummaryQuery,
+) -> ApiResult<McpServerSummary> {
+    let lifecycle_status = query.lifecycle_status_filter()?;
+    let filter = query.catalog_filter();
+    Ok(service
+        .summarize_servers(
+            tenant_id,
+            organization_id,
+            &filter,
+            query.search_keyword(),
+            lifecycle_status,
+        )
+        .await?)
 }
 
 /// Application catalog listing: only catalog-visible servers
