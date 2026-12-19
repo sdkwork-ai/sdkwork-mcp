@@ -2184,34 +2184,49 @@ pub async fn update_visibility_policy(
 async fn replace_visibility_grants(
     tx: &mut Transaction<'_, Postgres>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     role_codes: &[String],
 ) -> McpResult<()> {
     let tenant = tenant_id as i64;
+    let organization = organization_id as i64;
     let resource = server_id as i64;
     let grants = normalize_allowed_role_codes(role_codes);
-    sqlx::query("DELETE FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = $2")
+    sqlx::query(
+        "DELETE FROM mcp_visibility_grant
+         WHERE tenant_id = $1 AND resource_id = $2
+           AND EXISTS (SELECT 1 FROM ai_mcp_server
+                       WHERE tenant_id = $1 AND organization_id = $3 AND id = $2)",
+    )
         .bind(tenant)
         .bind(resource)
+        .bind(organization)
         .execute(&mut **tx)
         .await
         .map_err(map_sqlx)?;
     if !grants.is_empty() {
         sqlx::query(
             "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
-             SELECT $1, $2, UNNEST($3::text[])",
+             SELECT $1, $2, UNNEST($3::text[])
+             WHERE EXISTS (SELECT 1 FROM ai_mcp_server
+                           WHERE tenant_id = $1 AND organization_id = $4 AND id = $2)",
         )
         .bind(tenant)
         .bind(resource)
         .bind(&grants)
+        .bind(organization)
         .execute(&mut **tx)
         .await
         .map_err(map_sqlx)?;
     }
-    sqlx::query("UPDATE ai_mcp_server SET role_restricted = $3 WHERE tenant_id = $1 AND id = $2")
+    sqlx::query(
+        "UPDATE ai_mcp_server SET role_restricted = $3
+         WHERE tenant_id = $1 AND organization_id = $4 AND id = $2",
+    )
         .bind(tenant)
         .bind(resource)
         .bind(!grants.is_empty())
+        .bind(organization)
         .execute(&mut **tx)
         .await
         .map_err(map_sqlx)?;
@@ -2297,6 +2312,7 @@ pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<
     replace_visibility_grants(
         &mut tx,
         record.tenant_id,
+        record.organization_id,
         server_id,
         &record.allowed_role_codes,
     )
@@ -2462,6 +2478,7 @@ pub async fn upsert_connector(
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
             deleted_at = NULL
+        WHERE ai_mcp_connector.organization_id = EXCLUDED.organization_id
         RETURNING {CONNECTOR_SELECT}
         "#
     );
@@ -2487,10 +2504,13 @@ pub async fn upsert_connector(
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    row_to_connector(&row)
+    row.as_ref()
+        .map(row_to_connector)
+        .transpose()?
+        .ok_or_else(|| McpServiceError::NotFound(record.connector_key.clone()))
 }
 
 pub async fn delete_connector(
@@ -2626,6 +2646,7 @@ pub async fn upsert_tool(pool: &PgPool, record: McpToolRecord) -> McpResult<McpT
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
             deleted_at = NULL
+        WHERE ai_mcp_tool.organization_id = EXCLUDED.organization_id
         RETURNING {TOOL_SELECT}
         "#
     );
@@ -2651,10 +2672,13 @@ pub async fn upsert_tool(pool: &PgPool, record: McpToolRecord) -> McpResult<McpT
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    row_to_tool(&row)
+    row.as_ref()
+        .map(row_to_tool)
+        .transpose()?
+        .ok_or_else(|| McpServiceError::NotFound(record.tool_key.clone()))
 }
 
 pub async fn delete_tool(
@@ -2780,6 +2804,7 @@ pub async fn upsert_resource(
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
             deleted_at = NULL
+        WHERE ai_mcp_resource.organization_id = EXCLUDED.organization_id
         RETURNING {RESOURCE_SELECT}
         "#
     );
@@ -2800,10 +2825,13 @@ pub async fn upsert_resource(
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    row_to_resource(&row)
+    row.as_ref()
+        .map(row_to_resource)
+        .transpose()?
+        .ok_or_else(|| McpServiceError::NotFound(record.resource_key.clone()))
 }
 
 pub async fn delete_resource(
@@ -2927,6 +2955,7 @@ pub async fn upsert_prompt(pool: &PgPool, record: McpPromptRecord) -> McpResult<
             updated_by = EXCLUDED.updated_by,
             updated_at = CURRENT_TIMESTAMP,
             deleted_at = NULL
+        WHERE ai_mcp_prompt.organization_id = EXCLUDED.organization_id
         RETURNING {PROMPT_SELECT}
         "#
     );
@@ -2946,10 +2975,13 @@ pub async fn upsert_prompt(pool: &PgPool, record: McpPromptRecord) -> McpResult<
         .bind(record.version as i64)
         .bind(record.created_by as i64)
         .bind(record.updated_by as i64)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    row_to_prompt(&row)
+    row.as_ref()
+        .map(row_to_prompt)
+        .transpose()?
+        .ok_or_else(|| McpServiceError::NotFound(record.prompt_key.clone()))
 }
 
 pub async fn delete_prompt(

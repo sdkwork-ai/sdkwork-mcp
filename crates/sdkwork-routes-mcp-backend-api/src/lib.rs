@@ -411,6 +411,12 @@ fn resolve_request_tenant_id(
     context: Option<&Extension<McpBackendRequestContext>>,
     default_tenant_id: u64,
 ) -> u64 {
+    if let Some(principal) = ctx.principal() {
+        return principal
+            .tenant_id()
+            .parse()
+            .unwrap_or(default_tenant_id);
+    }
     if let Some(extension) = context {
         return extension.0.tenant_id;
     }
@@ -421,14 +427,11 @@ fn resolve_request_organization_id(
     ctx: &WebRequestContext,
     context: Option<&Extension<McpBackendRequestContext>>,
 ) -> u64 {
-    if let Some(extension) = context {
-        return extension.0.organization_id;
+    if let Some(principal) = ctx.principal() {
+        return sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+            .unwrap_or(0);
     }
-    ctx.principal()
-        .and_then(|principal| {
-            sdkwork_utils_rust::organization_scope_id(principal.organization_id())
-        })
-        .unwrap_or(0)
+    context.map(|extension| extension.0.organization_id).unwrap_or(0)
 }
 
 async fn list_servers_handler<R>(
@@ -1194,6 +1197,7 @@ where
                 delete_tool(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     tool_key.as_str(),
                 )
@@ -1299,6 +1303,7 @@ where
                 delete_resource(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     resource_key.as_str(),
                 )
@@ -1404,6 +1409,7 @@ where
                 delete_prompt(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     prompt_key.as_str(),
                 )
@@ -2180,5 +2186,35 @@ mod tests {
         .expect("string server_id parses");
         assert_eq!(invocation.server_id, 535000000000000010);
         assert_eq!(invocation.connector_id, None);
+    }
+
+    #[test]
+    fn verified_principal_scope_wins_over_an_injected_backend_context() {
+        let mut ctx = request_context();
+        ctx.principal = Some(
+            sdkwork_web_core::WebRequestPrincipal::builder()
+                .tenant_id("100002")
+                .organization_id(Some("42".to_owned()))
+                .user_id("77")
+                .app_id("sdkwork-mcp")
+                .build(),
+        );
+        let stale = Extension(McpBackendRequestContext {
+            tenant_id: 1,
+            organization_id: 9,
+            operator_id: Some(8),
+        });
+        assert_eq!(resolve_request_tenant_id(&ctx, Some(&stale), 7), 100_002);
+        assert_eq!(resolve_request_organization_id(&ctx, Some(&stale)), 42);
+
+        let tenant_ctx = request_context();
+        let internal = Extension(McpBackendRequestContext {
+            tenant_id: 5,
+            organization_id: 17,
+            operator_id: None,
+        });
+        assert_eq!(resolve_request_tenant_id(&tenant_ctx, Some(&internal), 7), 5);
+        assert_eq!(resolve_request_organization_id(&tenant_ctx, Some(&internal)), 17);
+        assert_eq!(resolve_request_organization_id(&tenant_ctx, None), 0);
     }
 }

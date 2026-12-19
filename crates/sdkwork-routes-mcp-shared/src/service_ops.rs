@@ -834,12 +834,27 @@ pub async fn delete_category<R: McpRepository>(
     Ok(item_data(deleted))
 }
 
+fn ensure_child_organization(
+    record_organization_id: u64,
+    request_organization_id: u64,
+    key: &str,
+) -> Result<(), McpServiceError> {
+    if record_organization_id == request_organization_id {
+        Ok(())
+    } else {
+        Err(McpServiceError::NotFound(key.to_string()))
+    }
+}
+
 pub async fn delete_tool<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     tool_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
+    let existing = service.get_tool(tenant_id, server_id, tool_key).await?;
+    ensure_child_organization(existing.organization_id, organization_id, tool_key)?;
     let deleted = service.delete_tool(tenant_id, server_id, tool_key).await?;
     Ok(item_data(deleted))
 }
@@ -847,9 +862,14 @@ pub async fn delete_tool<R: McpRepository>(
 pub async fn delete_resource<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     resource_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpResourceRecord>> {
+    let existing = service
+        .get_resource(tenant_id, server_id, resource_key)
+        .await?;
+    ensure_child_organization(existing.organization_id, organization_id, resource_key)?;
     let deleted = service
         .delete_resource(tenant_id, server_id, resource_key)
         .await?;
@@ -859,9 +879,14 @@ pub async fn delete_resource<R: McpRepository>(
 pub async fn delete_prompt<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     prompt_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpPromptRecord>> {
+    let existing = service
+        .get_prompt(tenant_id, server_id, prompt_key)
+        .await?;
+    ensure_child_organization(existing.organization_id, organization_id, prompt_key)?;
     let deleted = service
         .delete_prompt(tenant_id, server_id, prompt_key)
         .await?;
@@ -874,6 +899,29 @@ pub async fn upsert_tool<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
     let saved = service.upsert_tool(record).await?;
     Ok(item_data(saved))
+}
+
+#[cfg(test)]
+mod child_organization_tests {
+    use super::ensure_child_organization;
+    use sdkwork_intelligence_mcp_service::McpServiceError;
+
+    #[test]
+    fn a_child_is_visible_only_in_its_exact_organization_lane() {
+        assert!(ensure_child_organization(42, 42, "north.search").is_ok());
+        assert!(matches!(
+            ensure_child_organization(42, 0, "north.search"),
+            Err(McpServiceError::NotFound(key)) if key == "north.search"
+        ));
+        assert!(matches!(
+            ensure_child_organization(0, 42, "north.search"),
+            Err(McpServiceError::NotFound(_))
+        ));
+        assert!(matches!(
+            ensure_child_organization(42, 43, "north.search"),
+            Err(McpServiceError::NotFound(_))
+        ));
+    }
 }
 
 pub async fn upsert_resource<R: McpRepository>(
