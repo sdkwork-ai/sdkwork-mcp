@@ -5,6 +5,8 @@ use sdkwork_intelligence_mcp_repository_sqlx::SqlxMcpRepository;
 use sdkwork_intelligence_mcp_service::McpRepository;
 use sdkwork_utils_rust::CatalogViewQuery;
 
+mod support;
+
 const BASELINE: &str =
     include_str!("../../../database/ddl/baseline/postgres/0001_mcp_baseline.sql");
 const TENANT: u64 = 100_001;
@@ -220,9 +222,8 @@ async fn insert_shelf_member(
 /// newest-first by its invocation timestamp.
 #[tokio::test]
 async fn admin_lists_default_to_newest_first_and_keep_configured_sort_first() {
-    let url = match std::env::var("SDKWORK_MCP_POSTGRES_URL") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => return,
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
     };
     let admin = connect(&url).await;
     let schema = format!(

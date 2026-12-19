@@ -6,6 +6,8 @@ use sdkwork_intelligence_mcp_service::McpRepository;
 use sdkwork_mcp_contract::McpLifecycleStatus;
 use sdkwork_utils_rust::CatalogViewQuery;
 
+mod support;
+
 const BASELINE: &str =
     include_str!("../../../database/ddl/baseline/postgres/0001_mcp_baseline.sql");
 const SEED: &str = include_str!("../../../database/seeds/common/002_agent_catalog.sql");
@@ -27,9 +29,8 @@ async fn connect(url: &str) -> PgPool {
 /// `GET /backend/v3/api/mcp/servers`).
 #[tokio::test]
 async fn admin_server_page_executes_with_every_filter_combination() {
-    let url = match std::env::var("SDKWORK_MCP_POSTGRES_URL") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => return,
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
     };
     let admin = connect(&url).await;
     let schema = format!(

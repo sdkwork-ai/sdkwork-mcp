@@ -7,6 +7,8 @@ use sdkwork_intelligence_mcp_service::{
 };
 use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 
+mod support;
+
 const BASELINE: &str =
     include_str!("../../../database/ddl/baseline/postgres/0001_mcp_baseline.sql");
 const FEATURED_MIGRATION: &str =
@@ -27,9 +29,8 @@ async fn connect(url: &str) -> PgPool {
 /// optimistic version update the HTTP layer depends on.
 #[tokio::test]
 async fn visibility_policy_round_trips_and_rejects_stale_versions() {
-    let url = match std::env::var("SDKWORK_MCP_POSTGRES_URL") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => return,
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
     };
     let admin = connect(&url).await;
     let schema = format!(
@@ -59,14 +60,14 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
 
     let repository = SqlxMcpRepository::new(pool.clone());
     let default = repository
-        .get_visibility_policy(100001)
+        .get_visibility_policy(100001, 0)
         .await
         .expect("read default MCP policy");
     assert!(!default.role_restriction_enabled);
     assert_eq!(default.version, 1);
 
     let enabled = repository
-        .update_visibility_policy(100001, true, 1, 42)
+        .update_visibility_policy(100001, 0, true, 1, 42)
         .await
         .expect("enable MCP role restriction");
     assert!(enabled.role_restriction_enabled);
@@ -76,14 +77,14 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
     assert_eq!(enabled.updated_by, 42);
 
     let reread = repository
-        .get_visibility_policy(100001)
+        .get_visibility_policy(100001, 0)
         .await
         .expect("reread MCP policy");
     assert!(reread.role_restriction_enabled);
     assert_eq!(reread.version, 1);
 
     let disabled = repository
-        .update_visibility_policy(100001, false, 1, 43)
+        .update_visibility_policy(100001, 0, false, 1, 43)
         .await
         .expect("disable MCP role restriction");
     assert!(!disabled.role_restriction_enabled);
@@ -92,7 +93,7 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
 
     assert!(
         repository
-            .update_visibility_policy(100001, true, 1, 42)
+            .update_visibility_policy(100001, 0, true, 1, 42)
             .await
             .is_err(),
         "a stale expected version must be rejected"
@@ -188,9 +189,8 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
 
 #[tokio::test]
 async fn featured_shelves_migration_creates_the_curation_tables() {
-    let url = match std::env::var("SDKWORK_MCP_POSTGRES_URL") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => return,
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
     };
     let admin = connect(&url).await;
     let schema = format!(
@@ -225,6 +225,7 @@ async fn featured_shelves_migration_creates_the_curation_tables() {
     let stored = repository
         .upsert_featured_shelf(
             100001,
+            0,
             42,
             &UpsertFeaturedShelfCommand {
                 scope: "mcp".to_string(),
@@ -252,7 +253,7 @@ async fn featured_shelves_migration_creates_the_curation_tables() {
     assert_eq!(stored.organization_id, 0);
     assert_eq!(stored.created_by, 42);
     let admin_shelves = repository
-        .list_featured_shelves_admin(100001, "mcp")
+        .list_featured_shelves_admin(100001, 0, "mcp")
         .await
         .expect("read the MCP admin projection");
     assert_eq!(admin_shelves.len(), 1);

@@ -13,6 +13,8 @@ use sdkwork_intelligence_mcp_service::McpRepository;
 use sdkwork_mcp_contract::McpLifecycleStatus;
 use sdkwork_utils_rust::CatalogViewFilter;
 
+mod support;
+
 const BASELINE: &str =
     include_str!("../../../database/ddl/baseline/postgres/0001_mcp_baseline.sql");
 const TENANT: u64 = 100_001;
@@ -124,9 +126,8 @@ async fn assert_summary_matches_list(
 /// inside the resolved tenant and exact organization lane.
 #[tokio::test]
 async fn server_summary_aggregates_across_pages_filters_and_the_resolved_scope() {
-    let url = match std::env::var("SDKWORK_MCP_POSTGRES_URL") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => return,
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
     };
     let admin = connect(&url).await;
     let schema = format!(
