@@ -2,7 +2,11 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
 use sdkwork_intelligence_mcp_repository_sqlx::SqlxMcpRepository;
-use sdkwork_intelligence_mcp_service::McpRepository;
+use sdkwork_intelligence_mcp_service::{McpRepository, McpServiceError};
+use sdkwork_mcp_contract::{
+    McpAuthKind, McpConnectorRecord, McpLifecycleStatus, McpPromptRecord, McpPublishStatus,
+    McpResourceRecord, McpToolRecord, McpTransportKind,
+};
 use sdkwork_utils_rust::CatalogViewQuery;
 
 mod support;
@@ -590,5 +594,422 @@ async fn admin_lists_default_to_newest_first_and_keep_configured_sort_first() {
     .execute(&admin)
     .await
     .expect("drop MCP admin order schema");
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn connector_conflict_cannot_overwrite_another_organizations_row() {
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
+    };
+    let admin = connect(&url).await;
+    let schema = format!(
+        "mcp_connector_org_scope_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA \"{schema}\"")))
+        .execute(&admin)
+        .await
+        .expect("create MCP connector scope schema");
+    let pool = connect(&url).await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SET search_path TO \"{schema}\""
+    )))
+    .execute(&pool)
+    .await
+    .expect("set MCP connector scope search path");
+    sqlx::raw_sql(BASELINE)
+        .execute(&pool)
+        .await
+        .expect("apply MCP baseline");
+    insert_server(
+        &pool,
+        101,
+        "connector-scope-server",
+        "2026-01-01",
+        "2026-01-01",
+    )
+    .await;
+    insert_connector(
+        &pool,
+        401,
+        101,
+        "shared-conflict-key",
+        "2026-01-01",
+        "2026-01-01",
+    )
+    .await;
+    sqlx::query(
+        "UPDATE ai_mcp_connector SET endpoint_url = 'https://org-zero.invalid/original' WHERE id = 401",
+    )
+    .execute(&pool)
+    .await
+    .expect("mark owning connector endpoint");
+
+    let repository = SqlxMcpRepository::new(pool.clone());
+    let incoming = McpConnectorRecord {
+        id: 9901,
+        uuid: "uuid-foreign-connector".to_string(),
+        tenant_id: TENANT,
+        organization_id: 42,
+        server_id: 101,
+        connector_key: "shared-conflict-key".to_string(),
+        publish_status: McpPublishStatus::Draft,
+        transport: McpTransportKind::Http,
+        endpoint_url: Some("https://org-42.invalid/replaced".to_string()),
+        command_ref: None,
+        args_json: "[]".to_string(),
+        env_schema_json: "{}".to_string(),
+        auth_type: McpAuthKind::None,
+        secret_ref: None,
+        timeout_ms: 30_000,
+        retry_policy_json: "{}".to_string(),
+        config_hash: None,
+        lifecycle_status: McpLifecycleStatus::Draft,
+        version: 7,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+        created_by: 42,
+        updated_by: 42,
+        deleted_at: None,
+    };
+    let error = repository
+        .upsert_connector(incoming)
+        .await
+        .expect_err("foreign organization conflict must not update the row");
+    assert!(matches!(error, McpServiceError::NotFound(_)));
+    let original = repository
+        .get_connector(TENANT, 101, "shared-conflict-key")
+        .await
+        .expect("original connector remains");
+    assert_eq!(original.organization_id, 0);
+    assert_eq!(
+        original.endpoint_url.as_deref(),
+        Some("https://org-zero.invalid/original")
+    );
+    assert_eq!(original.version, 0);
+
+    pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA \"{schema}\" CASCADE"
+    )))
+    .execute(&admin)
+    .await
+    .expect("drop MCP connector scope schema");
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn tool_conflict_cannot_overwrite_another_organizations_row() {
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
+    };
+    let admin = connect(&url).await;
+    let schema = format!(
+        "mcp_tool_org_scope_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA \"{schema}\"")))
+        .execute(&admin)
+        .await
+        .expect("create MCP tool scope schema");
+    let pool = connect(&url).await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SET search_path TO \"{schema}\""
+    )))
+    .execute(&pool)
+    .await
+    .expect("set MCP tool scope search path");
+    sqlx::raw_sql(BASELINE)
+        .execute(&pool)
+        .await
+        .expect("apply MCP baseline");
+    insert_server(&pool, 102, "tool-scope-server", "2026-01-01", "2026-01-01").await;
+    insert_tool(&pool, 403, 102, "shared-tool-key", 0, "2026-01-01").await;
+
+    let repository = SqlxMcpRepository::new(pool.clone());
+    let incoming = McpToolRecord {
+        id: 9902,
+        uuid: "uuid-foreign-tool".to_string(),
+        tenant_id: TENANT,
+        organization_id: 42,
+        server_id: 102,
+        connector_id: 1,
+        tool_key: "shared-tool-key".to_string(),
+        name: "Foreign replacement".to_string(),
+        description: Some("must not overwrite".to_string()),
+        input_schema_json: "{}".to_string(),
+        output_schema_json: "{}".to_string(),
+        risk_level: "low".to_string(),
+        requires_approval: false,
+        enabled: true,
+        lifecycle_status: McpLifecycleStatus::Draft,
+        rate_limit_policy_json: "{}".to_string(),
+        schema_hash: None,
+        discovered_at: None,
+        last_invoked_at: None,
+        sort_weight: 0,
+        version: 7,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+        created_by: 42,
+        updated_by: 42,
+        deleted_at: None,
+    };
+    let error = repository
+        .upsert_tool(incoming)
+        .await
+        .expect_err("foreign organization conflict must not update the tool");
+    assert!(matches!(error, McpServiceError::NotFound(_)));
+    let original = repository
+        .get_tool(TENANT, 102, "shared-tool-key")
+        .await
+        .expect("original tool remains");
+    assert_eq!(original.organization_id, 0);
+    assert_eq!(original.name, "shared-tool-key");
+    assert_eq!(original.version, 0);
+
+    pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA \"{schema}\" CASCADE"
+    )))
+    .execute(&admin)
+    .await
+    .expect("drop MCP tool scope schema");
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn resource_and_prompt_conflicts_cannot_overwrite_another_organizations_rows() {
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
+    };
+    let admin = connect(&url).await;
+    let schema = format!(
+        "mcp_children_org_scope_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA \"{schema}\"")))
+        .execute(&admin)
+        .await
+        .expect("create MCP children scope schema");
+    let pool = connect(&url).await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SET search_path TO \"{schema}\""
+    )))
+    .execute(&pool)
+    .await
+    .expect("set MCP children scope search path");
+    sqlx::raw_sql(BASELINE)
+        .execute(&pool)
+        .await
+        .expect("apply MCP baseline");
+    insert_server(
+        &pool,
+        103,
+        "children-scope-server",
+        "2026-01-01",
+        "2026-01-01",
+    )
+    .await;
+    insert_resource(&pool, 404, 103, "shared-resource-key", "2026-01-01").await;
+    insert_prompt(&pool, 405, 103, "shared-prompt-key", "2026-01-01").await;
+    sqlx::query(
+        "UPDATE ai_mcp_resource SET uri = 'https://org-zero.invalid/resource' WHERE id = 404",
+    )
+    .execute(&pool)
+    .await
+    .expect("mark owning resource uri");
+    sqlx::query("UPDATE ai_mcp_prompt SET name = 'org-zero-prompt' WHERE id = 405")
+        .execute(&pool)
+        .await
+        .expect("mark owning prompt name");
+
+    let repository = SqlxMcpRepository::new(pool.clone());
+    let incoming_resource = McpResourceRecord {
+        id: 9903,
+        uuid: "uuid-foreign-resource".to_string(),
+        tenant_id: TENANT,
+        organization_id: 42,
+        server_id: 103,
+        connector_id: 1,
+        resource_key: "shared-resource-key".to_string(),
+        uri: "https://org-42.invalid/resource".to_string(),
+        name: "Foreign replacement".to_string(),
+        description: Some("must not overwrite".to_string()),
+        mime_type: Some("text/plain".to_string()),
+        enabled: true,
+        lifecycle_status: McpLifecycleStatus::Draft,
+        discovered_at: None,
+        version: 7,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+        created_by: 42,
+        updated_by: 42,
+        deleted_at: None,
+    };
+    assert!(matches!(
+        repository.upsert_resource(incoming_resource).await,
+        Err(McpServiceError::NotFound(_))
+    ));
+    let original_resource = repository
+        .get_resource(TENANT, 103, "shared-resource-key")
+        .await
+        .expect("original resource remains");
+    assert_eq!(original_resource.organization_id, 0);
+    assert_eq!(original_resource.uri, "https://org-zero.invalid/resource");
+    assert_eq!(original_resource.version, 0);
+
+    let incoming_prompt = McpPromptRecord {
+        id: 9904,
+        uuid: "uuid-foreign-prompt".to_string(),
+        tenant_id: TENANT,
+        organization_id: 42,
+        server_id: 103,
+        connector_id: 1,
+        prompt_key: "shared-prompt-key".to_string(),
+        name: "Foreign replacement".to_string(),
+        description: Some("must not overwrite".to_string()),
+        arguments_schema_json: "{}".to_string(),
+        enabled: true,
+        lifecycle_status: McpLifecycleStatus::Draft,
+        discovered_at: None,
+        version: 7,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+        created_by: 42,
+        updated_by: 42,
+        deleted_at: None,
+    };
+    assert!(matches!(
+        repository.upsert_prompt(incoming_prompt).await,
+        Err(McpServiceError::NotFound(_))
+    ));
+    let original_prompt = repository
+        .get_prompt(TENANT, 103, "shared-prompt-key")
+        .await
+        .expect("original prompt remains");
+    assert_eq!(original_prompt.organization_id, 0);
+    assert_eq!(original_prompt.name, "org-zero-prompt");
+    assert_eq!(original_prompt.version, 0);
+
+    pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA \"{schema}\" CASCADE"
+    )))
+    .execute(&admin)
+    .await
+    .expect("drop MCP children scope schema");
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn server_visibility_grants_are_replaced_with_the_same_organization_transaction() {
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
+    };
+    let admin = connect(&url).await;
+    let schema = format!(
+        "mcp_grant_scope_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA \"{schema}\"")))
+        .execute(&admin)
+        .await
+        .expect("create MCP grant scope schema");
+    let pool = connect(&url).await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SET search_path TO \"{schema}\""
+    )))
+    .execute(&pool)
+    .await
+    .expect("set MCP grant scope search path");
+    sqlx::raw_sql(BASELINE)
+        .execute(&pool)
+        .await
+        .expect("apply MCP baseline");
+    insert_server(&pool, 104, "grant-scope-server", "2026-01-01", "2026-01-01").await;
+    sqlx::query(
+        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code) VALUES ($1, 104, 'stale_role')",
+    )
+    .bind(TENANT as i64)
+    .execute(&pool)
+    .await
+    .expect("seed stale visibility grant");
+
+    let repository = SqlxMcpRepository::new(pool.clone());
+    let mut server = repository
+        .get_server(TENANT, 0, "grant-scope-server")
+        .await
+        .expect("read owning server");
+    server.allowed_role_codes = vec!["org_finance".to_string(), "org_admin".to_string()];
+    let saved = repository
+        .upsert_server(server.clone())
+        .await
+        .expect("upsert owning server with new grants");
+    assert_eq!(saved.allowed_role_codes, vec!["org_admin", "org_finance"]);
+    let role_restricted: bool =
+        sqlx::query_scalar("SELECT role_restricted FROM ai_mcp_server WHERE id = 104")
+            .fetch_one(&pool)
+            .await
+            .expect("read server role_restricted");
+    assert!(role_restricted);
+    let roles: Vec<String> = sqlx::query_scalar(
+        "SELECT role_code FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104 ORDER BY role_code",
+    )
+    .bind(TENANT as i64)
+    .fetch_all(&pool)
+    .await
+    .expect("read replaced grants");
+    assert_eq!(roles, vec!["org_admin", "org_finance"]);
+
+    server = repository
+        .get_server(TENANT, 0, "grant-scope-server")
+        .await
+        .expect("reread owning server");
+    server.allowed_role_codes.clear();
+    let cleared = repository
+        .upsert_server(server)
+        .await
+        .expect("clear owning server grants");
+    assert!(cleared.allowed_role_codes.is_empty());
+    let role_restricted: bool =
+        sqlx::query_scalar("SELECT role_restricted FROM ai_mcp_server WHERE id = 104")
+            .fetch_one(&pool)
+            .await
+            .expect("read cleared role_restricted");
+    assert!(!role_restricted);
+    let remaining: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104",
+    )
+    .bind(TENANT as i64)
+    .fetch_one(&pool)
+    .await
+    .expect("count cleared grants");
+    assert_eq!(remaining, 0);
+
+    pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA \"{schema}\" CASCADE"
+    )))
+    .execute(&admin)
+    .await
+    .expect("drop MCP grant scope schema");
     admin.close().await;
 }
