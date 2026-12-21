@@ -344,7 +344,7 @@ function renderCommonSeed(model) {
       `  '${category.code}', '${category.code}', NULL, 0, ${category.sortOrder}, '${category.iconRef}', 1, 0,`,
       `  ${SEED_TIMESTAMP}, ${SEED_TIMESTAMP}, ${ACTOR_ID}, ${ACTOR_ID}`,
       ')',
-      'ON CONFLICT (tenant_id, category_code) DO UPDATE SET',
+      'ON CONFLICT (tenant_id, organization_id, category_code) DO UPDATE SET',
       '  name = EXCLUDED.name,',
       '  sort_order = EXCLUDED.sort_order,',
       '  icon_ref = EXCLUDED.icon_ref,',
