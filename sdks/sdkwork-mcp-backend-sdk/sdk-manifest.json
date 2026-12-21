@@ -24,183 +24,183 @@
   "operations": [
     {
       "method": "POST",
-      "operationId": "mcpAdmin.appendInvocation",
-      "path": "/backend/v3/api/mcp/invocations"
-    },
-    {
-      "method": "POST",
-      "operationId": "mcpAdmin.createServer",
-      "path": "/backend/v3/api/mcp/servers"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteCategory",
-      "path": "/backend/v3/api/mcp/categories/{categoryCode}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteConnector",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteFeaturedShelf",
-      "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deletePrompt",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteResource",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteServer",
-      "path": "/backend/v3/api/mcp/servers/{serverKey}"
-    },
-    {
-      "method": "DELETE",
-      "operationId": "mcpAdmin.deleteTool",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getCategory",
-      "path": "/backend/v3/api/mcp/categories/{categoryCode}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getConnector",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getPrompt",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getResource",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getTool",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.getVisibilityPolicy",
-      "path": "/backend/v3/api/mcp/visibility_policy"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listCategories",
-      "path": "/backend/v3/api/mcp/categories"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listConnectors",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listFeaturedShelves",
-      "path": "/backend/v3/api/mcp/featured_shelves"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listInvocations",
-      "path": "/backend/v3/api/mcp/invocations"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listPrompts",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listResources",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/resources"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listServers",
-      "path": "/backend/v3/api/mcp/servers"
-    },
-    {
-      "method": "GET",
-      "operationId": "mcpAdmin.listTools",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/tools"
-    },
-    {
-      "method": "POST",
-      "operationId": "mcpAdmin.moveCategory",
-      "path": "/backend/v3/api/mcp/categories/{categoryCode}/move"
-    },
-    {
-      "method": "POST",
-      "operationId": "mcpAdmin.setCategoriesStatus",
+      "operationId": "categories.bulkStatus",
       "path": "/backend/v3/api/mcp/categories/bulk_status"
     },
     {
       "method": "POST",
-      "operationId": "mcpAdmin.setServersStatus",
-      "path": "/backend/v3/api/mcp/servers/bulk_status"
+      "operationId": "categories.create",
+      "path": "/backend/v3/api/mcp/categories"
     },
     {
-      "method": "GET",
-      "operationId": "mcpAdmin.summarizeServers",
-      "path": "/backend/v3/api/mcp/servers/summary"
-    },
-    {
-      "method": "PATCH",
-      "operationId": "mcpAdmin.updateCategory",
+      "method": "DELETE",
+      "operationId": "categories.delete",
       "path": "/backend/v3/api/mcp/categories/{categoryCode}"
     },
     {
-      "method": "PUT",
-      "operationId": "mcpAdmin.updateServer",
-      "path": "/backend/v3/api/mcp/servers/{serverKey}"
-    },
-    {
-      "method": "PUT",
-      "operationId": "mcpAdmin.updateVisibilityPolicy",
-      "path": "/backend/v3/api/mcp/visibility_policy"
-    },
-    {
-      "method": "POST",
-      "operationId": "mcpAdmin.upsertCategory",
+      "method": "GET",
+      "operationId": "categories.list",
       "path": "/backend/v3/api/mcp/categories"
     },
     {
       "method": "POST",
-      "operationId": "mcpAdmin.upsertConnector",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors"
+      "operationId": "categories.move",
+      "path": "/backend/v3/api/mcp/categories/{categoryCode}/move"
+    },
+    {
+      "method": "GET",
+      "operationId": "categories.retrieve",
+      "path": "/backend/v3/api/mcp/categories/{categoryCode}"
+    },
+    {
+      "method": "PATCH",
+      "operationId": "categories.update",
+      "path": "/backend/v3/api/mcp/categories/{categoryCode}"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "featuredShelves.delete",
+      "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}"
+    },
+    {
+      "method": "GET",
+      "operationId": "featuredShelves.list",
+      "path": "/backend/v3/api/mcp/featured_shelves"
     },
     {
       "method": "PUT",
-      "operationId": "mcpAdmin.upsertFeaturedShelf",
+      "operationId": "featuredShelves.update",
       "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}"
     },
     {
       "method": "POST",
-      "operationId": "mcpAdmin.upsertPrompt",
+      "operationId": "invocations.create",
+      "path": "/backend/v3/api/mcp/invocations"
+    },
+    {
+      "method": "GET",
+      "operationId": "invocations.list",
+      "path": "/backend/v3/api/mcp/invocations"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.bulkStatus",
+      "path": "/backend/v3/api/mcp/servers/bulk_status"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.connectors.create",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "servers.connectors.delete",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.connectors.list",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.connectors.retrieve",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.create",
+      "path": "/backend/v3/api/mcp/servers"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "servers.delete",
+      "path": "/backend/v3/api/mcp/servers/{serverKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.list",
+      "path": "/backend/v3/api/mcp/servers"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.prompts.create",
       "path": "/backend/v3/api/mcp/servers/{serverId}/prompts"
     },
     {
-      "method": "POST",
-      "operationId": "mcpAdmin.upsertResource",
-      "path": "/backend/v3/api/mcp/servers/{serverId}/resources"
+      "method": "DELETE",
+      "operationId": "servers.prompts.delete",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.prompts.list",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.prompts.retrieve",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}"
     },
     {
       "method": "POST",
-      "operationId": "mcpAdmin.upsertTool",
+      "operationId": "servers.resources.create",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/resources"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "servers.resources.delete",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.resources.list",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/resources"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.resources.retrieve",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.summary.retrieve",
+      "path": "/backend/v3/api/mcp/servers/summary"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.tools.create",
       "path": "/backend/v3/api/mcp/servers/{serverId}/tools"
+    },
+    {
+      "method": "DELETE",
+      "operationId": "servers.tools.delete",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.tools.list",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/tools"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.tools.retrieve",
+      "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}"
+    },
+    {
+      "method": "PUT",
+      "operationId": "servers.update",
+      "path": "/backend/v3/api/mcp/servers/{serverKey}"
+    },
+    {
+      "method": "GET",
+      "operationId": "visibilityPolicy.retrieve",
+      "path": "/backend/v3/api/mcp/visibility_policy"
+    },
+    {
+      "method": "PUT",
+      "operationId": "visibilityPolicy.update",
+      "path": "/backend/v3/api/mcp/visibility_policy"
     }
   ],
   "managedBy": "tools/mcp_sdk_generator_runner.mjs",

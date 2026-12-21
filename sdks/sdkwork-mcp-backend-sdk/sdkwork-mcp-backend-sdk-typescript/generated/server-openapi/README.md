@@ -27,7 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const result = await client.mcp.mcpAdmin.getVisibilityPolicy();
+const result = await client.mcp.visibilityPolicy.retrieve();
 ```
 
 ## Authentication
@@ -61,8 +61,8 @@ const client = new SdkworkBackendClient({
 ### mcp
 
 ```typescript
-// MCP mcpAdmin.getVisibilityPolicy
-const result = await client.mcp.mcpAdmin.getVisibilityPolicy();
+// MCP visibilityPolicy.retrieve
+const result = await client.mcp.visibilityPolicy.retrieve();
 ```
 
 ## Error Handling
@@ -71,7 +71,7 @@ const result = await client.mcp.mcpAdmin.getVisibilityPolicy();
 import { SdkworkBackendClient, NetworkError, TimeoutError, AuthenticationError } from 'sdkwork-mcp-backend-sdk-generated-typescript';
 
 try {
-  const result = await client.mcp.mcpAdmin.getVisibilityPolicy();
+  const result = await client.mcp.visibilityPolicy.retrieve();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

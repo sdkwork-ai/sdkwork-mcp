@@ -14,8 +14,8 @@ const catalogListParams = { pageSize: 200 } as const;
 export async function fetchMarketplaceCatalog() {
   const client = getMCPAppSdkClientWithSession();
   const [categoryResponse, serverResponse] = await Promise.all([
-    client.mcp.listCategories(catalogListParams),
-    client.mcp.listServers(catalogListParams),
+    client.mcp.categories.list(catalogListParams),
+    client.mcp.servers.list(catalogListParams),
   ]);
   return {
     categories: unwrapSdkWorkPage<McpServerCategoryRecord>(categoryResponse).items,
@@ -25,12 +25,12 @@ export async function fetchMarketplaceCatalog() {
 
 export async function fetchServerDetail(serverKey: string) {
   const client = getMCPAppSdkClientWithSession();
-  const server = await client.mcp.getServer(serverKey);
+  const server = await client.mcp.servers.retrieve(serverKey);
   const serverId = String(server.id);
   const [tools, resources, prompts] = await Promise.all([
-    client.mcp.listTools(serverId, catalogListParams),
-    client.mcp.listResources(serverId, catalogListParams),
-    client.mcp.listPrompts(serverId, catalogListParams),
+    client.mcp.servers.tools.list(serverId, catalogListParams),
+    client.mcp.servers.resources.list(serverId, catalogListParams),
+    client.mcp.servers.prompts.list(serverId, catalogListParams),
   ]);
   return {
     server,

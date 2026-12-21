@@ -11,8 +11,8 @@ class McpApi {
 
   McpApi(this._client);
 
-  /// MCP mcp.listCategories
-  Future<McpListCategoriesResponse?> listCategories([int? page, int? pageSize, String? cursor, String? q]) async {
+  /// MCP categories.list
+  Future<CategoriesListResponse?> categoriesList([int? page, int? pageSize, String? cursor, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -22,12 +22,12 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/categories'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListCategoriesResponse.fromJson(map);
+      return map == null ? null : CategoriesListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listCatalogEntries
-  Future<McpListCatalogEntriesResponse?> listCatalogEntries([int? page, int? pageSize, String? cursor, String? q, String? categoryCode]) async {
+  /// MCP catalog.entries.list
+  Future<CatalogEntriesListResponse?> catalogEntriesList([int? page, int? pageSize, String? cursor, String? q, String? categoryCode]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -38,21 +38,21 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/catalog/entries'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListCatalogEntriesResponse.fromJson(map);
+      return map == null ? null : CatalogEntriesListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.getCatalogEntry
-  Future<McpGetCatalogEntryResponse?> getCatalogEntry(String entryKey) async {
+  /// MCP catalog.entries.retrieve
+  Future<CatalogEntriesRetrieveResponse?> catalogEntriesRetrieve(String entryKey) async {
     final response = await _client.get(ApiPaths.appPath('/mcp/catalog/entries/${serializePathParameter(entryKey, const PathParameterSpec('entryKey', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpGetCatalogEntryResponse.fromJson(map);
+      return map == null ? null : CatalogEntriesRetrieveResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listServers
-  Future<McpListServersResponse?> listServers([int? page, int? pageSize, String? cursor, String? q, String? categoryCode, String? roleCodes]) async {
+  /// MCP servers.list
+  Future<ServersListResponse?> serversList([int? page, int? pageSize, String? cursor, String? q, String? categoryCode, String? roleCodes]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -64,22 +64,22 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/servers'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListServersResponse.fromJson(map);
+      return map == null ? null : ServersListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.createOwnServer
-  Future<McpCreateOwnServerResponse?> createOwnServer(CreateOwnMcpServerCommand body) async {
+  /// MCP servers.create
+  Future<ServersCreateResponse201?> serversCreate(CreateOwnMcpServerCommand body) async {
     final payload = body.toJson();
     final response = await _client.post(ApiPaths.appPath('/mcp/servers'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpCreateOwnServerResponse.fromJson(map);
+      return map == null ? null : ServersCreateResponse201.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listOwnedServers
-  Future<McpListOwnedServersResponse?> listOwnedServers([int? page, int? pageSize, String? cursor, String? q]) async {
+  /// MCP servers.owned.list
+  Future<ServersOwnedListResponse?> serversOwnedList([int? page, int? pageSize, String? cursor, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -89,40 +89,36 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/servers/owned'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListOwnedServersResponse.fromJson(map);
+      return map == null ? null : ServersOwnedListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.getServer
-  Future<McpGetServerResponse?> getServer(String serverKey) async {
+  /// MCP servers.retrieve
+  Future<ServersRetrieveResponse?> serversRetrieve(String serverKey) async {
     final response = await _client.get(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverKey, const PathParameterSpec('serverKey', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpGetServerResponse.fromJson(map);
+      return map == null ? null : ServersRetrieveResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.updateOwnServer
-  Future<McpUpdateOwnServerResponse?> updateOwnServer(String serverKey, UpdateOwnMcpServerCommand body) async {
+  /// MCP servers.update
+  Future<ServersUpdateResponse?> serversUpdate(String serverKey, UpdateOwnMcpServerCommand body) async {
     final payload = body.toJson();
     final response = await _client.patch(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverKey, const PathParameterSpec('serverKey', 'simple', false))}'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpUpdateOwnServerResponse.fromJson(map);
+      return map == null ? null : ServersUpdateResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.deleteOwnServer
-  Future<McpDeleteOwnServerResponse?> deleteOwnServer(String serverKey) async {
-    final response = await _client.delete(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverKey, const PathParameterSpec('serverKey', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpDeleteOwnServerResponse.fromJson(map);
-    })();
+  /// MCP servers.delete
+  Future<void> serversDelete(String serverKey) async {
+    await _client.delete(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverKey, const PathParameterSpec('serverKey', 'simple', false))}'));
   }
 
-  /// MCP mcp.listTools
-  Future<McpListToolsResponse?> listTools(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
+  /// MCP servers.tools.list
+  Future<ServersToolsListResponse?> serversToolsList(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -132,21 +128,21 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/tools'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListToolsResponse.fromJson(map);
+      return map == null ? null : ServersToolsListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.getTool
-  Future<McpGetToolResponse?> getTool(String serverId, String toolKey) async {
+  /// MCP servers.tools.retrieve
+  Future<ServersToolsRetrieveResponse?> serversToolsRetrieve(String serverId, String toolKey) async {
     final response = await _client.get(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/tools/${serializePathParameter(toolKey, const PathParameterSpec('toolKey', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpGetToolResponse.fromJson(map);
+      return map == null ? null : ServersToolsRetrieveResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listResources
-  Future<McpListResourcesResponse?> listResources(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
+  /// MCP servers.resources.list
+  Future<ServersResourcesListResponse?> serversResourcesList(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -156,21 +152,21 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/resources'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListResourcesResponse.fromJson(map);
+      return map == null ? null : ServersResourcesListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.getResource
-  Future<McpGetResourceResponse?> getResource(String serverId, String resourceKey) async {
+  /// MCP servers.resources.retrieve
+  Future<ServersResourcesRetrieveResponse?> serversResourcesRetrieve(String serverId, String resourceKey) async {
     final response = await _client.get(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/resources/${serializePathParameter(resourceKey, const PathParameterSpec('resourceKey', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpGetResourceResponse.fromJson(map);
+      return map == null ? null : ServersResourcesRetrieveResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listPrompts
-  Future<McpListPromptsResponse?> listPrompts(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
+  /// MCP servers.prompts.list
+  Future<ServersPromptsListResponse?> serversPromptsList(String serverId, [int? page, int? pageSize, String? cursor, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -180,40 +176,36 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/prompts'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListPromptsResponse.fromJson(map);
+      return map == null ? null : ServersPromptsListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.getPrompt
-  Future<McpGetPromptResponse?> getPrompt(String serverId, String promptKey) async {
+  /// MCP servers.prompts.retrieve
+  Future<ServersPromptsRetrieveResponse?> serversPromptsRetrieve(String serverId, String promptKey) async {
     final response = await _client.get(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/prompts/${serializePathParameter(promptKey, const PathParameterSpec('promptKey', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpGetPromptResponse.fromJson(map);
+      return map == null ? null : ServersPromptsRetrieveResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.upsertOwnConnector
-  Future<McpUpsertOwnConnectorResponse?> upsertOwnConnector(String serverId, UpsertOwnMcpConnectorCommand body) async {
+  /// MCP servers.connectors.create
+  Future<ServersConnectorsCreateResponse201?> serversConnectorsCreate(String serverId, UpsertOwnMcpConnectorCommand body) async {
     final payload = body.toJson();
     final response = await _client.post(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/connectors'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpUpsertOwnConnectorResponse.fromJson(map);
+      return map == null ? null : ServersConnectorsCreateResponse201.fromJson(map);
     })();
   }
 
-  /// MCP mcp.deleteOwnConnector
-  Future<McpDeleteOwnConnectorResponse?> deleteOwnConnector(String serverId, String connectorKey) async {
-    final response = await _client.delete(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/connectors/${serializePathParameter(connectorKey, const PathParameterSpec('connectorKey', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpDeleteOwnConnectorResponse.fromJson(map);
-    })();
+  /// MCP servers.connectors.delete
+  Future<void> serversConnectorsDelete(String serverId, String connectorKey) async {
+    await _client.delete(ApiPaths.appPath('/mcp/servers/${serializePathParameter(serverId, const PathParameterSpec('serverId', 'simple', false))}/connectors/${serializePathParameter(connectorKey, const PathParameterSpec('connectorKey', 'simple', false))}'));
   }
 
-  /// MCP mcp.listInvocations
-  Future<McpListInvocationsResponse?> listInvocations([int? page, int? pageSize, String? cursor, String? q, String? serverId]) async {
+  /// MCP invocations.list
+  Future<InvocationsListResponse?> invocationsList([int? page, int? pageSize, String? cursor, String? q, String? serverId]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -224,12 +216,12 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/invocations'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListInvocationsResponse.fromJson(map);
+      return map == null ? null : InvocationsListResponse.fromJson(map);
     })();
   }
 
-  /// MCP mcp.listFeaturedShelves
-  Future<McpListFeaturedShelvesResponse?> listFeaturedShelves([int? page, int? pageSize, String? cursor, String? q, String? scope]) async {
+  /// MCP featuredShelves.list
+  Future<FeaturedShelvesListResponse?> featuredShelvesList([int? page, int? pageSize, String? cursor, String? q, String? scope]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -240,7 +232,7 @@ class McpApi {
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/mcp/featured_shelves'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : McpListFeaturedShelvesResponse.fromJson(map);
+      return map == null ? null : FeaturedShelvesListResponse.fromJson(map);
     })();
   }
 }

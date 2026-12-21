@@ -17,9 +17,9 @@ test('backend append invocation route is wired consistently', () => {
   const materializer = readText('tools/mcp_openapi_materialize.mjs');
 
   assert.match(backendLib, /append_invocation_handler/);
-  assert.match(manifest, /mcpAdmin\.appendInvocation/);
-  assert.match(openapi, /"operationId": "mcpAdmin\.appendInvocation"/);
-  assert.match(materializer, /mcpAdmin\.appendInvocation/);
+  assert.match(manifest, /invocations\.create/);
+  assert.match(openapi, /"operationId": "invocations\.create"/);
+  assert.match(materializer, /invocations\.create/);
 });
 
 test('invocation record builder exists in shared crate', () => {

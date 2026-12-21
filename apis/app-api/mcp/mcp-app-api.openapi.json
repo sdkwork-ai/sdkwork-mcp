@@ -24,8 +24,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listCategories",
-        "operationId": "mcp.listCategories",
+        "summary": "MCP categories.list",
+        "operationId": "categories.list",
         "parameters": [
           {
             "name": "page",
@@ -166,7 +166,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "categories",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -178,8 +178,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listCatalogEntries",
-        "operationId": "mcp.listCatalogEntries",
+        "summary": "MCP catalog.entries.list",
+        "operationId": "catalog.entries.list",
         "parameters": [
           {
             "name": "page",
@@ -330,7 +330,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "catalog",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -342,8 +342,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.getCatalogEntry",
-        "operationId": "mcp.getCatalogEntry",
+        "summary": "MCP catalog.entries.retrieve",
+        "operationId": "catalog.entries.retrieve",
         "parameters": [
           {
             "name": "entryKey",
@@ -438,7 +438,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "catalog",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -450,8 +450,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listServers",
-        "operationId": "mcp.listServers",
+        "summary": "MCP servers.list",
+        "operationId": "servers.list",
         "parameters": [
           {
             "name": "page",
@@ -612,7 +612,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -622,8 +622,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.createOwnServer",
-        "operationId": "mcp.createOwnServer",
+        "summary": "MCP servers.create",
+        "operationId": "servers.create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -636,8 +636,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -719,7 +719,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -731,8 +731,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listOwnedServers",
-        "operationId": "mcp.listOwnedServers",
+        "summary": "MCP servers.owned.list",
+        "operationId": "servers.owned.list",
         "parameters": [
           {
             "name": "page",
@@ -873,7 +873,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -885,8 +885,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.getServer",
-        "operationId": "mcp.getServer",
+        "summary": "MCP servers.retrieve",
+        "operationId": "servers.retrieve",
         "parameters": [
           {
             "name": "serverKey",
@@ -981,7 +981,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -991,8 +991,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.updateOwnServer",
-        "operationId": "mcp.updateOwnServer",
+        "summary": "MCP servers.update",
+        "operationId": "servers.update",
         "parameters": [
           {
             "name": "serverKey",
@@ -1097,7 +1097,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1107,8 +1107,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.deleteOwnServer",
-        "operationId": "mcp.deleteOwnServer",
+        "summary": "MCP servers.delete",
+        "operationId": "servers.delete",
         "parameters": [
           {
             "name": "serverKey",
@@ -1120,38 +1120,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SdkWorkApiResponse"
-                    },
-                    {
-                      "type": "object",
-                      "required": [
-                        "data"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "required": [
-                            "item"
-                          ],
-                          "properties": {
-                            "item": {
-                              "$ref": "#/components/schemas/McpServerRecord"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
+          "204": {
+            "description": "Removed."
           },
           "400": {
             "description": "Problem detail",
@@ -1203,7 +1173,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1215,8 +1185,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listTools",
-        "operationId": "mcp.listTools",
+        "summary": "MCP servers.tools.list",
+        "operationId": "servers.tools.list",
         "parameters": [
           {
             "name": "serverId",
@@ -1368,7 +1338,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1380,8 +1350,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.getTool",
-        "operationId": "mcp.getTool",
+        "summary": "MCP servers.tools.retrieve",
+        "operationId": "servers.tools.retrieve",
         "parameters": [
           {
             "name": "serverId",
@@ -1487,7 +1457,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1499,8 +1469,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listResources",
-        "operationId": "mcp.listResources",
+        "summary": "MCP servers.resources.list",
+        "operationId": "servers.resources.list",
         "parameters": [
           {
             "name": "serverId",
@@ -1652,7 +1622,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1664,8 +1634,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.getResource",
-        "operationId": "mcp.getResource",
+        "summary": "MCP servers.resources.retrieve",
+        "operationId": "servers.resources.retrieve",
         "parameters": [
           {
             "name": "serverId",
@@ -1771,7 +1741,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1783,8 +1753,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listPrompts",
-        "operationId": "mcp.listPrompts",
+        "summary": "MCP servers.prompts.list",
+        "operationId": "servers.prompts.list",
         "parameters": [
           {
             "name": "serverId",
@@ -1936,7 +1906,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1948,8 +1918,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.getPrompt",
-        "operationId": "mcp.getPrompt",
+        "summary": "MCP servers.prompts.retrieve",
+        "operationId": "servers.prompts.retrieve",
         "parameters": [
           {
             "name": "serverId",
@@ -2055,7 +2025,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2067,8 +2037,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.upsertOwnConnector",
-        "operationId": "mcp.upsertOwnConnector",
+        "summary": "MCP servers.connectors.create",
+        "operationId": "servers.connectors.create",
         "parameters": [
           {
             "name": "serverId",
@@ -2093,8 +2063,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -2176,7 +2146,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2188,8 +2158,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.deleteOwnConnector",
-        "operationId": "mcp.deleteOwnConnector",
+        "summary": "MCP servers.connectors.delete",
+        "operationId": "servers.connectors.delete",
         "parameters": [
           {
             "name": "serverId",
@@ -2212,38 +2182,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SdkWorkApiResponse"
-                    },
-                    {
-                      "type": "object",
-                      "required": [
-                        "data"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "required": [
-                            "item"
-                          ],
-                          "properties": {
-                            "item": {
-                              "$ref": "#/components/schemas/McpConnectorRecord"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
+          "204": {
+            "description": "Removed."
           },
           "400": {
             "description": "Problem detail",
@@ -2295,7 +2235,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "servers",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2307,8 +2247,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listInvocations",
-        "operationId": "mcp.listInvocations",
+        "summary": "MCP invocations.list",
+        "operationId": "invocations.list",
         "parameters": [
           {
             "name": "page",
@@ -2460,7 +2400,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "invocations",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2472,8 +2412,8 @@
         "tags": [
           "mcp"
         ],
-        "summary": "MCP mcp.listFeaturedShelves",
-        "operationId": "mcp.listFeaturedShelves",
+        "summary": "MCP featuredShelves.list",
+        "operationId": "featuredShelves.list",
         "parameters": [
           {
             "name": "page",
@@ -2627,7 +2567,7 @@
         "x-sdkwork-owner": "sdkwork-mcp",
         "x-sdkwork-api-authority": "sdkwork-mcp.app",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-resource": "mcp",
+        "x-sdkwork-resource": "featuredShelves",
         "x-sdkwork-public": false,
         "x-sdkwork-api-surface": "app-api",
         "x-sdkwork-request-context": "WebRequestContext",

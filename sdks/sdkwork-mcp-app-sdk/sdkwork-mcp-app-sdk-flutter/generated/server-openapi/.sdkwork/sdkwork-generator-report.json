@@ -12,22 +12,36 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "78337a15765a8f8271c721ab27b806fb022450710ead71710385c7fda6a87dbd",
+  "changeFingerprint": "698567beb592a6477aa181cf4404bfc99d839f43da436c7e4120d091695d27b3",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
-      "models"
+      "api-surface",
+      "models",
+      "documentation"
     ],
     "details": [
+      {
+        "area": "api-surface",
+        "paths": [
+          "lib/src/api/mcp.dart"
+        ]
+      },
       {
         "area": "models",
         "paths": [
           "lib/src/models.dart"
         ]
+      },
+      {
+        "area": "documentation",
+        "paths": [
+          "README.md"
+        ]
       }
     ],
     "requiresVerification": true,
-    "summary": "Detected impact areas: models. Verification is required."
+    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required."
   },
   "executionDecision": {
     "schemaVersion": 1,
@@ -48,7 +62,7 @@
         "id": "verify-check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, documentation.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-flutter\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -67,13 +81,13 @@
   "verificationPlan": {
     "shouldRun": true,
     "runPhase": "now",
-    "summary": "Detected impact areas: models. Verification is required. Run the required verification commands now against the generated SDK output.",
+    "summary": "Detected impact areas: api-surface, models, documentation. Verification is required. Run the required verification commands now against the generated SDK output.",
     "steps": [
       {
         "id": "check",
         "title": "Unified package check",
         "required": true,
-        "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+        "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, documentation.",
         "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-flutter\\generated\\server-openapi",
         "command": "node",
         "args": [
@@ -104,7 +118,7 @@
   },
   "stats": {
     "totalFiles": 18,
-    "models": 62,
+    "models": 60,
     "apis": 1,
     "types": 1
   },
@@ -112,16 +126,18 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 1,
+    "writtenFiles": 3,
     "skippedScaffoldFiles": 1,
-    "skippedUnchangedGeneratedFiles": 16,
+    "skippedUnchangedGeneratedFiles": 14,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "78337a15765a8f8271c721ab27b806fb022450710ead71710385c7fda6a87dbd",
+    "changeFingerprint": "698567beb592a6477aa181cf4404bfc99d839f43da436c7e4120d091695d27b3",
     "changes": {
       "createdGeneratedFiles": [],
       "updatedGeneratedFiles": [
-        "lib/src/models.dart"
+        "lib/src/api/mcp.dart",
+        "lib/src/models.dart",
+        "README.md"
       ],
       "unchangedGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -131,14 +147,12 @@
         "lib/app_client.dart",
         "lib/sdkwork_mcp_app_sdk_generated_flutter.dart",
         "lib/src/api/api.dart",
-        "lib/src/api/mcp.dart",
         "lib/src/api/paths.dart",
         "lib/src/api/response_helpers.dart",
         "lib/src/http/client.dart",
         "LICENSE",
         "pubspec_overrides.yaml",
         "pubspec.yaml",
-        "README.md",
         "sdkwork-sdk.json"
       ],
       "deletedGeneratedFiles": [],
@@ -151,29 +165,43 @@
     "impact": {
       "schemaVersion": 1,
       "areas": [
-        "models"
+        "api-surface",
+        "models",
+        "documentation"
       ],
       "details": [
+        {
+          "area": "api-surface",
+          "paths": [
+            "lib/src/api/mcp.dart"
+          ]
+        },
         {
           "area": "models",
           "paths": [
             "lib/src/models.dart"
           ]
+        },
+        {
+          "area": "documentation",
+          "paths": [
+            "README.md"
+          ]
         }
       ],
       "requiresVerification": true,
-      "summary": "Detected impact areas: models. Verification is required."
+      "summary": "Detected impact areas: api-surface, models, documentation. Verification is required."
     },
     "verificationPlan": {
       "shouldRun": true,
       "runPhase": "now",
-      "summary": "Detected impact areas: models. Verification is required. Run the required verification commands now against the generated SDK output.",
+      "summary": "Detected impact areas: api-surface, models, documentation. Verification is required. Run the required verification commands now against the generated SDK output.",
       "steps": [
         {
           "id": "check",
           "title": "Unified package check",
           "required": true,
-          "rationale": "Validate the generated package with the unified publish helper. Triggered by: models.",
+          "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, documentation.",
           "workingDirectory": "D:\\sdkwork-space\\sdkwork-mcp\\sdks\\sdkwork-mcp-app-sdk\\sdkwork-mcp-app-sdk-flutter\\generated\\server-openapi",
           "command": "node",
           "args": [

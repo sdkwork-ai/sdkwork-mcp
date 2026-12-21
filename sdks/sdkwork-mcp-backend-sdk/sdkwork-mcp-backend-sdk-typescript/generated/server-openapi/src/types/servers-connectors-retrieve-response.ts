@@ -1,0 +1,8 @@
+import type { McpConnectorRecord } from './mcp-connector-record';
+
+export interface ServersConnectorsRetrieveResponse {
+  code: 0;
+  data: unknown & { item: McpConnectorRecord; };
+  /** Server-owned request correlation id. */
+  traceId: string;
+}

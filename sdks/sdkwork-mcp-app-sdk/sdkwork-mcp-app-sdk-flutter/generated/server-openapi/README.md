@@ -27,7 +27,7 @@ final params = <String, dynamic>{
   'cursor': 'cursor',
   'q': 'q',
 };
-final result = await client.mcp.listCategories(params);
+final result = await client.mcp.categoriesList(params);
 print(result);
 ```
 
@@ -56,14 +56,14 @@ client.setHeader('X-Custom-Header', 'value');
 
 ### mcp
 ```dart
-// MCP mcp.listCategories
+// MCP categories.list
 final params = <String, dynamic>{
   'page': 1,
   'page_size': 2,
   'cursor': 'cursor',
   'q': 'q',
 };
-final result = await client.mcp.listCategories(params);
+final result = await client.mcp.categoriesList(params);
 print(result);
 ```
 
@@ -77,7 +77,7 @@ try {
     'cursor': 'cursor',
     'q': 'q',
   };
-  final result = await client.mcp.listCategories(params);
+  final result = await client.mcp.categoriesList(params);
   print(result);
 } catch (e) {
   print('Error: $e');

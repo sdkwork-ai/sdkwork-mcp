@@ -34,10 +34,11 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 pub use handlers::{
-    finish_api_json, get_catalog_entry, get_catalog_server, get_prompt, get_resource, get_server,
-    get_tool, list_catalog_categories, list_catalog_entries, list_catalog_servers, list_categories,
-    list_invocations, list_prompts, list_resources, list_tools, ok_json, resolve_tenant_id,
-    CatalogScope, McpInvocationListQuery, SdkWorkListQuery, SharedMcpService,
+    finish_api_json, finish_created_json, finish_no_content, get_catalog_entry, get_catalog_server,
+    get_prompt, get_resource, get_server, get_tool, list_catalog_categories, list_catalog_entries,
+    list_catalog_servers, list_categories, list_invocations, list_prompts, list_resources,
+    list_tools, ok_json, resolve_tenant_id, CatalogScope, McpInvocationListQuery, SdkWorkListQuery,
+    SharedMcpService,
 };
 pub use health::DbReadinessCheck;
 pub use http_route_manifest::app_route_manifest;
@@ -980,7 +981,7 @@ async fn create_own_server_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let actor_id = require_actor_id(&ctx, context.as_ref())?;
@@ -1083,7 +1084,7 @@ async fn delete_own_server_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
@@ -1098,15 +1099,14 @@ where
             .await?
             .item;
             ensure_owned_server(&ctx, context.as_ref(), &record)?;
-            ok_json(
-                delete_server(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_key.as_str(),
-                )
-                .await?,
+            delete_server(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1123,7 +1123,7 @@ async fn upsert_own_connector_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let tenant_id =
@@ -1177,7 +1177,7 @@ async fn delete_own_connector_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
@@ -1193,16 +1193,15 @@ where
                 .await
                 .map_err(ApiProblem::from)?;
             ensure_owned_server(&ctx, context.as_ref(), &server)?;
-            ok_json(
-                delete_connector(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_id,
-                    connector_key.as_str(),
-                )
-                .await?,
+            delete_connector(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_id,
+                connector_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )

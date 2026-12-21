@@ -67,22 +67,22 @@ test('featured shelf routes are declared on both surfaces', () => {
   const appOpenapi = readText(APP_OPENAPI);
 
   for (const operationId of [
-    'mcpAdmin.listFeaturedShelves',
-    'mcpAdmin.upsertFeaturedShelf',
-    'mcpAdmin.deleteFeaturedShelf',
+    'featuredShelves.list',
+    'featuredShelves.update',
+    'featuredShelves.delete',
   ]) {
     const escaped = operationId.replace(/\./g, '\\.');
     assert.match(backendManifest, new RegExp(escaped));
     assert.match(backendOpenapi, new RegExp(`"operationId": "${escaped}"`));
   }
 
-  assert.match(appManifest, /mcp\.listFeaturedShelves/);
-  assert.match(appOpenapi, /"operationId": "mcp\.listFeaturedShelves"/);
+  assert.match(appManifest, /featuredShelves\.list/);
+  assert.match(appOpenapi, /"operationId": "featuredShelves\.list"/);
 
   // The MCP catalog segment, so a composed gateway owns no shared featured path.
   assert.match(backendManifest, /"\/backend\/v3\/api\/mcp\/featured_shelves"/);
   assert.match(backendManifest, /"\/backend\/v3\/api\/mcp\/featured_shelves\/\{scope\}\/\{shelfCode\}"/);
-  assert.match(appManifest, /"\/app\/v3\/api\/featured_shelves"/);
+  assert.match(appManifest, /"\/app\/v3\/api\/mcp\/featured_shelves"/);
 });
 
 test('repository stores featured shelves in the MCP tables', () => {
@@ -117,7 +117,7 @@ test('the MCP admin page embeds featured curation behind a view switcher', () =>
   // … with localized switcher copy on both bundles …
   assert.match(copy, /catalog: 'Catalog'/);
   assert.match(copy, /featured: 'Featured'/);
-  assert.match(copy, /catalog: '目录'/);
+  assert.match(copy, /catalog: 'MCP'/);
   assert.match(copy, /featured: '精选管理'/);
 
   // … and the standalone featured route stays mounted.

@@ -36,10 +36,10 @@ use sqlx::PgPool;
 
 pub use handlers::{
     append_invocation, default_server_record, delete_category, delete_connector, delete_prompt,
-    delete_resource, delete_server, delete_tool, finish_api_json, get_category, get_connector,
-    get_prompt, get_resource, get_server, get_tool, list_categories, list_connectors,
-    list_invocations, list_prompts, list_resources, list_servers, list_tools, move_category,
-    ok_json, resolve_tenant_id, set_categories_status, set_servers_status, summarize_servers,
+    delete_resource, delete_server, delete_tool, finish_api_json, finish_created_json,
+    get_category, get_connector, get_prompt, get_resource, get_server, get_tool, list_categories,
+    list_connectors, list_invocations, list_prompts, list_resources, list_servers, list_tools,
+    move_category, ok_json, resolve_tenant_id, set_categories_status, set_servers_status, summarize_servers,
     update_category, upsert_category, upsert_connector, upsert_prompt, upsert_resource,
     upsert_server, upsert_tool, BulkSetStatusResult, McpAdminPromptListQuery,
     McpAdminResourceListQuery, McpAdminServerSummaryQuery, McpAdminToolListQuery,
@@ -560,7 +560,7 @@ async fn create_server_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -788,7 +788,7 @@ async fn upsert_category_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -896,21 +896,20 @@ async fn delete_server_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
-            ok_json(
-                delete_server(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_key.as_str(),
-                )
-                .await?,
+            delete_server(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -956,21 +955,20 @@ async fn delete_category_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
-            ok_json(
-                delete_category(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    category_code.as_str(),
-                )
-                .await?,
+            delete_category(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                category_code.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1020,7 +1018,7 @@ async fn upsert_connector_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -1063,23 +1061,22 @@ async fn delete_connector_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
-            ok_json(
-                delete_connector(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_id,
-                    connector_key.as_str(),
-                )
-                .await?,
+            delete_connector(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_id,
+                connector_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1206,23 +1203,22 @@ async fn delete_tool_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
-            ok_json(
-                delete_tool(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_id,
-                    tool_key.as_str(),
-                )
-                .await?,
+            delete_tool(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_id,
+                tool_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1314,23 +1310,22 @@ async fn delete_resource_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
-            ok_json(
-                delete_resource(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_id,
-                    resource_key.as_str(),
-                )
-                .await?,
+            delete_resource(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_id,
+                resource_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1422,23 +1417,22 @@ async fn delete_prompt_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_no_content(
         &ctx,
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
-            ok_json(
-                delete_prompt(
-                    state.service.as_ref(),
-                    tenant_id,
-                    organization_id,
-                    server_id,
-                    prompt_key.as_str(),
-                )
-                .await?,
+            delete_prompt(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                server_id,
+                prompt_key.as_str(),
             )
+            .await?;
+            Ok(())
         }
         .await,
     )
@@ -1455,7 +1449,7 @@ async fn upsert_tool_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -1497,7 +1491,7 @@ async fn upsert_resource_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -1536,7 +1530,7 @@ async fn upsert_prompt_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -1608,7 +1602,7 @@ async fn append_invocation_handler<R>(
 where
     R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
 {
-    finish_api_json(
+    finish_created_json(
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
@@ -2288,7 +2282,7 @@ mod tests {
             }),
         )
         .await;
-        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.status(), StatusCode::CREATED);
         let saved = state
             .service
             .get_server(TENANT_ID, 42, "mcp.principal")

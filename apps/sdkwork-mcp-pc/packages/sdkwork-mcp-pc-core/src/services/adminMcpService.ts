@@ -34,7 +34,7 @@ const DEFAULT_ADMIN_LIST_PAGE_SIZE = 20;
 export async function getAdminVisibilityPolicy(
   clients: MCPClients,
 ): Promise<VisibilityPolicyRecord> {
-  return clients.backend.mcp.mcpAdmin.getVisibilityPolicy();
+  return clients.backend.mcp.visibilityPolicy.retrieve();
 }
 
 /** Flips the tenant's role-restriction switch with optimistic concurrency. */
@@ -42,7 +42,7 @@ export async function updateAdminVisibilityPolicy(
   clients: MCPClients,
   body: UpdateVisibilityPolicyCommand,
 ): Promise<VisibilityPolicyRecord> {
-  return clients.backend.mcp.mcpAdmin.updateVisibilityPolicy(body);
+  return clients.backend.mcp.visibilityPolicy.update(body);
 }
 
 /**
@@ -80,7 +80,7 @@ export interface AdminServerListFilters {
 export async function listAdminCategories(clients: MCPClients) {
   const collected: McpServerCategoryRecord[] = [];
   for (let page = 1; page <= 10; page += 1) {
-    const response = await clients.backend.mcp.mcpAdmin.listCategories({
+    const response = await clients.backend.mcp.categories.list({
       page,
       pageSize: 200,
     });
@@ -102,7 +102,7 @@ export async function upsertAdminCategory(
   clients: MCPClients,
   command: UpsertMcpServerCategoryCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.upsertCategory(command);
+  return clients.backend.mcp.categories.create(command);
 }
 
 export async function updateAdminCategory(
@@ -110,7 +110,7 @@ export async function updateAdminCategory(
   categoryCode: string,
   command: UpdateMcpServerCategoryCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.updateCategory(categoryCode, command);
+  return clients.backend.mcp.categories.update(categoryCode, command);
 }
 
 export async function moveAdminCategory(
@@ -119,7 +119,7 @@ export async function moveAdminCategory(
   direction: 'up' | 'down',
 ) {
   const command: MoveMcpServerCategoryCommand = { direction };
-  return clients.backend.mcp.mcpAdmin.moveCategory(categoryCode, command);
+  return clients.backend.mcp.categories.move(categoryCode, command);
 }
 
 /**
@@ -134,7 +134,7 @@ export async function listAdminServers(
   clients: MCPClients,
   filters: AdminServerListFilters = {},
 ): Promise<SdkWorkPage<McpServerRecord>> {
-  const response = await clients.backend.mcp.mcpAdmin.listServers({
+  const response = await clients.backend.mcp.servers.list({
     page: filters.page ?? 1,
     pageSize: filters.pageSize ?? DEFAULT_ADMIN_LIST_PAGE_SIZE,
     ...(filters.q === undefined ? {} : { q: filters.q }),
@@ -148,7 +148,7 @@ export async function listAdminServers(
 }
 
 export async function createAdminServer(clients: MCPClients, command: CreateMcpServerCommand) {
-  return clients.backend.mcp.mcpAdmin.createServer(command);
+  return clients.backend.mcp.servers.create(command);
 }
 
 export async function updateAdminServer(
@@ -156,11 +156,11 @@ export async function updateAdminServer(
   serverKey: string,
   command: UpdateMcpServerCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.updateServer(serverKey, command);
+  return clients.backend.mcp.servers.update(serverKey, command);
 }
 
 export async function deleteAdminServer(clients: MCPClients, serverKey: string) {
-  return clients.backend.mcp.mcpAdmin.deleteServer(serverKey);
+  return clients.backend.mcp.servers.delete(serverKey);
 }
 
 /**
@@ -172,7 +172,7 @@ export async function setAdminServersStatus(
   clients: MCPClients,
   command: SetMcpServersStatusCommand,
 ): Promise<McpBulkSetStatusResult> {
-  return clients.backend.mcp.mcpAdmin.setServersStatus(command);
+  return clients.backend.mcp.servers.bulkStatus(command);
 }
 
 /**
@@ -182,11 +182,11 @@ export async function setAdminCategoriesStatus(
   clients: MCPClients,
   command: SetMcpCategoriesStatusCommand,
 ): Promise<McpBulkSetStatusResult> {
-  return clients.backend.mcp.mcpAdmin.setCategoriesStatus(command);
+  return clients.backend.mcp.categories.bulkStatus(command);
 }
 
 export async function listAdminConnectors(clients: MCPClients, serverId: string) {
-  const response = await clients.backend.mcp.mcpAdmin.listConnectors(serverId, catalogListParams);
+  const response = await clients.backend.mcp.servers.connectors.list(serverId, catalogListParams);
   return unwrapSdkWorkPage<McpConnectorRecord>(response).items;
 }
 
@@ -195,7 +195,7 @@ export async function upsertAdminConnector(
   serverId: string,
   command: UpsertMcpConnectorCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.upsertConnector(serverId, command);
+  return clients.backend.mcp.servers.connectors.create(serverId, command);
 }
 
 export async function deleteAdminConnector(
@@ -203,7 +203,7 @@ export async function deleteAdminConnector(
   serverId: string,
   connectorKey: string,
 ) {
-  return clients.backend.mcp.mcpAdmin.deleteConnector(serverId, connectorKey);
+  return clients.backend.mcp.servers.connectors.delete(serverId, connectorKey);
 }
 
 export async function upsertAdminTool(
@@ -211,7 +211,7 @@ export async function upsertAdminTool(
   serverId: string,
   command: UpsertMcpToolCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.upsertTool(serverId, command);
+  return clients.backend.mcp.servers.tools.create(serverId, command);
 }
 
 export async function deleteAdminTool(
@@ -219,7 +219,7 @@ export async function deleteAdminTool(
   serverId: string,
   toolKey: string,
 ) {
-  return clients.backend.mcp.mcpAdmin.deleteTool(serverId, toolKey);
+  return clients.backend.mcp.servers.tools.delete(serverId, toolKey);
 }
 
 export async function upsertAdminResource(
@@ -227,7 +227,7 @@ export async function upsertAdminResource(
   serverId: string,
   command: UpsertMcpResourceCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.upsertResource(serverId, command);
+  return clients.backend.mcp.servers.resources.create(serverId, command);
 }
 
 export async function deleteAdminResource(
@@ -235,7 +235,7 @@ export async function deleteAdminResource(
   serverId: string,
   resourceKey: string,
 ) {
-  return clients.backend.mcp.mcpAdmin.deleteResource(serverId, resourceKey);
+  return clients.backend.mcp.servers.resources.delete(serverId, resourceKey);
 }
 
 export async function upsertAdminPrompt(
@@ -243,7 +243,7 @@ export async function upsertAdminPrompt(
   serverId: string,
   command: UpsertMcpPromptCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.upsertPrompt(serverId, command);
+  return clients.backend.mcp.servers.prompts.create(serverId, command);
 }
 
 export async function deleteAdminPrompt(
@@ -251,15 +251,15 @@ export async function deleteAdminPrompt(
   serverId: string,
   promptKey: string,
 ) {
-  return clients.backend.mcp.mcpAdmin.deletePrompt(serverId, promptKey);
+  return clients.backend.mcp.servers.prompts.delete(serverId, promptKey);
 }
 
 export async function deleteAdminCategory(clients: MCPClients, categoryCode: string) {
-  return clients.backend.mcp.mcpAdmin.deleteCategory(categoryCode);
+  return clients.backend.mcp.categories.delete(categoryCode);
 }
 
 export async function listAdminInvocations(clients: MCPClients) {
-  const response = await clients.backend.mcp.mcpAdmin.listInvocations({ pageSize: 100 });
+  const response = await clients.backend.mcp.invocations.list({ pageSize: 100 });
   return unwrapSdkWorkPage<McpInvocationRecord>(response).items;
 }
 
@@ -267,7 +267,7 @@ export async function appendAdminInvocation(
   clients: MCPClients,
   command: AppendMcpInvocationCommand,
 ) {
-  return clients.backend.mcp.mcpAdmin.appendInvocation(command);
+  return clients.backend.mcp.invocations.create(command);
 }
 
 /**
@@ -278,7 +278,7 @@ export async function listAdminFeaturedShelves(
   clients: MCPClients,
   filters: { page?: number; pageSize?: number; q?: string } = {},
 ): Promise<SdkWorkPage<FeaturedShelfAdminRecord>> {
-  const response = await clients.backend.mcp.mcpAdmin.listFeaturedShelves({
+  const response = await clients.backend.mcp.featuredShelves.list({
     scope: 'mcp',
     page: filters.page ?? 1,
     pageSize: filters.pageSize ?? DEFAULT_ADMIN_LIST_PAGE_SIZE,
@@ -298,7 +298,7 @@ export async function upsertAdminFeaturedShelf(
   shelfCode: string,
   command: UpsertFeaturedShelfCommand,
 ): Promise<FeaturedShelfAdminRecord> {
-  return clients.backend.mcp.mcpAdmin.upsertFeaturedShelf('mcp', shelfCode, command);
+  return clients.backend.mcp.featuredShelves.update('mcp', shelfCode, command);
 }
 
 /** Remove one shelf and its members. A missing shelf is a no-op. */
@@ -306,7 +306,7 @@ export async function deleteAdminFeaturedShelf(
   clients: MCPClients,
   shelfCode: string,
 ): Promise<void> {
-  return clients.backend.mcp.mcpAdmin.deleteFeaturedShelf('mcp', shelfCode);
+  return clients.backend.mcp.featuredShelves.delete('mcp', shelfCode);
 }
 
 /**

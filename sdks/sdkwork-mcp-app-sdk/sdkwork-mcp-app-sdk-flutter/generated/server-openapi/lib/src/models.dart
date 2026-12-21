@@ -3306,37 +3306,37 @@ class UpdateVisibilityPolicyCommand {
   }
 }
 
-class McpListCategoriesResponse {
+class CategoriesListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListCategoriesResponse({
+  CategoriesListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListCategoriesResponse.fromJson(Map<String, dynamic> json) {
-    return McpListCategoriesResponse(
+  factory CategoriesListResponse.fromJson(Map<String, dynamic> json) {
+    return CategoriesListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListCategoriesResponse.code is required');
+          throw FormatException('CategoriesListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListCategoriesResponse.data is required');
+          throw FormatException('CategoriesListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListCategoriesResponse.traceId is required');
+          throw FormatException('CategoriesListResponse.traceId is required');
         }
         return value;
       })()
@@ -3352,37 +3352,37 @@ class McpListCategoriesResponse {
   }
 }
 
-class McpListCatalogEntriesResponse {
+class CatalogEntriesListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListCatalogEntriesResponse({
+  CatalogEntriesListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListCatalogEntriesResponse.fromJson(Map<String, dynamic> json) {
-    return McpListCatalogEntriesResponse(
+  factory CatalogEntriesListResponse.fromJson(Map<String, dynamic> json) {
+    return CatalogEntriesListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListCatalogEntriesResponse.code is required');
+          throw FormatException('CatalogEntriesListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListCatalogEntriesResponse.data is required');
+          throw FormatException('CatalogEntriesListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListCatalogEntriesResponse.traceId is required');
+          throw FormatException('CatalogEntriesListResponse.traceId is required');
         }
         return value;
       })()
@@ -3398,37 +3398,37 @@ class McpListCatalogEntriesResponse {
   }
 }
 
-class McpGetCatalogEntryResponse {
+class CatalogEntriesRetrieveResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpGetCatalogEntryResponse({
+  CatalogEntriesRetrieveResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpGetCatalogEntryResponse.fromJson(Map<String, dynamic> json) {
-    return McpGetCatalogEntryResponse(
+  factory CatalogEntriesRetrieveResponse.fromJson(Map<String, dynamic> json) {
+    return CatalogEntriesRetrieveResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpGetCatalogEntryResponse.code is required');
+          throw FormatException('CatalogEntriesRetrieveResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpGetCatalogEntryResponse.data is required');
+          throw FormatException('CatalogEntriesRetrieveResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpGetCatalogEntryResponse.traceId is required');
+          throw FormatException('CatalogEntriesRetrieveResponse.traceId is required');
         }
         return value;
       })()
@@ -3444,37 +3444,37 @@ class McpGetCatalogEntryResponse {
   }
 }
 
-class McpListServersResponse {
+class ServersListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListServersResponse({
+  ServersListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListServersResponse.fromJson(Map<String, dynamic> json) {
-    return McpListServersResponse(
+  factory ServersListResponse.fromJson(Map<String, dynamic> json) {
+    return ServersListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListServersResponse.code is required');
+          throw FormatException('ServersListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListServersResponse.data is required');
+          throw FormatException('ServersListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListServersResponse.traceId is required');
+          throw FormatException('ServersListResponse.traceId is required');
         }
         return value;
       })()
@@ -3490,37 +3490,37 @@ class McpListServersResponse {
   }
 }
 
-class McpCreateOwnServerResponse {
+class ServersCreateResponse201 {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpCreateOwnServerResponse({
+  ServersCreateResponse201({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpCreateOwnServerResponse.fromJson(Map<String, dynamic> json) {
-    return McpCreateOwnServerResponse(
+  factory ServersCreateResponse201.fromJson(Map<String, dynamic> json) {
+    return ServersCreateResponse201(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpCreateOwnServerResponse.code is required');
+          throw FormatException('ServersCreateResponse201.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpCreateOwnServerResponse.data is required');
+          throw FormatException('ServersCreateResponse201.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpCreateOwnServerResponse.traceId is required');
+          throw FormatException('ServersCreateResponse201.traceId is required');
         }
         return value;
       })()
@@ -3536,37 +3536,37 @@ class McpCreateOwnServerResponse {
   }
 }
 
-class McpListOwnedServersResponse {
+class ServersOwnedListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListOwnedServersResponse({
+  ServersOwnedListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListOwnedServersResponse.fromJson(Map<String, dynamic> json) {
-    return McpListOwnedServersResponse(
+  factory ServersOwnedListResponse.fromJson(Map<String, dynamic> json) {
+    return ServersOwnedListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListOwnedServersResponse.code is required');
+          throw FormatException('ServersOwnedListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListOwnedServersResponse.data is required');
+          throw FormatException('ServersOwnedListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListOwnedServersResponse.traceId is required');
+          throw FormatException('ServersOwnedListResponse.traceId is required');
         }
         return value;
       })()
@@ -3582,37 +3582,37 @@ class McpListOwnedServersResponse {
   }
 }
 
-class McpGetServerResponse {
+class ServersRetrieveResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpGetServerResponse({
+  ServersRetrieveResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpGetServerResponse.fromJson(Map<String, dynamic> json) {
-    return McpGetServerResponse(
+  factory ServersRetrieveResponse.fromJson(Map<String, dynamic> json) {
+    return ServersRetrieveResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpGetServerResponse.code is required');
+          throw FormatException('ServersRetrieveResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpGetServerResponse.data is required');
+          throw FormatException('ServersRetrieveResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpGetServerResponse.traceId is required');
+          throw FormatException('ServersRetrieveResponse.traceId is required');
         }
         return value;
       })()
@@ -3628,37 +3628,37 @@ class McpGetServerResponse {
   }
 }
 
-class McpUpdateOwnServerResponse {
+class ServersUpdateResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpUpdateOwnServerResponse({
+  ServersUpdateResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpUpdateOwnServerResponse.fromJson(Map<String, dynamic> json) {
-    return McpUpdateOwnServerResponse(
+  factory ServersUpdateResponse.fromJson(Map<String, dynamic> json) {
+    return ServersUpdateResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpUpdateOwnServerResponse.code is required');
+          throw FormatException('ServersUpdateResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpUpdateOwnServerResponse.data is required');
+          throw FormatException('ServersUpdateResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpUpdateOwnServerResponse.traceId is required');
+          throw FormatException('ServersUpdateResponse.traceId is required');
         }
         return value;
       })()
@@ -3674,37 +3674,37 @@ class McpUpdateOwnServerResponse {
   }
 }
 
-class McpDeleteOwnServerResponse {
+class ServersToolsListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpDeleteOwnServerResponse({
+  ServersToolsListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpDeleteOwnServerResponse.fromJson(Map<String, dynamic> json) {
-    return McpDeleteOwnServerResponse(
+  factory ServersToolsListResponse.fromJson(Map<String, dynamic> json) {
+    return ServersToolsListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpDeleteOwnServerResponse.code is required');
+          throw FormatException('ServersToolsListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpDeleteOwnServerResponse.data is required');
+          throw FormatException('ServersToolsListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpDeleteOwnServerResponse.traceId is required');
+          throw FormatException('ServersToolsListResponse.traceId is required');
         }
         return value;
       })()
@@ -3720,37 +3720,37 @@ class McpDeleteOwnServerResponse {
   }
 }
 
-class McpListToolsResponse {
+class ServersToolsRetrieveResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListToolsResponse({
+  ServersToolsRetrieveResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListToolsResponse.fromJson(Map<String, dynamic> json) {
-    return McpListToolsResponse(
+  factory ServersToolsRetrieveResponse.fromJson(Map<String, dynamic> json) {
+    return ServersToolsRetrieveResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListToolsResponse.code is required');
+          throw FormatException('ServersToolsRetrieveResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListToolsResponse.data is required');
+          throw FormatException('ServersToolsRetrieveResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListToolsResponse.traceId is required');
+          throw FormatException('ServersToolsRetrieveResponse.traceId is required');
         }
         return value;
       })()
@@ -3766,37 +3766,37 @@ class McpListToolsResponse {
   }
 }
 
-class McpGetToolResponse {
+class ServersResourcesListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpGetToolResponse({
+  ServersResourcesListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpGetToolResponse.fromJson(Map<String, dynamic> json) {
-    return McpGetToolResponse(
+  factory ServersResourcesListResponse.fromJson(Map<String, dynamic> json) {
+    return ServersResourcesListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpGetToolResponse.code is required');
+          throw FormatException('ServersResourcesListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpGetToolResponse.data is required');
+          throw FormatException('ServersResourcesListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpGetToolResponse.traceId is required');
+          throw FormatException('ServersResourcesListResponse.traceId is required');
         }
         return value;
       })()
@@ -3812,37 +3812,37 @@ class McpGetToolResponse {
   }
 }
 
-class McpListResourcesResponse {
+class ServersResourcesRetrieveResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListResourcesResponse({
+  ServersResourcesRetrieveResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListResourcesResponse.fromJson(Map<String, dynamic> json) {
-    return McpListResourcesResponse(
+  factory ServersResourcesRetrieveResponse.fromJson(Map<String, dynamic> json) {
+    return ServersResourcesRetrieveResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListResourcesResponse.code is required');
+          throw FormatException('ServersResourcesRetrieveResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListResourcesResponse.data is required');
+          throw FormatException('ServersResourcesRetrieveResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListResourcesResponse.traceId is required');
+          throw FormatException('ServersResourcesRetrieveResponse.traceId is required');
         }
         return value;
       })()
@@ -3858,37 +3858,37 @@ class McpListResourcesResponse {
   }
 }
 
-class McpGetResourceResponse {
+class ServersPromptsListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpGetResourceResponse({
+  ServersPromptsListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpGetResourceResponse.fromJson(Map<String, dynamic> json) {
-    return McpGetResourceResponse(
+  factory ServersPromptsListResponse.fromJson(Map<String, dynamic> json) {
+    return ServersPromptsListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpGetResourceResponse.code is required');
+          throw FormatException('ServersPromptsListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpGetResourceResponse.data is required');
+          throw FormatException('ServersPromptsListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpGetResourceResponse.traceId is required');
+          throw FormatException('ServersPromptsListResponse.traceId is required');
         }
         return value;
       })()
@@ -3904,37 +3904,37 @@ class McpGetResourceResponse {
   }
 }
 
-class McpListPromptsResponse {
+class ServersPromptsRetrieveResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpListPromptsResponse({
+  ServersPromptsRetrieveResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpListPromptsResponse.fromJson(Map<String, dynamic> json) {
-    return McpListPromptsResponse(
+  factory ServersPromptsRetrieveResponse.fromJson(Map<String, dynamic> json) {
+    return ServersPromptsRetrieveResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpListPromptsResponse.code is required');
+          throw FormatException('ServersPromptsRetrieveResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpListPromptsResponse.data is required');
+          throw FormatException('ServersPromptsRetrieveResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpListPromptsResponse.traceId is required');
+          throw FormatException('ServersPromptsRetrieveResponse.traceId is required');
         }
         return value;
       })()
@@ -3950,37 +3950,37 @@ class McpListPromptsResponse {
   }
 }
 
-class McpGetPromptResponse {
+class ServersConnectorsCreateResponse201 {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpGetPromptResponse({
+  ServersConnectorsCreateResponse201({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpGetPromptResponse.fromJson(Map<String, dynamic> json) {
-    return McpGetPromptResponse(
+  factory ServersConnectorsCreateResponse201.fromJson(Map<String, dynamic> json) {
+    return ServersConnectorsCreateResponse201(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpGetPromptResponse.code is required');
+          throw FormatException('ServersConnectorsCreateResponse201.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpGetPromptResponse.data is required');
+          throw FormatException('ServersConnectorsCreateResponse201.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpGetPromptResponse.traceId is required');
+          throw FormatException('ServersConnectorsCreateResponse201.traceId is required');
         }
         return value;
       })()
@@ -3996,37 +3996,37 @@ class McpGetPromptResponse {
   }
 }
 
-class McpUpsertOwnConnectorResponse {
+class InvocationsListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpUpsertOwnConnectorResponse({
+  InvocationsListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpUpsertOwnConnectorResponse.fromJson(Map<String, dynamic> json) {
-    return McpUpsertOwnConnectorResponse(
+  factory InvocationsListResponse.fromJson(Map<String, dynamic> json) {
+    return InvocationsListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpUpsertOwnConnectorResponse.code is required');
+          throw FormatException('InvocationsListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpUpsertOwnConnectorResponse.data is required');
+          throw FormatException('InvocationsListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpUpsertOwnConnectorResponse.traceId is required');
+          throw FormatException('InvocationsListResponse.traceId is required');
         }
         return value;
       })()
@@ -4042,129 +4042,37 @@ class McpUpsertOwnConnectorResponse {
   }
 }
 
-class McpDeleteOwnConnectorResponse {
+class FeaturedShelvesListResponse {
   final int code;
   final dynamic data;
   final String traceId;
 
-  McpDeleteOwnConnectorResponse({
+  FeaturedShelvesListResponse({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory McpDeleteOwnConnectorResponse.fromJson(Map<String, dynamic> json) {
-    return McpDeleteOwnConnectorResponse(
+  factory FeaturedShelvesListResponse.fromJson(Map<String, dynamic> json) {
+    return FeaturedShelvesListResponse(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('McpDeleteOwnConnectorResponse.code is required');
+          throw FormatException('FeaturedShelvesListResponse.code is required');
         }
         return value;
       })(),
       data: (() {
         final map = _sdkworkAsMap(json['data']);
         if (map == null) {
-          throw FormatException('McpDeleteOwnConnectorResponse.data is required');
+          throw FormatException('FeaturedShelvesListResponse.data is required');
         }
         return map;
       })(),
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('McpDeleteOwnConnectorResponse.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class McpListInvocationsResponse {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  McpListInvocationsResponse({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory McpListInvocationsResponse.fromJson(Map<String, dynamic> json) {
-    return McpListInvocationsResponse(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('McpListInvocationsResponse.code is required');
-        }
-        return value;
-      })(),
-      data: (() {
-        final map = _sdkworkAsMap(json['data']);
-        if (map == null) {
-          throw FormatException('McpListInvocationsResponse.data is required');
-        }
-        return map;
-      })(),
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('McpListInvocationsResponse.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class McpListFeaturedShelvesResponse {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  McpListFeaturedShelvesResponse({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory McpListFeaturedShelvesResponse.fromJson(Map<String, dynamic> json) {
-    return McpListFeaturedShelvesResponse(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('McpListFeaturedShelvesResponse.code is required');
-        }
-        return value;
-      })(),
-      data: (() {
-        final map = _sdkworkAsMap(json['data']);
-        if (map == null) {
-          throw FormatException('McpListFeaturedShelvesResponse.data is required');
-        }
-        return map;
-      })(),
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('McpListFeaturedShelvesResponse.traceId is required');
+          throw FormatException('FeaturedShelvesListResponse.traceId is required');
         }
         return value;
       })()

@@ -25,19 +25,19 @@ test('backend exposes read and delete for every MCP capability', () => {
   const openapi = readText(BACKEND_OPENAPI);
   const materializer = readText(MATERIALIZER);
   for (const operationId of [
-    'mcpAdmin.getCategory',
-    'mcpAdmin.deleteCategory',
-    'mcpAdmin.getConnector',
-    'mcpAdmin.getTool',
-    'mcpAdmin.deleteTool',
-    'mcpAdmin.getResource',
-    'mcpAdmin.deleteResource',
-    'mcpAdmin.getPrompt',
-    'mcpAdmin.deletePrompt',
+    'categories.retrieve',
+    'categories.delete',
+    'servers.connectors.retrieve',
+    'servers.tools.retrieve',
+    'servers.tools.delete',
+    'servers.resources.retrieve',
+    'servers.resources.delete',
+    'servers.prompts.retrieve',
+    'servers.prompts.delete',
   ]) {
-    assert.match(manifest, new RegExp(operationId.replace('.', '\\.')));
-    assert.match(openapi, new RegExp(`"operationId": "${operationId.replace('.', '\\.')}"`));
-    assert.match(materializer, new RegExp(operationId.replace('.', '\\.')));
+    assert.match(manifest, new RegExp(operationId.replaceAll('.', '\\.')));
+    assert.match(openapi, new RegExp(`"operationId": "${operationId.replaceAll('.', '\\.')}"`));
+    assert.match(materializer, new RegExp(operationId.replaceAll('.', '\\.')));
   }
 });
 
@@ -48,22 +48,22 @@ test('backend exposes collection reads for tools, resources, and prompts', () =>
   const backendLib = readText('crates/sdkwork-routes-mcp-backend-api/src/lib.rs');
   const serviceOps = readText(SERVICE_OPS);
   const operations = [
-    ['mcpAdmin.listTools', 'list_tools'],
-    ['mcpAdmin.listResources', 'list_resources'],
-    ['mcpAdmin.listPrompts', 'list_prompts'],
+    ['servers.tools.list', 'list_tools'],
+    ['servers.resources.list', 'list_resources'],
+    ['servers.prompts.list', 'list_prompts'],
   ];
   for (const [operationId, handler] of operations) {
     assert.match(
       manifest,
-      new RegExp(operationId.replace('.', '\\.')),
+      new RegExp(operationId.replaceAll('.', '\\.')),
       `${operationId} must be in the backend route manifest`,
     );
     assert.match(
       openapi,
-      new RegExp(`"operationId": "${operationId.replace('.', '\\.')}"`),
+      new RegExp(`"operationId": "${operationId.replaceAll('.', '\\.')}"`),
       `${operationId} must be in the backend OpenAPI authority`,
     );
-    assert.match(materializer, new RegExp(operationId.replace('.', '\\.')));
+    assert.match(materializer, new RegExp(operationId.replaceAll('.', '\\.')));
     assert.match(backendLib, new RegExp(`${handler}_handler`));
     assert.match(serviceOps, new RegExp(`pub async fn ${handler}`));
   }
@@ -73,10 +73,10 @@ test('app API exposes resource and prompt reads next to tools', () => {
   const manifest = readText(APP_MANIFEST);
   const openapi = readText(APP_OPENAPI);
   const materializer = readText(MATERIALIZER);
-  for (const operationId of ['mcp.getTool', 'mcp.getResource', 'mcp.getPrompt']) {
-    assert.match(manifest, new RegExp(operationId.replace('.', '\\.')));
-    assert.match(openapi, new RegExp(`"operationId": "${operationId.replace('.', '\\.')}"`));
-    assert.match(materializer, new RegExp(operationId.replace('.', '\\.')));
+  for (const operationId of ['servers.tools.retrieve', 'servers.resources.retrieve', 'servers.prompts.retrieve']) {
+    assert.match(manifest, new RegExp(operationId.replaceAll('.', '\\.')));
+    assert.match(openapi, new RegExp(`"operationId": "${operationId.replaceAll('.', '\\.')}"`));
+    assert.match(materializer, new RegExp(operationId.replaceAll('.', '\\.')));
   }
 });
 
@@ -103,16 +103,16 @@ test('backend tool listing exposes the admin include_disabled switch and the app
   assert.match(postgres, /ENABLED_TOOL_FILTER/u);
   assert.match(postgres, /fn tool_list_sql\(include_disabled: bool\)/u);
 
-  const adminParameters = operationFrom(BACKEND_OPENAPI, 'mcpAdmin.listTools').parameters;
+  const adminParameters = operationFrom(BACKEND_OPENAPI, 'servers.tools.list').parameters;
   const adminParam = adminParameters.find((parameter) => parameter.name === 'include_disabled');
-  assert.ok(adminParam, 'mcpAdmin.listTools must accept include_disabled');
+  assert.ok(adminParam, 'servers.tools.list must accept include_disabled');
   assert.equal(adminParam.in, 'query');
   assert.equal(adminParam.required, false);
   assert.equal(adminParam.schema.type, 'boolean');
   assert.equal(adminParam.schema.default, false);
 
   // The app contract is unchanged: the switch is admin-only.
-  const appParameters = operationFrom(APP_OPENAPI, 'mcp.listTools').parameters;
+  const appParameters = operationFrom(APP_OPENAPI, 'servers.tools.list').parameters;
   assert.equal(
     appParameters.some((parameter) => parameter.name === 'include_disabled'),
     false,
@@ -145,7 +145,7 @@ test('backend resource and prompt listings expose the admin include_disabled swi
   // Both app handlers keep passing the enabled-only flag explicitly.
   assert.equal((appLib.match(/(?:\/\/ The marketplace only lists the \w+ the server serves\.\s*\n\s*)false,/gu) ?? []).length, 3);
 
-  for (const operationId of ['mcpAdmin.listResources', 'mcpAdmin.listPrompts']) {
+  for (const operationId of ['servers.resources.list', 'servers.prompts.list']) {
     const adminParameters = operationFrom(BACKEND_OPENAPI, operationId).parameters;
     const adminParam = adminParameters.find((parameter) => parameter.name === 'include_disabled');
     assert.ok(adminParam, `${operationId} must accept include_disabled`);
@@ -156,7 +156,7 @@ test('backend resource and prompt listings expose the admin include_disabled swi
   }
 
   // The app contract stays enabled-only: no switch, no inclusive listing.
-  for (const operationId of ['mcp.listResources', 'mcp.listPrompts']) {
+  for (const operationId of ['servers.resources.list', 'servers.prompts.list']) {
     const appParameters = operationFrom(APP_OPENAPI, operationId).parameters;
     assert.equal(
       appParameters.some((parameter) => parameter.name === 'include_disabled'),
@@ -164,10 +164,10 @@ test('backend resource and prompt listings expose the admin include_disabled swi
       `the app-facing ${operationId} listing must stay enabled-only`,
     );
   }
-  for (const operationId of ['mcp.listResources', 'mcp.listPrompts']) {
+  for (const operationId of ['servers.resources.list', 'servers.prompts.list']) {
     assert.match(
       materializer,
-      new RegExp(`"${operationId.replace('.', '\\.')}"[^\\n]*\\.\\.\\.listQueryParameters\\(\\)`, 'u'),
+      new RegExp(`"${operationId.replaceAll('.', '\\.')}"[^\\n]*\\.\\.\\.listQueryParameters\\(\\)`, 'u'),
       `${operationId} must keep the unchanged app list parameters`,
     );
   }
