@@ -221,6 +221,9 @@ fn resolve_request_tenant_id(
     context: Option<&Extension<McpAppRequestContext>>,
     default_tenant_id: u64,
 ) -> u64 {
+    if let Some(principal) = ctx.principal() {
+        return principal.tenant_id().parse().unwrap_or(0);
+    }
     if let Some(extension) = context {
         return extension.0.tenant_id;
     }
@@ -231,14 +234,23 @@ fn resolve_request_organization_id(
     ctx: &WebRequestContext,
     context: Option<&Extension<McpAppRequestContext>>,
 ) -> u64 {
-    if let Some(extension) = context {
-        return extension.0.organization_id.unwrap_or(0);
+    if let Some(principal) = ctx.principal() {
+        return sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+            .unwrap_or(0);
     }
-    ctx.principal()
-        .and_then(|principal| {
-            sdkwork_utils_rust::organization_scope_id(principal.organization_id())
-        })
+    context
+        .and_then(|extension| extension.0.organization_id)
         .unwrap_or(0)
+}
+
+fn resolve_request_actor_id(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpAppRequestContext>>,
+) -> Option<u64> {
+    if let Some(principal) = ctx.principal() {
+        return principal.user_id().parse().ok();
+    }
+    context.and_then(|extension| extension.0.actor_id)
 }
 
 /// Catalog read scope: the tenant from the request plus the caller's
@@ -253,17 +265,19 @@ fn resolve_catalog_scope(
     default_tenant_id: u64,
 ) -> (u64, u64, u64) {
     let tenant_id = resolve_request_tenant_id(ctx, context, default_tenant_id);
-    let organization_id = context
-        .and_then(|extension| extension.0.organization_id)
-        .unwrap_or(0);
-    let user_id = context
-        .and_then(|extension| extension.0.actor_id)
-        .unwrap_or(0);
+    let organization_id = resolve_request_organization_id(ctx, context);
+    let user_id = resolve_request_actor_id(ctx, context).unwrap_or(0);
     (tenant_id, organization_id, user_id)
 }
 
 /// Role codes of the authenticated viewer; empty when no context was injected.
-fn resolve_viewer_role_codes(context: Option<&Extension<McpAppRequestContext>>) -> Vec<String> {
+fn resolve_viewer_role_codes(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpAppRequestContext>>,
+) -> Vec<String> {
+    if let Some(principal) = ctx.principal() {
+        return principal.role_codes().to_vec();
+    }
     context
         .map(|extension| extension.0.viewer_role_codes.clone())
         .unwrap_or_default()
@@ -547,7 +561,7 @@ where
         async {
             let (tenant_id, organization_id, user_id) =
                 resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
-            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
+            let viewer_role_codes = resolve_viewer_role_codes(&ctx, context.as_ref());
             ok_json(
                 list_catalog_servers(
                     state.service.as_ref(),
@@ -579,7 +593,7 @@ where
         async {
             let (tenant_id, organization_id, user_id) =
                 resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
-            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
+            let viewer_role_codes = resolve_viewer_role_codes(&ctx, context.as_ref());
             // The marketplace retrieves only what it would list: a draft or a
             // row outside the caller's visibility scope must not be readable by
             // its key.
@@ -621,11 +635,12 @@ where
                 list_tools(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     &query,
                     // The marketplace only lists the tools the server serves.
@@ -657,11 +672,12 @@ where
                 get_tool(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     tool_key.as_str(),
                 )
@@ -692,11 +708,12 @@ where
                 list_resources(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     &query,
                     // The marketplace only lists the resources the server serves.
@@ -729,11 +746,12 @@ where
                 list_prompts(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     &query,
                     // The marketplace only lists the prompts the server serves.
@@ -765,11 +783,12 @@ where
                 get_resource(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     resource_key.as_str(),
                 )
@@ -799,11 +818,12 @@ where
                 get_prompt(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     Some(CatalogScope::new(
                         organization_id,
                         user_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     prompt_key.as_str(),
                 )
@@ -842,7 +862,7 @@ where
                     Some(CatalogScope::new(
                         organization_id,
                         actor_id,
-                        resolve_viewer_role_codes(context.as_ref()),
+                        resolve_viewer_role_codes(&ctx, context.as_ref()),
                     )),
                     &query,
                 )
@@ -874,7 +894,7 @@ where
         async {
             let (tenant_id, organization_id, user_id) =
                 resolve_catalog_scope(&ctx, context.as_ref(), state.default_tenant_id);
-            let viewer_role_codes = resolve_viewer_role_codes(context.as_ref());
+            let viewer_role_codes = resolve_viewer_role_codes(&ctx, context.as_ref());
             let scope = mcp_featured_scope(query.scope.as_deref())?;
             list_featured_shelves(
                 state.service.as_ref(),
@@ -891,12 +911,11 @@ where
     )
 }
 
-fn resolve_actor_id(context: Option<&Extension<McpAppRequestContext>>) -> Option<u64> {
-    context.and_then(|extension| extension.0.actor_id)
-}
-
-fn require_actor_id(context: Option<&Extension<McpAppRequestContext>>) -> Result<u64, ApiProblem> {
-    resolve_actor_id(context).ok_or_else(|| {
+fn require_actor_id(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpAppRequestContext>>,
+) -> Result<u64, ApiProblem> {
+    resolve_request_actor_id(ctx, context).ok_or_else(|| {
         ApiProblem::forbidden("mcp self-service requires an authenticated user principal")
     })
 }
@@ -904,13 +923,12 @@ fn require_actor_id(context: Option<&Extension<McpAppRequestContext>>) -> Result
 /// Self-service server ownership guard: only the authenticated creator may
 /// mutate a server within the active tenant.
 fn ensure_owned_server(
+    ctx: &WebRequestContext,
     context: Option<&Extension<McpAppRequestContext>>,
     record: &McpServerRecord,
 ) -> Result<(), ApiProblem> {
-    let actor_id = require_actor_id(context)?;
-    let tenant_id = context
-        .map(|extension| extension.0.tenant_id)
-        .unwrap_or_default();
+    let actor_id = require_actor_id(ctx, context)?;
+    let tenant_id = resolve_request_tenant_id(ctx, context, 0);
     if record.tenant_id == tenant_id && record.owner_user_id == actor_id {
         Ok(())
     } else {
@@ -933,10 +951,20 @@ where
     finish_api_json(
         &ctx,
         async {
-            let actor_id = require_actor_id(context.as_ref())?;
+            let actor_id = require_actor_id(&ctx, context.as_ref())?;
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
-            ok_json(list_owned_servers(state.service.as_ref(), tenant_id, actor_id, &query).await?)
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            ok_json(
+                list_owned_servers(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    actor_id,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -955,17 +983,14 @@ where
     finish_api_json(
         &ctx,
         async {
-            let actor_id = require_actor_id(context.as_ref())?;
+            let actor_id = require_actor_id(&ctx, context.as_ref())?;
             let write_ctx = EntityWriteContext {
                 tenant_id: resolve_request_tenant_id(
                     &ctx,
                     context.as_ref(),
                     state.default_tenant_id,
                 ),
-                organization_id: context
-                    .as_ref()
-                    .map(|value| value.0.organization_id.unwrap_or(0))
-                    .unwrap_or(0),
+                organization_id: resolve_request_organization_id(&ctx, context.as_ref()),
                 operator_id: actor_id,
             };
             let mut record = server_record(
@@ -1014,7 +1039,7 @@ where
             )
             .await?
             .item;
-            ensure_owned_server(context.as_ref(), &record)?;
+            ensure_owned_server(&ctx, context.as_ref(), &record)?;
             if let Some(value) = body.name {
                 record.name = value;
             }
@@ -1072,7 +1097,7 @@ where
             )
             .await?
             .item;
-            ensure_owned_server(context.as_ref(), &record)?;
+            ensure_owned_server(&ctx, context.as_ref(), &record)?;
             ok_json(
                 delete_server(
                     state.service.as_ref(),
@@ -1103,23 +1128,21 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             let server = state
                 .service
                 .get_server_by_id(
                     tenant_id,
-                    resolve_request_organization_id(&ctx, context.as_ref()),
+                    organization_id,
                     server_id,
                 )
                 .await
                 .map_err(ApiProblem::from)?;
-            ensure_owned_server(context.as_ref(), &server)?;
-            let actor_id = require_actor_id(context.as_ref())?;
+            ensure_owned_server(&ctx, context.as_ref(), &server)?;
+            let actor_id = require_actor_id(&ctx, context.as_ref())?;
             let write_ctx = EntityWriteContext {
                 tenant_id,
-                organization_id: context
-                    .as_ref()
-                    .and_then(|value| value.0.organization_id)
-                    .unwrap_or(0),
+                organization_id,
                 operator_id: actor_id,
             };
             let record = connector_record(
@@ -1159,20 +1182,22 @@ where
         async {
             let tenant_id =
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             let server = state
                 .service
                 .get_server_by_id(
                     tenant_id,
-                    resolve_request_organization_id(&ctx, context.as_ref()),
+                    organization_id,
                     server_id,
                 )
                 .await
                 .map_err(ApiProblem::from)?;
-            ensure_owned_server(context.as_ref(), &server)?;
+            ensure_owned_server(&ctx, context.as_ref(), &server)?;
             ok_json(
                 delete_connector(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     connector_key.as_str(),
                 )
@@ -1435,10 +1460,19 @@ mod tests {
             shelf_command("disabled-member", 70, "public", &[], &["mcp.disabled"]),
         ] {
             service
-                .upsert_featured_shelf(TENANT_ID, 7, &command)
+                .upsert_featured_shelf(TENANT_ID, 0, 7, &command)
                 .await
                 .expect("seed MCP shelf");
         }
+        service
+            .upsert_featured_shelf(
+                TENANT_ID,
+                42,
+                7,
+                &shelf_command("org-member", 60, "public", &[], &["mcp.org"]),
+            )
+            .await
+            .expect("seed organization-owned MCP shelf");
         service
     }
 
@@ -1509,7 +1543,7 @@ mod tests {
 
     async fn enable_policy(service: &McpService<InMemoryMcpRepository>) {
         let record = service
-            .update_visibility_policy(TENANT_ID, true, 1, 7)
+            .update_visibility_policy(TENANT_ID, 0, true, 1, 7)
             .await
             .expect("enable MCP role restriction");
         assert!(record.role_restriction_enabled);
@@ -1537,7 +1571,7 @@ mod tests {
         server(&repository, "mcp.demo.beta", "public", 0, 0, &[]);
         let service = Arc::new(McpService::new(repository));
         service
-            .upsert_featured_shelf(TENANT_ID, 1, &command())
+            .upsert_featured_shelf(TENANT_ID, 0, 1, &command())
             .await
             .expect("seed one shelf");
 
@@ -1592,7 +1626,7 @@ mod tests {
         assert_eq!(enabled["pageInfo"]["totalItems"], "2");
 
         service
-            .update_visibility_policy(TENANT_ID, false, 1, 7)
+            .update_visibility_policy(TENANT_ID, 0, false, 1, 7)
             .await
             .expect("disable MCP role restriction");
         let after = fetch_page(service, query(), None).await;
@@ -1730,6 +1764,7 @@ mod tests {
         let admin = sdkwork_routes_mcp_shared::list_featured_shelves_admin(
             &service,
             TENANT_ID,
+            0,
             "mcp",
             &SdkWorkListQuery::default(),
         )
@@ -1936,5 +1971,53 @@ mod tests {
         );
         assert_eq!(response.status(), StatusCode::OK);
         assert!(response.headers().get(header::ETAG).is_none());
+    }
+
+    #[test]
+    fn verified_principal_scope_wins_over_a_stale_app_context() {
+        let mut ctx = request_context();
+        ctx.principal = Some(
+            sdkwork_web_core::WebRequestPrincipal::builder()
+                .tenant_id("100002")
+                .organization_id(Some("42".to_owned()))
+                .user_id("77")
+                .app_id("sdkwork-mcp")
+                .role_codes(vec!["org_admin".to_owned()])
+                .build(),
+        );
+        let stale = Extension(McpAppRequestContext {
+            tenant_id: 1,
+            actor_id: Some(8),
+            organization_id: Some(9),
+            session_id: Some("stale".to_owned()),
+            viewer_role_codes: vec!["stale_role".to_owned()],
+        });
+        assert_eq!(resolve_request_tenant_id(&ctx, Some(&stale), 7), 100_002);
+        assert_eq!(resolve_request_organization_id(&ctx, Some(&stale)), 42);
+        assert_eq!(
+            resolve_request_actor_id(&ctx, Some(&stale)),
+            Some(77)
+        );
+        assert_eq!(
+            resolve_viewer_role_codes(&ctx, Some(&stale)),
+            vec!["org_admin".to_owned()]
+        );
+        assert_eq!(
+            resolve_catalog_scope(&ctx, Some(&stale), 7),
+            (100_002, 42, 77)
+        );
+
+        let tenant_ctx = request_context();
+        let internal = Extension(McpAppRequestContext {
+            tenant_id: 5,
+            actor_id: Some(8),
+            organization_id: Some(17),
+            session_id: None,
+            viewer_role_codes: vec!["org_auditor".to_owned()],
+        });
+        assert_eq!(resolve_request_tenant_id(&tenant_ctx, Some(&internal), 7), 5);
+        assert_eq!(resolve_request_organization_id(&tenant_ctx, Some(&internal)), 17);
+        assert_eq!(resolve_request_actor_id(&tenant_ctx, Some(&internal)), Some(8));
+        assert_eq!(resolve_request_organization_id(&tenant_ctx, None), 0);
     }
 }

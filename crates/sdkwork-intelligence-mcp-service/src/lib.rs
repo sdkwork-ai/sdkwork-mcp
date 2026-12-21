@@ -80,7 +80,11 @@ pub type McpResult<T> = Result<T, McpServiceError>;
 
 #[async_trait]
 pub trait McpRepository: Send + Sync {
-    async fn list_servers(&self, tenant_id: u64) -> McpResult<Vec<McpServerRecord>>;
+    async fn list_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerRecord>>;
     /// Admin server listing, filtered and windowed by the store.
     ///
     /// The view filter, the keyword, the optional `lifecycle_status` narrowing
@@ -152,22 +156,23 @@ pub trait McpRepository: Send + Sync {
         server_key: &str,
         visibility: &VisibilityFilter,
     ) -> McpResult<Option<McpServerRecord>>;
-    /// True when `server_id` is catalog-visible to the caller, on the same
-    /// lifecycle gate and visibility scope as
-    /// [`McpRepository::get_catalog_server`].
+    /// Catalog-visible server lookup by id: the same lifecycle gate and
+    /// visibility scope as [`McpRepository::get_catalog_server`].
     ///
     /// App-facing sub-resource reads (`tools`, `resources`, `prompts`,
     /// invocations filtered by `server_id`) use this to reject a known but
-    /// hidden parent server before reading its children. The admin path keeps
-    /// using [`McpRepository::get_server_by_id`], which stays unscoped.
-    async fn catalog_server_exists(
+    /// hidden parent server before reading its children. The returned record
+    /// also supplies the parent server's owning organization for the child
+    /// query, so a public or tenant-shared server remains readable without
+    /// widening to another organization's rows.
+    async fn get_catalog_server_by_id(
         &self,
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
         server_id: u64,
         visibility: &VisibilityFilter,
-    ) -> McpResult<bool>;
+    ) -> McpResult<Option<McpServerRecord>>;
     async fn get_visibility_policy(
         &self,
         tenant_id: u64,
@@ -184,6 +189,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_owned_servers(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         owner_user_id: u64,
     ) -> McpResult<Vec<McpServerRecord>>;
     async fn get_server(
@@ -341,6 +347,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_connectors(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>>;
     /// Admin connector listing, filtered and windowed by the store.
@@ -351,6 +358,7 @@ pub trait McpRepository: Send + Sync {
     async fn list_connectors_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         keyword: Option<&str>,
         limit: i64,
@@ -359,6 +367,7 @@ pub trait McpRepository: Send + Sync {
     async fn get_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord>;
@@ -366,6 +375,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord>;
@@ -380,12 +390,14 @@ pub trait McpRepository: Send + Sync {
     async fn list_tools(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>>;
     async fn get_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord>;
@@ -393,6 +405,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord>;
@@ -407,12 +420,14 @@ pub trait McpRepository: Send + Sync {
     async fn list_resources(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>>;
     async fn get_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord>;
@@ -420,6 +435,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord>;
@@ -434,12 +450,14 @@ pub trait McpRepository: Send + Sync {
     async fn list_prompts(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>>;
     async fn get_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord>;
@@ -447,6 +465,7 @@ pub trait McpRepository: Send + Sync {
     async fn delete_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord>;
@@ -524,8 +543,12 @@ impl<R: McpRepository> McpService<R> {
         Self { repository }
     }
 
-    pub async fn list_servers(&self, tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
-        self.repository.list_servers(tenant_id).await
+    pub async fn list_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerRecord>> {
+        self.repository.list_servers(tenant_id, organization_id).await
     }
 
     /// Admin server page: the store applies the view filter, the keyword, the
@@ -633,18 +656,17 @@ impl<R: McpRepository> McpService<R> {
             .await
     }
 
-    /// True when the parent server of an app-facing sub-resource read is
-    /// catalog-visible to the caller.
-    pub async fn catalog_server_exists(
+    /// Catalog-visible parent server of an app-facing sub-resource read.
+    pub async fn get_catalog_server_by_id(
         &self,
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
         server_id: u64,
         visibility: &VisibilityFilter,
-    ) -> McpResult<bool> {
+    ) -> McpResult<Option<McpServerRecord>> {
         self.repository
-            .catalog_server_exists(tenant_id, organization_id, user_id, server_id, visibility)
+            .get_catalog_server_by_id(tenant_id, organization_id, user_id, server_id, visibility)
             .await
     }
 
@@ -680,10 +702,11 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_owned_servers(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         owner_user_id: u64,
     ) -> McpResult<Vec<McpServerRecord>> {
         self.repository
-            .list_owned_servers(tenant_id, owner_user_id)
+            .list_owned_servers(tenant_id, organization_id, owner_user_id)
             .await
     }
 
@@ -890,9 +913,10 @@ impl<R: McpRepository> McpService<R> {
 
     /// Create-or-update used by the POST compatibility endpoint.
     ///
-    /// Identity is the code inside the caller's visible scope (tenant row or
-    /// the platform row at tenant `0`), so an existing platform category is
-    /// updated in place instead of gaining a shadow row.
+    /// Identity is the code inside the caller's own organization lane. Shared
+    /// tenant-global/platform taxonomy rows are read-only fallbacks: a POST
+    /// with an existing shared code creates the caller's own override instead
+    /// of updating the shared row.
     pub async fn upsert_category(
         &self,
         record: McpServerCategoryRecord,
@@ -913,6 +937,9 @@ impl<R: McpRepository> McpService<R> {
             .repository
             .get_category(tenant_id, organization_id, category_code)
             .await?;
+        if existing.tenant_id != tenant_id || existing.organization_id != organization_id {
+            return Err(McpServiceError::NotFound(category_code.to_string()));
+        }
         let mut record = existing;
         if let Some(name) = command.name.as_deref() {
             record.name = trim(name);
@@ -964,13 +991,16 @@ impl<R: McpRepository> McpService<R> {
         let mut existing_id = 0;
         if let Some(existing) = categories
             .iter()
-            .find(|category| category.category_code == record.category_code)
+            .find(|category| {
+                category.category_code == record.category_code
+                    && category.tenant_id == record.tenant_id
+                    && category.organization_id == record.organization_id
+            })
         {
             existing_id = existing.id;
-            // Target the row that actually exists (including the platform row
-            // at tenant 0) and let the unique key do the update; a fresh id is
-            // generated for the ignored insert half.
-            record.tenant_id = existing.tenant_id;
+            // Target the caller's own row and let the unique key do the update;
+            // a fresh id is generated for the ignored insert half. Shared
+            // fallback rows never become the write target.
             record.id = 0;
             record.uuid = String::new();
             record.created_by = existing.created_by;
@@ -1015,7 +1045,22 @@ impl<R: McpRepository> McpService<R> {
             .repository
             .get_category(tenant_id, organization_id, category_code)
             .await?;
-        let servers = self.repository.list_servers(tenant_id).await?;
+        if category.tenant_id != tenant_id || category.organization_id != organization_id {
+            return Err(McpServiceError::NotFound(category_code.to_string()));
+        }
+        let servers = self
+            .repository
+            .list_servers_page(
+                tenant_id,
+                organization_id,
+                &CatalogViewFilter::all_data(),
+                None,
+                None,
+                i64::MAX,
+                0,
+            )
+            .await?
+            .0;
         let categories = self
             .repository
             .list_categories(tenant_id, organization_id)
@@ -1023,7 +1068,11 @@ impl<R: McpRepository> McpService<R> {
         let descendant_ids = validation::descendant_category_ids(&categories, category.id);
         let descendant_codes = categories
             .iter()
-            .filter(|candidate| descendant_ids.contains(&candidate.id))
+            .filter(|candidate| {
+                candidate.tenant_id == tenant_id
+                    && candidate.organization_id == organization_id
+                    && descendant_ids.contains(&candidate.id)
+            })
             .map(|candidate| candidate.category_code.as_str())
             .collect::<std::collections::HashSet<_>>();
         let server_refs = servers
@@ -1043,7 +1092,7 @@ impl<R: McpRepository> McpService<R> {
             )));
         }
         self.repository
-            .delete_category(category.tenant_id, organization_id, category_code)
+            .delete_category(tenant_id, organization_id, category_code)
             .await
     }
 
@@ -1063,6 +1112,9 @@ impl<R: McpRepository> McpService<R> {
             .repository
             .get_category(tenant_id, organization_id, category_code)
             .await?;
+        if category.tenant_id != tenant_id || category.organization_id != organization_id {
+            return Err(McpServiceError::NotFound(category_code.to_string()));
+        }
         let categories = self
             .repository
             .list_categories(tenant_id, organization_id)
@@ -1071,6 +1123,7 @@ impl<R: McpRepository> McpService<R> {
             .iter()
             .filter(|candidate| {
                 candidate.tenant_id == category.tenant_id
+                    && candidate.organization_id == organization_id
                     && candidate.parent_id == category.parent_id
             })
             .collect::<Vec<_>>();
@@ -1113,16 +1166,19 @@ impl<R: McpRepository> McpService<R> {
             })
             .collect::<Vec<_>>();
         self.repository
-            .apply_category_order(category.tenant_id, organization_id, &orders)
+            .apply_category_order(tenant_id, organization_id, &orders)
             .await
     }
 
     pub async fn list_connectors(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>> {
-        self.repository.list_connectors(tenant_id, server_id).await
+        self.repository
+            .list_connectors(tenant_id, organization_id, server_id)
+            .await
     }
 
     /// Admin connector page: the store applies the keyword and the page window
@@ -1130,25 +1186,34 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_connectors_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
         self.repository
-            .list_connectors_page(tenant_id, server_id, keyword, limit, offset)
+            .list_connectors_page(
+                tenant_id,
+                organization_id,
+                server_id,
+                keyword,
+                limit,
+                offset,
+            )
             .await
     }
 
     pub async fn get_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
         validation::validate_connector_key(connector_key)?;
         self.repository
-            .get_connector(tenant_id, server_id, connector_key)
+            .get_connector(tenant_id, organization_id, server_id, connector_key)
             .await
     }
 
@@ -1163,12 +1228,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
         validation::validate_connector_key(connector_key)?;
         self.repository
-            .delete_connector(tenant_id, server_id, connector_key)
+            .delete_connector(tenant_id, organization_id, server_id, connector_key)
             .await
     }
 
@@ -1177,23 +1243,25 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_tools(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>> {
         self.repository
-            .list_tools(tenant_id, server_id, include_disabled)
+            .list_tools(tenant_id, organization_id, server_id, include_disabled)
             .await
     }
 
     pub async fn get_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        validation::validate_entity_key(tool_key, "tool_key")?;
+        validation::validate_capability_key(tool_key, "tool_key")?;
         self.repository
-            .get_tool(tenant_id, server_id, tool_key)
+            .get_tool(tenant_id, organization_id, server_id, tool_key)
             .await
     }
 
@@ -1205,12 +1273,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        validation::validate_entity_key(tool_key, "tool_key")?;
+        validation::validate_capability_key(tool_key, "tool_key")?;
         self.repository
-            .delete_tool(tenant_id, server_id, tool_key)
+            .delete_tool(tenant_id, organization_id, server_id, tool_key)
             .await
     }
 
@@ -1219,23 +1288,25 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_resources(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>> {
         self.repository
-            .list_resources(tenant_id, server_id, include_disabled)
+            .list_resources(tenant_id, organization_id, server_id, include_disabled)
             .await
     }
 
     pub async fn get_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        validation::validate_entity_key(resource_key, "resource_key")?;
+        validation::validate_capability_key(resource_key, "resource_key")?;
         self.repository
-            .get_resource(tenant_id, server_id, resource_key)
+            .get_resource(tenant_id, organization_id, server_id, resource_key)
             .await
     }
 
@@ -1247,12 +1318,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        validation::validate_entity_key(resource_key, "resource_key")?;
+        validation::validate_capability_key(resource_key, "resource_key")?;
         self.repository
-            .delete_resource(tenant_id, server_id, resource_key)
+            .delete_resource(tenant_id, organization_id, server_id, resource_key)
             .await
     }
 
@@ -1261,23 +1333,25 @@ impl<R: McpRepository> McpService<R> {
     pub async fn list_prompts(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>> {
         self.repository
-            .list_prompts(tenant_id, server_id, include_disabled)
+            .list_prompts(tenant_id, organization_id, server_id, include_disabled)
             .await
     }
 
     pub async fn get_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        validation::validate_entity_key(prompt_key, "prompt_key")?;
+        validation::validate_capability_key(prompt_key, "prompt_key")?;
         self.repository
-            .get_prompt(tenant_id, server_id, prompt_key)
+            .get_prompt(tenant_id, organization_id, server_id, prompt_key)
             .await
     }
 
@@ -1289,12 +1363,13 @@ impl<R: McpRepository> McpService<R> {
     pub async fn delete_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        validation::validate_entity_key(prompt_key, "prompt_key")?;
+        validation::validate_capability_key(prompt_key, "prompt_key")?;
         self.repository
-            .delete_prompt(tenant_id, server_id, prompt_key)
+            .delete_prompt(tenant_id, organization_id, server_id, prompt_key)
             .await
     }
 

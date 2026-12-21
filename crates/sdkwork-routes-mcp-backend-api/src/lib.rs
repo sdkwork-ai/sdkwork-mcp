@@ -434,6 +434,16 @@ fn resolve_request_organization_id(
     context.map(|extension| extension.0.organization_id).unwrap_or(0)
 }
 
+fn resolve_request_operator_id(
+    ctx: &WebRequestContext,
+    context: Option<&Extension<McpBackendRequestContext>>,
+) -> u64 {
+    if let Some(principal) = ctx.principal() {
+        return principal.user_id().parse().unwrap_or(0);
+    }
+    context.and_then(|extension| extension.0.operator_id).unwrap_or(0)
+}
+
 async fn list_servers_handler<R>(
     ctx: WebRequestContext,
     State(state): State<BackendState<R>>,
@@ -554,10 +564,7 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
-            let owner_user_id = context
-                .as_ref()
-                .and_then(|value| value.0.operator_id)
-                .unwrap_or(0);
+            let owner_user_id = write_ctx.operator_id;
             let mut record = default_server_record(
                 write_ctx,
                 owner_user_id,
@@ -747,7 +754,7 @@ fn resolve_write_context(
     EntityWriteContext {
         tenant_id: resolve_request_tenant_id(ctx, context, default_tenant_id),
         organization_id: resolve_request_organization_id(ctx, context),
-        operator_id: context.and_then(|value| value.0.operator_id).unwrap_or(0),
+        operator_id: resolve_request_operator_id(ctx, context),
     }
 }
 
@@ -987,7 +994,16 @@ where
                 resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
             let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
             ensure_server_in_organization(&state, tenant_id, organization_id, server_id).await?;
-            ok_json(list_connectors(state.service.as_ref(), tenant_id, server_id, &query).await?)
+            ok_json(
+                list_connectors(
+                    state.service.as_ref(),
+                    tenant_id,
+                    organization_id,
+                    server_id,
+                    &query,
+                )
+                .await?,
+            )
         }
         .await,
     )
@@ -1058,6 +1074,7 @@ where
                 delete_connector(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     connector_key.as_str(),
                 )
@@ -1089,6 +1106,7 @@ where
                 get_connector(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     connector_key.as_str(),
                 )
@@ -1132,6 +1150,7 @@ where
                 list_tools(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     &query.list,
@@ -1165,6 +1184,7 @@ where
                 get_tool(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     tool_key.as_str(),
@@ -1238,6 +1258,7 @@ where
                 list_resources(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     &query.list,
@@ -1271,6 +1292,7 @@ where
                 get_resource(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     resource_key.as_str(),
@@ -1344,6 +1366,7 @@ where
                 list_prompts(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     &query.list,
@@ -1377,6 +1400,7 @@ where
                 get_prompt(
                     state.service.as_ref(),
                     tenant_id,
+                    organization_id,
                     server_id,
                     None,
                     prompt_key.as_str(),
@@ -1588,10 +1612,14 @@ where
         &ctx,
         async {
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
-            let user_id = context
-                .as_ref()
-                .and_then(|value| value.0.operator_id)
-                .unwrap_or(0);
+            ensure_server_in_organization(
+                &state,
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                body.server_id,
+            )
+            .await?;
+            let user_id = write_ctx.operator_id;
             let record = invocation_record(
                 write_ctx,
                 user_id,
@@ -2206,6 +2234,10 @@ mod tests {
         });
         assert_eq!(resolve_request_tenant_id(&ctx, Some(&stale), 7), 100_002);
         assert_eq!(resolve_request_organization_id(&ctx, Some(&stale)), 42);
+        let write = resolve_write_context(&ctx, Some(&stale), 7);
+        assert_eq!(write.tenant_id, 100_002);
+        assert_eq!(write.organization_id, 42);
+        assert_eq!(write.operator_id, 77);
 
         let tenant_ctx = request_context();
         let internal = Extension(McpBackendRequestContext {
@@ -2216,5 +2248,308 @@ mod tests {
         assert_eq!(resolve_request_tenant_id(&tenant_ctx, Some(&internal), 7), 5);
         assert_eq!(resolve_request_organization_id(&tenant_ctx, Some(&internal)), 17);
         assert_eq!(resolve_request_organization_id(&tenant_ctx, None), 0);
+    }
+
+    #[tokio::test]
+    async fn create_server_uses_the_verified_principal_scope_and_operator() {
+        let state = state();
+        let mut ctx = request_context();
+        ctx.principal = Some(
+            sdkwork_web_core::WebRequestPrincipal::builder()
+                .tenant_id(&TENANT_ID.to_string())
+                .organization_id(Some("42".to_owned()))
+                .user_id("77")
+                .app_id("sdkwork-mcp")
+                .build(),
+        );
+        let stale = Extension(McpBackendRequestContext {
+            tenant_id: 1,
+            organization_id: 9,
+            operator_id: Some(8),
+        });
+        let response = create_server_handler::<InMemoryMcpRepository>(
+            ctx,
+            State(state.clone()),
+            HeaderMap::new(),
+            Some(stale),
+            Json(CreateServerRequest {
+                server_key: "mcp.principal".to_string(),
+                name: "Principal server".to_string(),
+                description: None,
+                transport: McpTransportKind::Http,
+                visibility: Some(McpVisibility::Organization),
+                category_id: None,
+                category_code: None,
+                tags: Vec::new(),
+                allowed_role_codes: Vec::new(),
+                icon_ref: None,
+                cover_ref: None,
+                screenshot_refs: Vec::new(),
+            }),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let saved = state
+            .service
+            .get_server(TENANT_ID, 42, "mcp.principal")
+            .await
+            .expect("the verified principal lane owns the created server");
+        assert_eq!(saved.organization_id, 42);
+        assert_eq!(saved.owner_user_id, 77);
+        assert_eq!(saved.created_by, 77);
+        assert_eq!(saved.updated_by, 77);
+    }
+
+    #[tokio::test]
+    async fn child_admin_routes_bind_children_to_the_resolved_organization_lane() {
+        let repository = InMemoryMcpRepository::new();
+        admin_server(
+            &repository,
+            TENANT_ID,
+            0,
+            101,
+            "mcp.org-zero",
+            McpLifecycleStatus::Active,
+        );
+        admin_server(
+            &repository,
+            TENANT_ID,
+            42,
+            102,
+            "mcp.org-forty-two",
+            McpLifecycleStatus::Active,
+        );
+        let service = Arc::new(McpService::new(repository));
+        let zero_ctx = sdkwork_routes_mcp_shared::record_builders::EntityWriteContext {
+            tenant_id: TENANT_ID,
+            organization_id: 0,
+            operator_id: 5,
+        };
+        let org_ctx = sdkwork_routes_mcp_shared::record_builders::EntityWriteContext {
+            tenant_id: TENANT_ID,
+            organization_id: 42,
+            operator_id: 7,
+        };
+
+        let zero_connector = service
+            .upsert_connector(connector_record(
+                zero_ctx,
+                101,
+                "north-zero".to_string(),
+                McpTransportKind::Http,
+                Some("https://org-zero.invalid/north".to_string()),
+                None,
+                "[]".to_string(),
+                "{}".to_string(),
+                McpAuthKind::None,
+                None,
+                30_000,
+                "{}".to_string(),
+                McpPublishStatus::Published,
+                McpLifecycleStatus::Active,
+            ))
+            .await
+            .expect("seed tenant-level connector");
+        let org_connector = service
+            .upsert_connector(connector_record(
+                org_ctx,
+                102,
+                "north-42".to_string(),
+                McpTransportKind::Http,
+                Some("https://org-42.invalid/north".to_string()),
+                None,
+                "[]".to_string(),
+                "{}".to_string(),
+                McpAuthKind::None,
+                None,
+                30_000,
+                "{}".to_string(),
+                McpPublishStatus::Published,
+                McpLifecycleStatus::Active,
+            ))
+            .await
+            .expect("seed organization connector");
+        service
+            .upsert_tool(tool_record(
+                zero_ctx,
+                101,
+                zero_connector.id,
+                "north.search".to_string(),
+                "Tenant-level tool".to_string(),
+                None,
+                "{}".to_string(),
+                "{}".to_string(),
+                "low".to_string(),
+                false,
+                true,
+                0,
+            ))
+            .await
+            .expect("seed tenant-level tool");
+        service
+            .upsert_tool(tool_record(
+                org_ctx,
+                102,
+                org_connector.id,
+                "north.search".to_string(),
+                "Organization tool".to_string(),
+                None,
+                "{}".to_string(),
+                "{}".to_string(),
+                "low".to_string(),
+                false,
+                true,
+                0,
+            ))
+            .await
+            .expect("seed organization tool");
+        service
+            .upsert_resource(resource_record(
+                zero_ctx,
+                101,
+                zero_connector.id,
+                "north.docs".to_string(),
+                "https://org-zero.invalid/docs".to_string(),
+                "Tenant-level docs".to_string(),
+                None,
+                None,
+                true,
+            ))
+            .await
+            .expect("seed tenant-level resource");
+        service
+            .upsert_resource(resource_record(
+                org_ctx,
+                102,
+                org_connector.id,
+                "north.docs".to_string(),
+                "https://org-42.invalid/docs".to_string(),
+                "Organization docs".to_string(),
+                None,
+                None,
+                true,
+            ))
+            .await
+            .expect("seed organization resource");
+        service
+            .upsert_prompt(prompt_record(
+                zero_ctx,
+                101,
+                zero_connector.id,
+                "north.summarize".to_string(),
+                "Tenant-level prompt".to_string(),
+                None,
+                "[]".to_string(),
+                true,
+            ))
+            .await
+            .expect("seed tenant-level prompt");
+        service
+            .upsert_prompt(prompt_record(
+                org_ctx,
+                102,
+                org_connector.id,
+                "north.summarize".to_string(),
+                "Organization prompt".to_string(),
+                None,
+                "[]".to_string(),
+                true,
+            ))
+            .await
+            .expect("seed organization prompt");
+
+        let state = BackendState {
+            service,
+            default_tenant_id: TENANT_ID,
+            readiness: None,
+        };
+        let org_extension = Some(Extension(McpBackendRequestContext {
+            tenant_id: TENANT_ID,
+            organization_id: 42,
+            operator_id: Some(7),
+        }));
+        let zero_extension = Some(Extension(McpBackendRequestContext {
+            tenant_id: TENANT_ID,
+            organization_id: 0,
+            operator_id: Some(5),
+        }));
+
+        let connectors = list_connectors_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Path(102),
+            Query(SdkWorkListQuery::default()),
+            org_extension.clone(),
+        )
+        .await;
+        assert_eq!(connectors.status(), StatusCode::OK);
+        let connectors_body = json_body(connectors).await;
+        assert_eq!(
+            connectors_body["data"]["items"][0]["connector_key"],
+            "north-42"
+        );
+        assert_eq!(connectors_body["data"]["pageInfo"]["totalItems"], "1");
+
+        let tools = list_tools_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Path(102),
+            Query(McpAdminToolListQuery {
+                list: SdkWorkListQuery::default(),
+                include_disabled: Some(true),
+            }),
+            org_extension.clone(),
+        )
+        .await;
+        assert_eq!(tools.status(), StatusCode::OK);
+        let tools_body = json_body(tools).await;
+        assert_eq!(tools_body["data"]["items"][0]["name"], "Organization tool");
+
+        let zero_tools = list_tools_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Path(101),
+            Query(McpAdminToolListQuery {
+                list: SdkWorkListQuery::default(),
+                include_disabled: Some(true),
+            }),
+            zero_extension,
+        )
+        .await;
+        assert_eq!(zero_tools.status(), StatusCode::OK);
+        let zero_tools_body = json_body(zero_tools).await;
+        assert_eq!(
+            zero_tools_body["data"]["items"][0]["name"],
+            "Tenant-level tool"
+        );
+
+        let foreign_server = get_tool_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Path((101, "north.search".to_string())),
+            org_extension.clone(),
+        )
+        .await;
+        assert_eq!(foreign_server.status(), StatusCode::NOT_FOUND);
+
+        let denied_delete = delete_tool_handler::<InMemoryMcpRepository>(
+            request_context(),
+            State(state.clone()),
+            HeaderMap::new(),
+            Path((101, "north.search".to_string())),
+            org_extension,
+        )
+        .await;
+        assert_eq!(denied_delete.status(), StatusCode::NOT_FOUND);
+        let remaining = state
+            .service
+            .get_tool(TENANT_ID, 0, 101, "north.search")
+            .await
+            .expect("foreign delete leaves the tenant-level tool intact");
+        assert_eq!(remaining.name, "Tenant-level tool");
     }
 }

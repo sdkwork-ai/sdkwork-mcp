@@ -262,24 +262,25 @@ fn sub_resource_scope(server_visible: bool) -> Result<(), ApiProblem> {
     }
 }
 
-/// Asserts that the parent server of an app-facing sub-resource read is
-/// catalog-visible to the caller.
+/// Resolves the parent server of an app-facing sub-resource read.
 ///
-/// `None` keeps an admin surface unscoped: the shared operations are also used
-/// by the backend routes, which must still read drafts and every visibility
-/// lane. `Some(scope)` is the fail-closed application path.
-async fn ensure_sub_resource_server_visible<R: McpRepository>(
+/// `None` is the backend-admin path: the caller has already bound the exact
+/// organization lane. `Some(scope)` is the fail-closed application path and
+/// returns the visible parent record so the child query can bind the server's
+/// owning organization without hiding tenant/public servers from other
+/// organizations' callers.
+async fn resolve_sub_resource_server<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
-) -> ApiResult<()> {
+) -> ApiResult<Option<McpServerRecord>> {
     let Some(scope) = scope else {
-        return Ok(());
+        return Ok(None);
     };
     let visibility = catalog_visibility(service, tenant_id, scope.organization_id, scope.role_codes()).await?;
-    let server_visible = service
-        .catalog_server_exists(
+    let server = service
+        .get_catalog_server_by_id(
             tenant_id,
             scope.organization_id,
             scope.user_id,
@@ -287,7 +288,8 @@ async fn ensure_sub_resource_server_visible<R: McpRepository>(
             &visibility,
         )
         .await?;
-    sub_resource_scope(server_visible)
+    sub_resource_scope(server.is_some())?;
+    Ok(server)
 }
 
 /// Application catalog retrieval: a server the marketplace list would not
@@ -407,11 +409,14 @@ pub async fn list_catalog_servers<R: McpRepository>(
 pub async fn list_owned_servers<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     owner_user_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
     query.validate()?;
-    let items = service.list_owned_servers(tenant_id, owner_user_id).await?;
+    let items = service
+        .list_owned_servers(tenant_id, organization_id, owner_user_id)
+        .await?;
     Ok(paginate_items(filter_servers(items, query), query))
 }
 
@@ -464,13 +469,21 @@ pub async fn get_server<R: McpRepository>(
 pub async fn list_connectors<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     query: &SdkWorkListQuery,
 ) -> ApiResult<SdkWorkPageData<McpConnectorRecord>> {
     query.validate()?;
     let (limit, offset) = page_bounds(query);
     let (items, total) = service
-        .list_connectors_page(tenant_id, server_id, query.search_keyword(), limit, offset)
+        .list_connectors_page(
+            tenant_id,
+            organization_id,
+            server_id,
+            query.search_keyword(),
+            limit,
+            offset,
+        )
         .await?;
     Ok(page_data_from_total(items, total, query))
 }
@@ -489,15 +502,24 @@ pub async fn list_connectors<R: McpRepository>(
 pub async fn list_tools<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     query: &SdkWorkListQuery,
     include_disabled: bool,
 ) -> ApiResult<SdkWorkPageData<McpToolRecord>> {
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
     query.validate()?;
     let items = service
-        .list_tools(tenant_id, server_id, include_disabled)
+        .list_tools(
+            tenant_id,
+            child_organization_id,
+            server_id,
+            include_disabled,
+        )
         .await?;
     Ok(paginate_items(filter_tools(items, query), query))
 }
@@ -508,13 +530,19 @@ pub async fn list_tools<R: McpRepository>(
 pub async fn get_tool<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     tool_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
     let app_facing = scope.is_some();
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
-    let record = service.get_tool(tenant_id, server_id, tool_key).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
+    let record = service
+        .get_tool(tenant_id, child_organization_id, server_id, tool_key)
+        .await?;
     // The parent guard proves the server is published; the child itself must
     // be published too, or a disabled tool would leak through a guessed key.
     if app_facing
@@ -540,11 +568,12 @@ pub async fn get_category<R: McpRepository>(
 pub async fn get_connector<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     connector_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpConnectorRecord>> {
     let record = service
-        .get_connector(tenant_id, server_id, connector_key)
+        .get_connector(tenant_id, organization_id, server_id, connector_key)
         .await?;
     Ok(item_data(record))
 }
@@ -554,14 +583,18 @@ pub async fn get_connector<R: McpRepository>(
 pub async fn get_resource<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     resource_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpResourceRecord>> {
     let app_facing = scope.is_some();
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
     let record = service
-        .get_resource(tenant_id, server_id, resource_key)
+        .get_resource(tenant_id, child_organization_id, server_id, resource_key)
         .await?;
     if app_facing
         && !(record.enabled && record.lifecycle_status == McpLifecycleStatus::Active)
@@ -576,13 +609,19 @@ pub async fn get_resource<R: McpRepository>(
 pub async fn get_prompt<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     prompt_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpPromptRecord>> {
     let app_facing = scope.is_some();
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
-    let record = service.get_prompt(tenant_id, server_id, prompt_key).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
+    let record = service
+        .get_prompt(tenant_id, child_organization_id, server_id, prompt_key)
+        .await?;
     if app_facing
         && !(record.enabled && record.lifecycle_status == McpLifecycleStatus::Active)
     {
@@ -603,15 +642,24 @@ pub async fn get_prompt<R: McpRepository>(
 pub async fn list_resources<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     query: &SdkWorkListQuery,
     include_disabled: bool,
 ) -> ApiResult<SdkWorkPageData<McpResourceRecord>> {
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
     query.validate()?;
     let items = service
-        .list_resources(tenant_id, server_id, include_disabled)
+        .list_resources(
+            tenant_id,
+            child_organization_id,
+            server_id,
+            include_disabled,
+        )
         .await?;
     Ok(paginate_items(filter_resources(items, query), query))
 }
@@ -628,15 +676,24 @@ pub async fn list_resources<R: McpRepository>(
 pub async fn list_prompts<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     scope: Option<CatalogScope>,
     query: &SdkWorkListQuery,
     include_disabled: bool,
 ) -> ApiResult<SdkWorkPageData<McpPromptRecord>> {
-    ensure_sub_resource_server_visible(service, tenant_id, server_id, scope).await?;
+    let child_organization_id = resolve_sub_resource_server(service, tenant_id, server_id, scope)
+        .await?
+        .map(|server| server.organization_id)
+        .unwrap_or(organization_id);
     query.validate()?;
     let items = service
-        .list_prompts(tenant_id, server_id, include_disabled)
+        .list_prompts(
+            tenant_id,
+            child_organization_id,
+            server_id,
+            include_disabled,
+        )
         .await?;
     Ok(paginate_items(filter_prompts(items, query), query))
 }
@@ -665,7 +722,13 @@ pub async fn list_invocations<R: McpRepository>(
     query: &McpInvocationListQuery,
 ) -> ApiResult<SdkWorkPageData<McpInvocationRecord>> {
     if let Some(server_id) = query.server_id {
-        ensure_sub_resource_server_visible(service, tenant_id, server_id, scope.clone()).await?;
+        if scope.is_some() {
+            let _ = resolve_sub_resource_server(service, tenant_id, server_id, scope.clone()).await?;
+        } else {
+            service
+                .get_server_by_id(tenant_id, organization_id, server_id)
+                .await?;
+        }
     }
     query.validate()?;
     let user_id = invocation_user_scope(scope);
@@ -813,11 +876,12 @@ pub async fn upsert_connector<R: McpRepository>(
 pub async fn delete_connector<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     connector_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpConnectorRecord>> {
     let deleted = service
-        .delete_connector(tenant_id, server_id, connector_key)
+        .delete_connector(tenant_id, organization_id, server_id, connector_key)
         .await?;
     Ok(item_data(deleted))
 }
@@ -834,18 +898,6 @@ pub async fn delete_category<R: McpRepository>(
     Ok(item_data(deleted))
 }
 
-fn ensure_child_organization(
-    record_organization_id: u64,
-    request_organization_id: u64,
-    key: &str,
-) -> Result<(), McpServiceError> {
-    if record_organization_id == request_organization_id {
-        Ok(())
-    } else {
-        Err(McpServiceError::NotFound(key.to_string()))
-    }
-}
-
 pub async fn delete_tool<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,
@@ -853,9 +905,9 @@ pub async fn delete_tool<R: McpRepository>(
     server_id: u64,
     tool_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
-    let existing = service.get_tool(tenant_id, server_id, tool_key).await?;
-    ensure_child_organization(existing.organization_id, organization_id, tool_key)?;
-    let deleted = service.delete_tool(tenant_id, server_id, tool_key).await?;
+    let deleted = service
+        .delete_tool(tenant_id, organization_id, server_id, tool_key)
+        .await?;
     Ok(item_data(deleted))
 }
 
@@ -866,12 +918,8 @@ pub async fn delete_resource<R: McpRepository>(
     server_id: u64,
     resource_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpResourceRecord>> {
-    let existing = service
-        .get_resource(tenant_id, server_id, resource_key)
-        .await?;
-    ensure_child_organization(existing.organization_id, organization_id, resource_key)?;
     let deleted = service
-        .delete_resource(tenant_id, server_id, resource_key)
+        .delete_resource(tenant_id, organization_id, server_id, resource_key)
         .await?;
     Ok(item_data(deleted))
 }
@@ -883,12 +931,8 @@ pub async fn delete_prompt<R: McpRepository>(
     server_id: u64,
     prompt_key: &str,
 ) -> ApiResult<SdkWorkResourceData<McpPromptRecord>> {
-    let existing = service
-        .get_prompt(tenant_id, server_id, prompt_key)
-        .await?;
-    ensure_child_organization(existing.organization_id, organization_id, prompt_key)?;
     let deleted = service
-        .delete_prompt(tenant_id, server_id, prompt_key)
+        .delete_prompt(tenant_id, organization_id, server_id, prompt_key)
         .await?;
     Ok(item_data(deleted))
 }
@@ -899,29 +943,6 @@ pub async fn upsert_tool<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<McpToolRecord>> {
     let saved = service.upsert_tool(record).await?;
     Ok(item_data(saved))
-}
-
-#[cfg(test)]
-mod child_organization_tests {
-    use super::ensure_child_organization;
-    use sdkwork_intelligence_mcp_service::McpServiceError;
-
-    #[test]
-    fn a_child_is_visible_only_in_its_exact_organization_lane() {
-        assert!(ensure_child_organization(42, 42, "north.search").is_ok());
-        assert!(matches!(
-            ensure_child_organization(42, 0, "north.search"),
-            Err(McpServiceError::NotFound(key)) if key == "north.search"
-        ));
-        assert!(matches!(
-            ensure_child_organization(0, 42, "north.search"),
-            Err(McpServiceError::NotFound(_))
-        ));
-        assert!(matches!(
-            ensure_child_organization(42, 43, "north.search"),
-            Err(McpServiceError::NotFound(_))
-        ));
-    }
 }
 
 pub async fn upsert_resource<R: McpRepository>(

@@ -36,8 +36,13 @@ struct InMemoryState {
     featured_shelves: HashMap<(u64, u64, String), Vec<FeaturedShelfAdminRecord>>,
     /// Last policy written per tenant; absent means the default (off, v1).
     visibility_policies: HashMap<(u64, u64), VisibilityPolicyRecord>,
-    /// Catalog servers keyed by `(tenant, server_key)`.
-    servers: HashMap<(u64, String), McpServerRecord>,
+    /// Catalog servers keyed by `(tenant, organization, server_key)`.
+    servers: HashMap<(u64, u64, String), McpServerRecord>,
+    /// Server-owned children keyed by `(tenant, organization, server_id, key)`.
+    connectors: HashMap<(u64, u64, u64, String), McpConnectorRecord>,
+    tools: HashMap<(u64, u64, u64, String), McpToolRecord>,
+    resources: HashMap<(u64, u64, u64, String), McpResourceRecord>,
+    prompts: HashMap<(u64, u64, u64, String), McpPromptRecord>,
     next_id: u64,
 }
 
@@ -72,14 +77,24 @@ impl InMemoryMcpRepository {
     /// Seeds a catalog server for featured-member visibility tests.
     pub fn seed_server(&self, record: McpServerRecord) {
         let mut state = self.state.lock().expect("in-memory MCP store poisoned");
-        state
-            .servers
-            .insert((record.tenant_id, record.server_key.clone()), record);
+        state.servers.insert(
+            (
+                record.tenant_id,
+                record.organization_id,
+                record.server_key.clone(),
+            ),
+            record,
+        );
     }
 
     fn allocate_id(state: &mut InMemoryState) -> String {
         state.next_id = state.next_id.saturating_add(1);
         state.next_id.to_string()
+    }
+
+    fn allocate_u64_id(state: &mut InMemoryState) -> u64 {
+        state.next_id = state.next_id.saturating_add(1);
+        state.next_id
     }
 }
 
@@ -97,8 +112,30 @@ fn lock_error<T>(_: T) -> McpServiceError {
 
 #[async_trait]
 impl McpRepository for InMemoryMcpRepository {
-    async fn list_servers(&self, _tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
-        unsupported("list_servers")
+    async fn list_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerRecord>> {
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .servers
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.deleted_at.is_none()
+                    && record.lifecycle_status != McpLifecycleStatus::Deleted
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        Ok(items)
     }
 
     async fn list_servers_page(
@@ -219,38 +256,46 @@ impl McpRepository for InMemoryMcpRepository {
         let state = self.state.lock().map_err(lock_error)?;
         let Some(server) = state
             .servers
-            .get(&(tenant_id, server_key.to_string()))
+            .values()
+            .find(|server| server.tenant_id == tenant_id && server.server_key == server_key)
             .cloned()
         else {
             return Ok(None);
         };
-        if server.lifecycle_status != McpLifecycleStatus::Active || server.deleted_at.is_some() {
-            return Ok(None);
-        }
-        let lane_visible = match server.visibility {
-            McpVisibility::Tenant | McpVisibility::Public => true,
-            McpVisibility::Organization => server.organization_id == organization_id,
-            McpVisibility::Private => server.owner_user_id == user_id,
-        };
-        let role_restricted = server
-            .allowed_role_codes
-            .iter()
-            .any(|code| !code.trim().is_empty());
-        if !lane_visible || !visibility.allows_record(role_restricted, &server.allowed_role_codes) {
+        if !catalog_server_visible(
+            &server,
+            organization_id,
+            user_id,
+            visibility,
+        ) {
             return Ok(None);
         }
         Ok(Some(server))
     }
 
-    async fn catalog_server_exists(
+    async fn get_catalog_server_by_id(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _user_id: u64,
-        _server_id: u64,
-        _visibility: &VisibilityFilter,
-    ) -> McpResult<bool> {
-        unsupported("catalog_server_exists")
+        tenant_id: u64,
+        organization_id: u64,
+        user_id: u64,
+        server_id: u64,
+        visibility: &VisibilityFilter,
+    ) -> McpResult<Option<McpServerRecord>> {
+        let state = self.state.lock().map_err(lock_error)?;
+        Ok(state
+            .servers
+            .values()
+            .find(|server| {
+                server.tenant_id == tenant_id
+                    && server.id == server_id
+                    && catalog_server_visible(
+                        server,
+                        organization_id,
+                        user_id,
+                        visibility,
+                    )
+            })
+            .cloned())
     }
 
     async fn get_visibility_policy(
@@ -270,7 +315,6 @@ impl McpRepository for InMemoryMcpRepository {
                 updated_by: 0,
             }))
     }
-
     async fn update_visibility_policy(
         &self,
         tenant_id: u64,
@@ -318,41 +362,107 @@ impl McpRepository for InMemoryMcpRepository {
 
     async fn list_owned_servers(
         &self,
-        _tenant_id: u64,
-        _owner_user_id: u64,
+        tenant_id: u64,
+        organization_id: u64,
+        owner_user_id: u64,
     ) -> McpResult<Vec<McpServerRecord>> {
-        unsupported("list_owned_servers")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .servers
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.owner_user_id == owner_user_id
+                    && record.deleted_at.is_none()
+                    && record.lifecycle_status != McpLifecycleStatus::Deleted
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            right
+                .updated_at
+                .cmp(&left.updated_at)
+                .then_with(|| left.server_key.cmp(&right.server_key))
+        });
+        Ok(items)
     }
 
     async fn get_server(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _server_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
     ) -> McpResult<McpServerRecord> {
-        unsupported("get_server")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .servers
+            .get(&(tenant_id, organization_id, server_key.to_string()))
+            .filter(|record| record.deleted_at.is_none())
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(server_key.to_string()))
     }
 
     async fn get_server_by_id(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _server_id: u64,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
     ) -> McpResult<McpServerRecord> {
-        unsupported("get_server_by_id")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .servers
+            .values()
+            .find(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.id == server_id
+                    && record.deleted_at.is_none()
+            })
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(format!("mcp server {server_id}")))
     }
 
-    async fn upsert_server(&self, _record: McpServerRecord) -> McpResult<McpServerRecord> {
-        unsupported("upsert_server")
+    async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
+        let mut state = self.state.lock().map_err(lock_error)?;
+        let key = (
+            record.tenant_id,
+            record.organization_id,
+            record.server_key.clone(),
+        );
+        let mut stored = record;
+        if let Some(existing) = state.servers.get(&key) {
+            stored.id = existing.id.clone();
+            stored.uuid = existing.uuid.clone();
+            stored.version = existing.version.saturating_add(1);
+        } else {
+            if stored.id == 0 {
+                stored.id = Self::allocate_u64_id(&mut state);
+            }
+            if stored.uuid.is_empty() {
+                stored.uuid = format!("uuid-server-{}", stored.id);
+            }
+        }
+        state.servers.insert(key, stored.clone());
+        Ok(stored)
     }
 
     async fn delete_server(
         &self,
-        _tenant_id: u64,
-        _organization_id: u64,
-        _server_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
     ) -> McpResult<McpServerRecord> {
-        unsupported("delete_server")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        let record = state
+            .servers
+            .get_mut(&(tenant_id, organization_id, server_key.to_string()))
+            .filter(|record| record.deleted_at.is_none())
+            .ok_or_else(|| McpServiceError::NotFound(server_key.to_string()))?;
+        record.lifecycle_status = McpLifecycleStatus::Deleted;
+        record.deleted_at = Some("deleted".to_string());
+        record.version = record.version.saturating_add(1);
+        Ok(record.clone())
     }
 
     async fn set_servers_status(
@@ -474,136 +584,444 @@ impl McpRepository for InMemoryMcpRepository {
 
     async fn list_connectors(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>> {
-        unsupported("list_connectors")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .connectors
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.server_id == server_id
+                    && record.deleted_at.is_none()
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        Ok(items)
     }
 
     async fn list_connectors_page(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _keyword: Option<&str>,
-        _limit: i64,
-        _offset: i64,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
     ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
-        unsupported("list_connectors_page")
+        let mut items = self
+            .list_connectors(tenant_id, organization_id, server_id)
+            .await?;
+        if let Some(keyword) = keyword.map(str::trim).filter(|value| !value.is_empty()) {
+            let needle = keyword.to_lowercase();
+            items.retain(|record| record.connector_key.to_lowercase().contains(&needle));
+        }
+        Ok(paginate_records(items, limit, offset))
     }
 
     async fn get_connector(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _connector_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
-        unsupported("get_connector")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .connectors
+            .get(&(
+                tenant_id,
+                organization_id,
+                server_id,
+                connector_key.to_string(),
+            ))
+            .filter(|record| record.deleted_at.is_none())
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(connector_key.to_string()))
     }
 
-    async fn upsert_connector(&self, _record: McpConnectorRecord) -> McpResult<McpConnectorRecord> {
-        unsupported("upsert_connector")
+    async fn upsert_connector(&self, record: McpConnectorRecord) -> McpResult<McpConnectorRecord> {
+        let mut state = self.state.lock().map_err(lock_error)?;
+        ensure_in_memory_server(&state, record.tenant_id, record.organization_id, record.server_id)?;
+        if state.connectors.values().any(|existing| {
+            existing.tenant_id == record.tenant_id
+                && existing.server_id == record.server_id
+                && existing.connector_key == record.connector_key
+                && existing.organization_id != record.organization_id
+        }) {
+            return Err(McpServiceError::NotFound(record.connector_key));
+        }
+        let key = (
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.connector_key.clone(),
+        );
+        let mut stored = record;
+        if let Some(existing) = state.connectors.get(&key) {
+            stored.id = existing.id.clone();
+            stored.uuid = existing.uuid.clone();
+            stored.version = existing.version.saturating_add(1);
+        } else {
+            if stored.id == 0 {
+                stored.id = Self::allocate_u64_id(&mut state);
+            }
+            if stored.uuid.is_empty() {
+                stored.uuid = format!("uuid-connector-{}", stored.id);
+            }
+        }
+        state.connectors.insert(key, stored.clone());
+        Ok(stored)
     }
 
     async fn delete_connector(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _connector_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
-        unsupported("delete_connector")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        let key = (
+            tenant_id,
+            organization_id,
+            server_id,
+            connector_key.to_string(),
+        );
+        state
+            .connectors
+            .remove(&key)
+            .ok_or_else(|| McpServiceError::NotFound(connector_key.to_string()))
     }
 
     async fn list_tools(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _include_disabled: bool,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>> {
-        unsupported("list_tools")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .tools
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.server_id == server_id
+                    && record.deleted_at.is_none()
+                    && (include_disabled
+                        || (record.enabled
+                            && record.lifecycle_status == McpLifecycleStatus::Active))
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            left.sort_weight
+                .cmp(&right.sort_weight)
+                .then_with(|| right.created_at.cmp(&left.created_at))
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        Ok(items)
     }
 
     async fn get_tool(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _tool_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        unsupported("get_tool")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .tools
+            .get(&(tenant_id, organization_id, server_id, tool_key.to_string()))
+            .filter(|record| record.deleted_at.is_none())
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(tool_key.to_string()))
     }
 
-    async fn upsert_tool(&self, _record: McpToolRecord) -> McpResult<McpToolRecord> {
-        unsupported("upsert_tool")
+    async fn upsert_tool(&self, record: McpToolRecord) -> McpResult<McpToolRecord> {
+        let mut state = self.state.lock().map_err(lock_error)?;
+        ensure_in_memory_server(&state, record.tenant_id, record.organization_id, record.server_id)?;
+        ensure_in_memory_connector(
+            &state,
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.connector_id,
+        )?;
+        if state.tools.values().any(|existing| {
+            existing.tenant_id == record.tenant_id
+                && existing.server_id == record.server_id
+                && existing.tool_key == record.tool_key
+                && existing.organization_id != record.organization_id
+        }) {
+            return Err(McpServiceError::NotFound(record.tool_key));
+        }
+        let key = (
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.tool_key.clone(),
+        );
+        let mut stored = record;
+        if let Some(existing) = state.tools.get(&key) {
+            stored.id = existing.id.clone();
+            stored.uuid = existing.uuid.clone();
+            stored.version = existing.version.saturating_add(1);
+        } else {
+            if stored.id == 0 {
+                stored.id = Self::allocate_u64_id(&mut state);
+            }
+            if stored.uuid.is_empty() {
+                stored.uuid = format!("uuid-tool-{}", stored.id);
+            }
+        }
+        state.tools.insert(key, stored.clone());
+        Ok(stored)
     }
 
     async fn delete_tool(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _tool_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        unsupported("delete_tool")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        state
+            .tools
+            .remove(&(tenant_id, organization_id, server_id, tool_key.to_string()))
+            .ok_or_else(|| McpServiceError::NotFound(tool_key.to_string()))
     }
 
     async fn list_resources(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _include_disabled: bool,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>> {
-        unsupported("list_resources")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .resources
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.server_id == server_id
+                    && record.deleted_at.is_none()
+                    && (include_disabled
+                        || (record.enabled
+                            && record.lifecycle_status == McpLifecycleStatus::Active))
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        Ok(items)
     }
 
     async fn get_resource(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _resource_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        unsupported("get_resource")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .resources
+            .get(&(
+                tenant_id,
+                organization_id,
+                server_id,
+                resource_key.to_string(),
+            ))
+            .filter(|record| record.deleted_at.is_none())
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(resource_key.to_string()))
     }
 
-    async fn upsert_resource(&self, _record: McpResourceRecord) -> McpResult<McpResourceRecord> {
-        unsupported("upsert_resource")
+    async fn upsert_resource(&self, record: McpResourceRecord) -> McpResult<McpResourceRecord> {
+        let mut state = self.state.lock().map_err(lock_error)?;
+        ensure_in_memory_server(&state, record.tenant_id, record.organization_id, record.server_id)?;
+        ensure_in_memory_connector(
+            &state,
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.connector_id,
+        )?;
+        if state.resources.values().any(|existing| {
+            existing.tenant_id == record.tenant_id
+                && existing.server_id == record.server_id
+                && existing.resource_key == record.resource_key
+                && existing.organization_id != record.organization_id
+        }) {
+            return Err(McpServiceError::NotFound(record.resource_key));
+        }
+        let key = (
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.resource_key.clone(),
+        );
+        let mut stored = record;
+        if let Some(existing) = state.resources.get(&key) {
+            stored.id = existing.id.clone();
+            stored.uuid = existing.uuid.clone();
+            stored.version = existing.version.saturating_add(1);
+        } else {
+            if stored.id == 0 {
+                stored.id = Self::allocate_u64_id(&mut state);
+            }
+            if stored.uuid.is_empty() {
+                stored.uuid = format!("uuid-resource-{}", stored.id);
+            }
+        }
+        state.resources.insert(key, stored.clone());
+        Ok(stored)
     }
 
     async fn delete_resource(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _resource_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        unsupported("delete_resource")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        state
+            .resources
+            .remove(&(
+                tenant_id,
+                organization_id,
+                server_id,
+                resource_key.to_string(),
+            ))
+            .ok_or_else(|| McpServiceError::NotFound(resource_key.to_string()))
     }
 
     async fn list_prompts(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _include_disabled: bool,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>> {
-        unsupported("list_prompts")
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut items = state
+            .prompts
+            .values()
+            .filter(|record| {
+                record.tenant_id == tenant_id
+                    && record.organization_id == organization_id
+                    && record.server_id == server_id
+                    && record.deleted_at.is_none()
+                    && (include_disabled
+                        || (record.enabled
+                            && record.lifecycle_status == McpLifecycleStatus::Active))
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        items.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        Ok(items)
     }
 
     async fn get_prompt(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _prompt_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        unsupported("get_prompt")
+        let state = self.state.lock().map_err(lock_error)?;
+        state
+            .prompts
+            .get(&(
+                tenant_id,
+                organization_id,
+                server_id,
+                prompt_key.to_string(),
+            ))
+            .filter(|record| record.deleted_at.is_none())
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(prompt_key.to_string()))
     }
 
-    async fn upsert_prompt(&self, _record: McpPromptRecord) -> McpResult<McpPromptRecord> {
-        unsupported("upsert_prompt")
+    async fn upsert_prompt(&self, record: McpPromptRecord) -> McpResult<McpPromptRecord> {
+        let mut state = self.state.lock().map_err(lock_error)?;
+        ensure_in_memory_server(&state, record.tenant_id, record.organization_id, record.server_id)?;
+        ensure_in_memory_connector(
+            &state,
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.connector_id,
+        )?;
+        if state.prompts.values().any(|existing| {
+            existing.tenant_id == record.tenant_id
+                && existing.server_id == record.server_id
+                && existing.prompt_key == record.prompt_key
+                && existing.organization_id != record.organization_id
+        }) {
+            return Err(McpServiceError::NotFound(record.prompt_key));
+        }
+        let key = (
+            record.tenant_id,
+            record.organization_id,
+            record.server_id,
+            record.prompt_key.clone(),
+        );
+        let mut stored = record;
+        if let Some(existing) = state.prompts.get(&key) {
+            stored.id = existing.id.clone();
+            stored.uuid = existing.uuid.clone();
+            stored.version = existing.version.saturating_add(1);
+        } else {
+            if stored.id == 0 {
+                stored.id = Self::allocate_u64_id(&mut state);
+            }
+            if stored.uuid.is_empty() {
+                stored.uuid = format!("uuid-prompt-{}", stored.id);
+            }
+        }
+        state.prompts.insert(key, stored.clone());
+        Ok(stored)
     }
 
     async fn delete_prompt(
         &self,
-        _tenant_id: u64,
-        _server_id: u64,
-        _prompt_key: &str,
+        tenant_id: u64,
+        organization_id: u64,
+        server_id: u64,
+        prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        unsupported("delete_prompt")
+        let mut state = self.state.lock().map_err(lock_error)?;
+        state
+            .prompts
+            .remove(&(tenant_id, organization_id, server_id, prompt_key.to_string()))
+            .ok_or_else(|| McpServiceError::NotFound(prompt_key.to_string()))
     }
 
     async fn list_invocations(
@@ -647,21 +1065,11 @@ impl McpRepository for InMemoryMcpRepository {
         scope: &str,
     ) -> McpResult<Vec<FeaturedShelfAdminRecord>> {
         let state = self.state.lock().map_err(lock_error)?;
-        let mut shelves = state
+        Ok(state
             .featured_shelves
-            .get(&(tenant_id, 0, scope.to_string()))
+            .get(&(tenant_id, organization_id, scope.to_string()))
             .cloned()
-            .unwrap_or_default();
-        if organization_id != 0 {
-            if let Some(own) = state
-                .featured_shelves
-                .get(&(tenant_id, organization_id, scope.to_string()))
-                .cloned()
-            {
-                shelves.extend(own);
-            }
-        }
-        Ok(shelves)
+            .unwrap_or_default())
     }
 
     async fn upsert_featured_shelf(
@@ -747,6 +1155,75 @@ impl McpRepository for InMemoryMcpRepository {
             shelves.retain(|record| record.shelf.shelf_code != shelf_code);
         }
         Ok(())
+    }
+}
+
+fn paginate_records<T>(items: Vec<T>, limit: i64, offset: i64) -> (Vec<T>, i64) {
+    let total = i64::try_from(items.len()).unwrap_or(i64::MAX);
+    let offset = usize::try_from(offset.max(0)).unwrap_or(usize::MAX);
+    let limit = usize::try_from(limit.max(0)).unwrap_or(0);
+    (items.into_iter().skip(offset).take(limit).collect(), total)
+}
+
+fn catalog_server_visible(
+    server: &McpServerRecord,
+    organization_id: u64,
+    user_id: u64,
+    visibility: &VisibilityFilter,
+) -> bool {
+    if server.lifecycle_status != McpLifecycleStatus::Active || server.deleted_at.is_some() {
+        return false;
+    }
+    let lane_visible = match server.visibility {
+        McpVisibility::Tenant | McpVisibility::Public => true,
+        McpVisibility::Organization => server.organization_id == organization_id,
+        McpVisibility::Private => server.owner_user_id == user_id,
+    };
+    let role_restricted = server
+        .allowed_role_codes
+        .iter()
+        .any(|code| !code.trim().is_empty());
+    lane_visible && visibility.allows_record(role_restricted, &server.allowed_role_codes)
+}
+
+fn ensure_in_memory_server(
+    state: &InMemoryState,
+    tenant_id: u64,
+    organization_id: u64,
+    server_id: u64,
+) -> McpResult<()> {
+    if state.servers.values().any(|server| {
+        server.tenant_id == tenant_id
+            && server.organization_id == organization_id
+            && server.id == server_id
+            && server.deleted_at.is_none()
+            && server.lifecycle_status != McpLifecycleStatus::Deleted
+    }) {
+        Ok(())
+    } else {
+        Err(McpServiceError::NotFound(format!("mcp server {server_id}")))
+    }
+}
+
+fn ensure_in_memory_connector(
+    state: &InMemoryState,
+    tenant_id: u64,
+    organization_id: u64,
+    server_id: u64,
+    connector_id: u64,
+) -> McpResult<()> {
+    if state.connectors.values().any(|connector| {
+        connector.tenant_id == tenant_id
+            && connector.organization_id == organization_id
+            && connector.server_id == server_id
+            && connector.id == connector_id
+            && connector.deleted_at.is_none()
+    }) {
+        Ok(())
+    } else {
+        Err(McpServiceError::NotFound(format!(
+            "mcp connector {connector_id}"
+        )))
     }
 }
 

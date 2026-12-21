@@ -7,10 +7,21 @@ use std::collections::BTreeMap;
 
 use crate::validation::{
     descendant_category_ids, normalize_category_attributes, normalize_category_tags,
-    validate_category_placement, validate_category_record, validate_connector_record,
-    validate_cover_ref, validate_icon_ref, validate_screenshot_refs, validate_server_key,
-    validate_server_record, MAX_CATEGORY_DEPTH,
+    validate_capability_key, validate_category_placement, validate_category_record,
+    validate_connector_record, validate_cover_ref, validate_icon_ref, validate_screenshot_refs,
+    validate_server_key, validate_server_record, MAX_CATEGORY_DEPTH,
 };
+
+#[test]
+fn capability_keys_allow_dotted_segments_with_bounded_length() {
+    assert!(validate_capability_key("north.search", "tool_key").is_ok());
+    assert!(validate_capability_key("north.search-v2", "tool_key").is_ok());
+    assert!(validate_capability_key("search", "tool_key").is_ok());
+    assert!(validate_capability_key("north..search", "tool_key").is_err());
+    assert!(validate_capability_key(".north", "tool_key").is_err());
+    assert!(validate_capability_key("North.Search", "tool_key").is_err());
+    assert!(validate_capability_key(&"a".repeat(129), "tool_key").is_err());
+}
 
 #[test]
 fn accepts_drive_icon_ref() {

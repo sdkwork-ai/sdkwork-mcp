@@ -73,8 +73,12 @@ impl SqlxMcpRepository {
 
 #[async_trait]
 impl McpRepository for SqlxMcpRepository {
-    async fn list_servers(&self, tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
-        postgres::list_servers(&self.pool, tenant_id).await
+    async fn list_servers(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<McpServerRecord>> {
+        postgres::list_servers(&self.pool, tenant_id, organization_id).await
     }
 
     async fn list_servers_page(
@@ -174,15 +178,15 @@ impl McpRepository for SqlxMcpRepository {
         .await
     }
 
-    async fn catalog_server_exists(
+    async fn get_catalog_server_by_id(
         &self,
         tenant_id: u64,
         organization_id: u64,
         user_id: u64,
         server_id: u64,
         visibility: &VisibilityFilter,
-    ) -> McpResult<bool> {
-        postgres::catalog_server_exists(
+    ) -> McpResult<Option<McpServerRecord>> {
+        postgres::get_catalog_server_by_id(
             &self.pool,
             tenant_id,
             organization_id,
@@ -225,9 +229,10 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_owned_servers(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         owner_user_id: u64,
     ) -> McpResult<Vec<McpServerRecord>> {
-        postgres::list_owned_servers(&self.pool, tenant_id, owner_user_id).await
+        postgres::list_owned_servers(&self.pool, tenant_id, organization_id, owner_user_id).await
     }
 
     async fn get_server(
@@ -453,30 +458,48 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_connectors(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
     ) -> McpResult<Vec<McpConnectorRecord>> {
-        postgres::list_connectors(&self.pool, tenant_id, server_id).await
+        postgres::list_connectors(&self.pool, tenant_id, organization_id, server_id).await
     }
 
     async fn list_connectors_page(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         keyword: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpConnectorRecord>, i64)> {
-        postgres::list_connectors_page(&self.pool, tenant_id, server_id, keyword, limit, offset)
-            .await
+        postgres::list_connectors_page(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            keyword,
+            limit,
+            offset,
+        )
+        .await
     }
 
     async fn get_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
-        postgres::get_connector(&self.pool, tenant_id, server_id, connector_key).await
+        postgres::get_connector(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            connector_key,
+        )
+        .await
     }
 
     async fn upsert_connector(&self, record: McpConnectorRecord) -> McpResult<McpConnectorRecord> {
@@ -488,11 +511,18 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_connector(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         connector_key: &str,
     ) -> McpResult<McpConnectorRecord> {
-        let removed = postgres::delete_connector(&self.pool, tenant_id, server_id, connector_key)
-            .await?;
+        let removed = postgres::delete_connector(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            connector_key,
+        )
+        .await?;
         self.mark_catalog_dirty();
         Ok(removed)
     }
@@ -500,19 +530,28 @@ impl McpRepository for SqlxMcpRepository {
     async fn list_tools(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpToolRecord>> {
-        postgres::list_tools(&self.pool, tenant_id, server_id, include_disabled).await
+        postgres::list_tools(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            include_disabled,
+        )
+        .await
     }
 
     async fn get_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        postgres::get_tool(&self.pool, tenant_id, server_id, tool_key).await
+        postgres::get_tool(&self.pool, tenant_id, organization_id, server_id, tool_key).await
     }
 
     async fn upsert_tool(&self, record: McpToolRecord) -> McpResult<McpToolRecord> {
@@ -522,28 +561,45 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_tool(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         tool_key: &str,
     ) -> McpResult<McpToolRecord> {
-        postgres::delete_tool(&self.pool, tenant_id, server_id, tool_key).await
+        postgres::delete_tool(&self.pool, tenant_id, organization_id, server_id, tool_key).await
     }
 
     async fn list_resources(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpResourceRecord>> {
-        postgres::list_resources(&self.pool, tenant_id, server_id, include_disabled).await
+        postgres::list_resources(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            include_disabled,
+        )
+        .await
     }
 
     async fn get_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        postgres::get_resource(&self.pool, tenant_id, server_id, resource_key).await
+        postgres::get_resource(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            resource_key,
+        )
+        .await
     }
 
     async fn upsert_resource(&self, record: McpResourceRecord) -> McpResult<McpResourceRecord> {
@@ -553,28 +609,52 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_resource(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         resource_key: &str,
     ) -> McpResult<McpResourceRecord> {
-        postgres::delete_resource(&self.pool, tenant_id, server_id, resource_key).await
+        postgres::delete_resource(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            resource_key,
+        )
+        .await
     }
 
     async fn list_prompts(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         include_disabled: bool,
     ) -> McpResult<Vec<McpPromptRecord>> {
-        postgres::list_prompts(&self.pool, tenant_id, server_id, include_disabled).await
+        postgres::list_prompts(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            include_disabled,
+        )
+        .await
     }
 
     async fn get_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        postgres::get_prompt(&self.pool, tenant_id, server_id, prompt_key).await
+        postgres::get_prompt(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            prompt_key,
+        )
+        .await
     }
 
     async fn upsert_prompt(&self, record: McpPromptRecord) -> McpResult<McpPromptRecord> {
@@ -584,10 +664,18 @@ impl McpRepository for SqlxMcpRepository {
     async fn delete_prompt(
         &self,
         tenant_id: u64,
+        organization_id: u64,
         server_id: u64,
         prompt_key: &str,
     ) -> McpResult<McpPromptRecord> {
-        postgres::delete_prompt(&self.pool, tenant_id, server_id, prompt_key).await
+        postgres::delete_prompt(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            server_id,
+            prompt_key,
+        )
+        .await
     }
 
     async fn list_invocations(

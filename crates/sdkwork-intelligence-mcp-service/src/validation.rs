@@ -12,7 +12,11 @@ use crate::{McpResult, McpServiceError};
 
 const SERVER_KEY_PATTERN: &str = r"^mcp\.[a-z0-9_-]+(\.[a-z0-9_-]+)*$";
 const ENTITY_KEY_PATTERN: &str = r"^[a-z0-9][a-z0-9_-]{1,127}$";
+/// Tool/resource/prompt keys are dotted capability keys (`north.search`).
+const CAPABILITY_KEY_PATTERN: &str =
+    r"^[a-z0-9][a-z0-9_-]{0,63}(\.[a-z0-9][a-z0-9_-]{0,63})*$";
 const ROLE_CODE_PATTERN: &str = r"^[a-z][a-z0-9_.-]{0,127}$";
+const MAX_CAPABILITY_KEY_LENGTH: usize = 128;
 
 /// Deepest supported taxonomy level (a root category is level 1).
 pub const MAX_CATEGORY_DEPTH: usize = 5;
@@ -239,6 +243,20 @@ pub fn validate_entity_key(value: &str, field: &str) -> McpResult<()> {
     Ok(())
 }
 
+pub fn validate_capability_key(value: &str, field: &str) -> McpResult<()> {
+    let normalized = trim(value);
+    let valid = normalized.len() <= MAX_CAPABILITY_KEY_LENGTH
+        && regex_lite::Regex::new(CAPABILITY_KEY_PATTERN)
+            .map_err(|error| McpServiceError::Repository(error.to_string()))?
+            .is_match(&normalized);
+    if !valid {
+        return Err(McpServiceError::InvalidArgument(format!(
+            "{field} must match {CAPABILITY_KEY_PATTERN} and be at most {MAX_CAPABILITY_KEY_LENGTH} characters: {value}"
+        )));
+    }
+    Ok(())
+}
+
 pub fn validate_icon_ref(icon_ref: &str) -> McpResult<()> {
     let normalized = trim(icon_ref);
     if is_blank(Some(&normalized)) {
@@ -394,7 +412,7 @@ pub fn validate_connector_record(record: &McpConnectorRecord) -> McpResult<()> {
 }
 
 pub fn validate_tool_record(record: &McpToolRecord) -> McpResult<()> {
-    validate_entity_key(record.tool_key.as_str(), "tool_key")?;
+    validate_capability_key(record.tool_key.as_str(), "tool_key")?;
     if is_blank(Some(trim(record.name.as_str()).as_str())) {
         return Err(McpServiceError::InvalidArgument(
             "tool name must not be empty".to_string(),
@@ -410,7 +428,7 @@ pub fn validate_tool_record(record: &McpToolRecord) -> McpResult<()> {
 }
 
 pub fn validate_resource_record(record: &McpResourceRecord) -> McpResult<()> {
-    validate_entity_key(record.resource_key.as_str(), "resource_key")?;
+    validate_capability_key(record.resource_key.as_str(), "resource_key")?;
     if is_blank(Some(trim(record.uri.as_str()).as_str())) {
         return Err(McpServiceError::InvalidArgument(
             "resource uri must not be empty".to_string(),
@@ -425,7 +443,7 @@ pub fn validate_resource_record(record: &McpResourceRecord) -> McpResult<()> {
 }
 
 pub fn validate_prompt_record(record: &McpPromptRecord) -> McpResult<()> {
-    validate_entity_key(record.prompt_key.as_str(), "prompt_key")?;
+    validate_capability_key(record.prompt_key.as_str(), "prompt_key")?;
     if is_blank(Some(trim(record.name.as_str()).as_str())) {
         return Err(McpServiceError::InvalidArgument(
             "prompt name must not be empty".to_string(),
@@ -491,7 +509,7 @@ pub fn validate_invocation_kind(kind: McpInvocationKind) -> McpResult<()> {
 pub fn validate_invocation_target_key(kind: McpInvocationKind, target_key: &str) -> McpResult<()> {
     match kind {
         McpInvocationKind::Tool | McpInvocationKind::Prompt => {
-            validate_entity_key(target_key, "target_key")
+            validate_capability_key(target_key, "target_key")
         }
         McpInvocationKind::Resource => {
             if is_blank(Some(trim(target_key).as_str())) {

@@ -319,8 +319,9 @@ const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
 
 /// Admin connector page for one server.
 ///
-/// `$1` is the tenant, `$2` the server id, `$3` the lowercased keyword pattern
-/// and `$4`/`$5` the page window. `COUNT(*) OVER()` runs after the filters, so
+/// `$1` is the tenant, `$2` the server id, `$3` the resolved organization,
+/// `$4` the lowercased keyword pattern and `$5`/`$6` the page window.
+/// `COUNT(*) OVER()` runs after the filters, so
 /// the window total is the filtered count while `LIMIT`/`OFFSET` return one
 /// page; the keyword matches `connector_key` like the in-memory filter it
 /// replaces.
@@ -332,10 +333,11 @@ const CONNECTOR_PAGE_SQL: &str = r#"
         created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_connector
-    WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL AND lifecycle_status <> 4
-      AND ($3::text IS NULL OR LOWER(connector_key) LIKE $3)
+    WHERE tenant_id = $1 AND server_id = $2 AND organization_id = $3
+      AND deleted_at IS NULL AND lifecycle_status <> 4
+      AND ($4::text IS NULL OR LOWER(connector_key) LIKE $4)
     ORDER BY created_at DESC, id DESC
-    LIMIT $4 OFFSET $5
+    LIMIT $5 OFFSET $6
 "#;
 
 /// Selected columns of one marketplace catalog entry, alias `entry`.
@@ -548,18 +550,18 @@ fn catalog_server_get_sql() -> String {
     )
 }
 
-/// Catalog server existence by id: the same lifecycle gate and caller scope as
+/// Catalog server lookup by id: the same lifecycle gate and caller scope as
 /// [`catalog_server_get_sql`], narrowed to one `id` so an app-facing
-/// sub-resource read cannot reach a parent server the catalog hides.
+/// sub-resource read cannot reach a parent server the catalog hides and can
+/// resolve the parent server's owning organization for its child query.
 ///
 /// `$1` is the tenant, `$2` the caller's organization id, `$3` the caller's
 /// user id, `$4` the server id, `$5` the tenant policy switch and `$6` the
-/// caller's role scope. `SELECT 1` keeps the guard a pure existence probe: the
-/// caller needs a boolean, not the row.
-fn catalog_server_exists_sql() -> String {
+/// caller's role scope.
+fn catalog_server_get_by_id_sql() -> String {
     format!(
         r#"
-        SELECT 1
+        SELECT {SERVER_SELECT}
         FROM ai_mcp_server
         WHERE tenant_id = $1 AND {CATALOG_VISIBLE_FILTER}
           AND {}
@@ -1343,7 +1345,7 @@ pub async fn get_category(
         FROM ai_mcp_server_category
         WHERE tenant_id IN (0, $1) AND organization_id IN (0, $3)
           AND category_code = $2 AND deleted_at IS NULL
-        ORDER BY tenant_id DESC
+        ORDER BY (tenant_id = $1) DESC, (organization_id = $3) DESC
         LIMIT 1
         "#
     );
@@ -1694,17 +1696,22 @@ pub fn build_mcp_catalog_cache(
     (cache, refresher)
 }
 
-pub async fn list_servers(pool: &PgPool, tenant_id: u64) -> McpResult<Vec<McpServerRecord>> {
+pub async fn list_servers(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+) -> McpResult<Vec<McpServerRecord>> {
     let query = format!(
         r#"
         SELECT {SERVER_SELECT}
         FROM ai_mcp_server
-        WHERE tenant_id = $1 AND {ACTIVE_ENTITY_FILTER}
+        WHERE tenant_id = $1 AND organization_id = $2 AND {ACTIVE_ENTITY_FILTER}
         ORDER BY created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -1935,18 +1942,21 @@ pub async fn list_catalog_servers_page(
 pub async fn list_owned_servers(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     owner_user_id: u64,
 ) -> McpResult<Vec<McpServerRecord>> {
     let query = format!(
         r#"
         SELECT {SERVER_SELECT}
         FROM ai_mcp_server
-        WHERE tenant_id = $1 AND owner_user_id = $2 AND {ACTIVE_ENTITY_FILTER}
+        WHERE tenant_id = $1 AND organization_id = $2 AND owner_user_id = $3
+          AND {ACTIVE_ENTITY_FILTER}
         ORDER BY updated_at DESC, server_key ASC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
+        .bind(organization_id as i64)
         .bind(owner_user_id as i64)
         .fetch_all(pool)
         .await
@@ -2008,21 +2018,22 @@ pub async fn get_catalog_server(
     row.as_ref().map(row_to_server).transpose()
 }
 
-/// True when `server_id` is catalog-visible to the caller.
+/// Catalog-visible server by id.
 ///
 /// The read mirrors [`get_catalog_server`] by id, so the parent check of an
 /// app-facing sub-resource operation applies the same lifecycle gate and
-/// visibility scope as the catalog list. Admin reads keep using
-/// [`get_server_by_id`], which stays unscoped on purpose.
-pub async fn catalog_server_exists(
+/// visibility scope as the catalog list. The returned record also supplies the
+/// parent server's owning organization for the child query. Admin reads keep
+/// using [`get_server_by_id`], which binds the caller's exact scope.
+pub async fn get_catalog_server_by_id(
     pool: &PgPool,
     tenant_id: u64,
     organization_id: u64,
     user_id: u64,
     server_id: u64,
     visibility: &VisibilityFilter,
-) -> McpResult<bool> {
-    let query = catalog_server_exists_sql();
+) -> McpResult<Option<McpServerRecord>> {
+    let query = catalog_server_get_by_id_sql();
     let row = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(organization_id as i64)
@@ -2033,7 +2044,7 @@ pub async fn catalog_server_exists(
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    Ok(row.is_some())
+    row.as_ref().map(row_to_server).transpose()
 }
 
 pub async fn get_server_by_id(
@@ -2357,19 +2368,22 @@ pub async fn delete_server(
 pub async fn list_connectors(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
 ) -> McpResult<Vec<McpConnectorRecord>> {
     let query = format!(
         r#"
         SELECT {CONNECTOR_SELECT}
         FROM ai_mcp_connector
-        WHERE tenant_id = $1 AND server_id = $2 AND {ACTIVE_ENTITY_FILTER}
+        WHERE tenant_id = $1 AND server_id = $2 AND organization_id = $3
+          AND {ACTIVE_ENTITY_FILTER}
         ORDER BY created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2381,6 +2395,7 @@ pub async fn list_connectors(
 pub async fn list_connectors_page(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     keyword: Option<&str>,
     limit: i64,
@@ -2389,6 +2404,7 @@ pub async fn list_connectors_page(
     let rows = sqlx::query(CONNECTOR_PAGE_SQL)
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .bind(keyword_like_pattern(keyword))
         .bind(limit)
         .bind(offset)
@@ -2400,6 +2416,7 @@ pub async fn list_connectors_page(
         total = sqlx::query(CONNECTOR_PAGE_SQL)
             .bind(tenant_id as i64)
             .bind(server_id as i64)
+            .bind(organization_id as i64)
             .bind(keyword_like_pattern(keyword))
             .bind(1_i64)
             .bind(0_i64)
@@ -2417,6 +2434,7 @@ pub async fn list_connectors_page(
 pub async fn get_connector(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     connector_key: &str,
 ) -> McpResult<McpConnectorRecord> {
@@ -2424,7 +2442,8 @@ pub async fn get_connector(
         r#"
         SELECT {CONNECTOR_SELECT}
         FROM ai_mcp_connector
-        WHERE tenant_id = $1 AND server_id = $2 AND connector_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND connector_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
@@ -2432,6 +2451,7 @@ pub async fn get_connector(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(connector_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2457,9 +2477,12 @@ pub async fn upsert_connector(
             transport, endpoint_url, command_ref, args_json, env_schema_json, auth_type,
             secret_ref, timeout_ms, retry_policy_json, config_hash, lifecycle_status, version,
             created_by, updated_by
-        ) VALUES (
+        ) SELECT
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
             $19, $20, $21
+        WHERE EXISTS (
+            SELECT 1 FROM ai_mcp_server
+            WHERE tenant_id = $3 AND organization_id = $4 AND id = $5 AND deleted_at IS NULL
         )
         ON CONFLICT (tenant_id, server_id, connector_key) DO UPDATE SET
             publish_status = EXCLUDED.publish_status,
@@ -2516,6 +2539,7 @@ pub async fn upsert_connector(
 pub async fn delete_connector(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     connector_key: &str,
 ) -> McpResult<McpConnectorRecord> {
@@ -2523,7 +2547,8 @@ pub async fn delete_connector(
         r#"
         UPDATE ai_mcp_connector
         SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND server_id = $2 AND connector_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND connector_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         RETURNING {CONNECTOR_SELECT}
         "#
     );
@@ -2531,6 +2556,7 @@ pub async fn delete_connector(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(connector_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2562,7 +2588,8 @@ fn tool_list_sql(include_disabled: bool) -> String {
         r#"
         SELECT {TOOL_SELECT}
         FROM ai_mcp_tool
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        WHERE tenant_id = $1 AND server_id = $2 AND organization_id = $3
+          AND deleted_at IS NULL{enabled_gate}
         ORDER BY sort_weight ASC, created_at DESC, id DESC
         "#
     )
@@ -2571,6 +2598,7 @@ fn tool_list_sql(include_disabled: bool) -> String {
 pub async fn list_tools(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     include_disabled: bool,
 ) -> McpResult<Vec<McpToolRecord>> {
@@ -2578,6 +2606,7 @@ pub async fn list_tools(
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2587,6 +2616,7 @@ pub async fn list_tools(
 pub async fn get_tool(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     tool_key: &str,
 ) -> McpResult<McpToolRecord> {
@@ -2594,7 +2624,8 @@ pub async fn get_tool(
         r#"
         SELECT {TOOL_SELECT}
         FROM ai_mcp_tool
-        WHERE tenant_id = $1 AND server_id = $2 AND tool_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND tool_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
@@ -2602,6 +2633,7 @@ pub async fn get_tool(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(tool_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2625,9 +2657,16 @@ pub async fn upsert_tool(pool: &PgPool, record: McpToolRecord) -> McpResult<McpT
             description, input_schema_json, output_schema_json, risk_level, requires_approval,
             enabled, lifecycle_status, rate_limit_policy_json, schema_hash, sort_weight, version,
             created_by, updated_by
-        ) VALUES (
+        ) SELECT
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
             $19, $20, $21
+        WHERE EXISTS (
+            SELECT 1 FROM ai_mcp_server
+            WHERE tenant_id = $3 AND organization_id = $4 AND id = $5 AND deleted_at IS NULL
+        ) AND EXISTS (
+            SELECT 1 FROM ai_mcp_connector
+            WHERE tenant_id = $3 AND organization_id = $4 AND server_id = $5 AND id = $6
+              AND deleted_at IS NULL
         )
         ON CONFLICT (tenant_id, server_id, tool_key) DO UPDATE SET
             connector_id = EXCLUDED.connector_id,
@@ -2684,6 +2723,7 @@ pub async fn upsert_tool(pool: &PgPool, record: McpToolRecord) -> McpResult<McpT
 pub async fn delete_tool(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     tool_key: &str,
 ) -> McpResult<McpToolRecord> {
@@ -2691,7 +2731,8 @@ pub async fn delete_tool(
         r#"
         UPDATE ai_mcp_tool
         SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND server_id = $2 AND tool_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND tool_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         RETURNING {TOOL_SELECT}
         "#
     );
@@ -2699,6 +2740,7 @@ pub async fn delete_tool(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(tool_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2730,7 +2772,8 @@ fn resource_list_sql(include_disabled: bool) -> String {
         r#"
         SELECT {RESOURCE_SELECT}
         FROM ai_mcp_resource
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        WHERE tenant_id = $1 AND server_id = $2 AND organization_id = $3
+          AND deleted_at IS NULL{enabled_gate}
         ORDER BY created_at DESC, id DESC
         "#
     )
@@ -2739,6 +2782,7 @@ fn resource_list_sql(include_disabled: bool) -> String {
 pub async fn list_resources(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     include_disabled: bool,
 ) -> McpResult<Vec<McpResourceRecord>> {
@@ -2746,6 +2790,7 @@ pub async fn list_resources(
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2755,6 +2800,7 @@ pub async fn list_resources(
 pub async fn get_resource(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     resource_key: &str,
 ) -> McpResult<McpResourceRecord> {
@@ -2762,7 +2808,8 @@ pub async fn get_resource(
         r#"
         SELECT {RESOURCE_SELECT}
         FROM ai_mcp_resource
-        WHERE tenant_id = $1 AND server_id = $2 AND resource_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND resource_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
@@ -2770,6 +2817,7 @@ pub async fn get_resource(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(resource_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2791,7 +2839,15 @@ pub async fn upsert_resource(
             id, uuid, tenant_id, organization_id, server_id, connector_id, resource_key, uri,
             name, description, mime_type, enabled, lifecycle_status, version, created_by,
             updated_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        ) SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
+        WHERE EXISTS (
+            SELECT 1 FROM ai_mcp_server
+            WHERE tenant_id = $3 AND organization_id = $4 AND id = $5 AND deleted_at IS NULL
+        ) AND EXISTS (
+            SELECT 1 FROM ai_mcp_connector
+            WHERE tenant_id = $3 AND organization_id = $4 AND server_id = $5 AND id = $6
+              AND deleted_at IS NULL
+        )
         ON CONFLICT (tenant_id, server_id, resource_key) DO UPDATE SET
             connector_id = EXCLUDED.connector_id,
             uri = EXCLUDED.uri,
@@ -2837,6 +2893,7 @@ pub async fn upsert_resource(
 pub async fn delete_resource(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     resource_key: &str,
 ) -> McpResult<McpResourceRecord> {
@@ -2844,7 +2901,8 @@ pub async fn delete_resource(
         r#"
         UPDATE ai_mcp_resource
         SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND server_id = $2 AND resource_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND resource_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         RETURNING {RESOURCE_SELECT}
         "#
     );
@@ -2852,6 +2910,7 @@ pub async fn delete_resource(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(resource_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2883,7 +2942,8 @@ fn prompt_list_sql(include_disabled: bool) -> String {
         r#"
         SELECT {PROMPT_SELECT}
         FROM ai_mcp_prompt
-        WHERE tenant_id = $1 AND server_id = $2 AND deleted_at IS NULL{enabled_gate}
+        WHERE tenant_id = $1 AND server_id = $2 AND organization_id = $3
+          AND deleted_at IS NULL{enabled_gate}
         ORDER BY created_at DESC, id DESC
         "#
     )
@@ -2892,6 +2952,7 @@ fn prompt_list_sql(include_disabled: bool) -> String {
 pub async fn list_prompts(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     include_disabled: bool,
 ) -> McpResult<Vec<McpPromptRecord>> {
@@ -2899,6 +2960,7 @@ pub async fn list_prompts(
     let rows = sqlx::query(sqlx::AssertSqlSafe(query.as_str()))
         .bind(tenant_id as i64)
         .bind(server_id as i64)
+        .bind(organization_id as i64)
         .fetch_all(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2908,6 +2970,7 @@ pub async fn list_prompts(
 pub async fn get_prompt(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     prompt_key: &str,
 ) -> McpResult<McpPromptRecord> {
@@ -2915,7 +2978,8 @@ pub async fn get_prompt(
         r#"
         SELECT {PROMPT_SELECT}
         FROM ai_mcp_prompt
-        WHERE tenant_id = $1 AND server_id = $2 AND prompt_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND prompt_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         LIMIT 1
         "#
     );
@@ -2923,6 +2987,7 @@ pub async fn get_prompt(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(prompt_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -2943,7 +3008,15 @@ pub async fn upsert_prompt(pool: &PgPool, record: McpPromptRecord) -> McpResult<
             id, uuid, tenant_id, organization_id, server_id, connector_id, prompt_key, name,
             description, arguments_schema_json, enabled, lifecycle_status, version, created_by,
             updated_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        ) SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+        WHERE EXISTS (
+            SELECT 1 FROM ai_mcp_server
+            WHERE tenant_id = $3 AND organization_id = $4 AND id = $5 AND deleted_at IS NULL
+        ) AND EXISTS (
+            SELECT 1 FROM ai_mcp_connector
+            WHERE tenant_id = $3 AND organization_id = $4 AND server_id = $5 AND id = $6
+              AND deleted_at IS NULL
+        )
         ON CONFLICT (tenant_id, server_id, prompt_key) DO UPDATE SET
             connector_id = EXCLUDED.connector_id,
             name = EXCLUDED.name,
@@ -2987,6 +3060,7 @@ pub async fn upsert_prompt(pool: &PgPool, record: McpPromptRecord) -> McpResult<
 pub async fn delete_prompt(
     pool: &PgPool,
     tenant_id: u64,
+    organization_id: u64,
     server_id: u64,
     prompt_key: &str,
 ) -> McpResult<McpPromptRecord> {
@@ -2994,7 +3068,8 @@ pub async fn delete_prompt(
         r#"
         UPDATE ai_mcp_prompt
         SET lifecycle_status = 4, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE tenant_id = $1 AND server_id = $2 AND prompt_key = $3 AND deleted_at IS NULL
+        WHERE tenant_id = $1 AND server_id = $2 AND prompt_key = $3
+          AND organization_id = $4 AND deleted_at IS NULL
         RETURNING {PROMPT_SELECT}
         "#
     );
@@ -3002,6 +3077,7 @@ pub async fn delete_prompt(
         .bind(tenant_id as i64)
         .bind(server_id as i64)
         .bind(prompt_key)
+        .bind(organization_id as i64)
         .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
@@ -3118,8 +3194,18 @@ pub async fn append_invocation(
             id, uuid, tenant_id, organization_id, user_id, server_id, connector_id,
             invocation_kind, target_key, request_id, trace_id, idempotency_key, request_json,
             response_json, status, error_message, duration_ms
-        ) VALUES (
+        ) SELECT
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+        WHERE EXISTS (
+            SELECT 1 FROM ai_mcp_server
+            WHERE tenant_id = $3 AND organization_id = $4 AND id = $6 AND deleted_at IS NULL
+        ) AND (
+            $7::bigint IS NULL
+            OR EXISTS (
+                SELECT 1 FROM ai_mcp_connector
+                WHERE tenant_id = $3 AND organization_id = $4 AND server_id = $6 AND id = $7
+                  AND deleted_at IS NULL
+            )
         )
         RETURNING {INVOCATION_SELECT}
         "#
@@ -3142,10 +3228,13 @@ pub async fn append_invocation(
         .bind(&record.status)
         .bind(&record.error_message)
         .bind(record.duration_ms.map(|value| value as i32))
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
         .map_err(map_sqlx)?;
-    row_to_invocation(&row)
+    row.as_ref()
+        .map(row_to_invocation)
+        .transpose()?
+        .ok_or_else(|| McpServiceError::NotFound(format!("mcp server {}", record.server_id)))
 }
 
 /// Curated MCP shelves of one scope, each with its members in curation order.
@@ -3175,7 +3264,7 @@ const FEATURED_SHELF_ADMIN_SQL: &str = r#"
            allowed_role_codes_json::text AS allowed_role_codes_json
     FROM mcp_featured_shelf
     WHERE tenant_id = $1 AND scope = $2
-      AND organization_id IN (0, $3) AND lifecycle_status = 1
+      AND organization_id = $3 AND lifecycle_status = 1
     ORDER BY sort_order ASC, created_at DESC, id DESC
 "#;
 
@@ -3186,7 +3275,7 @@ const FEATURED_SHELF_MEMBER_SQL: &str = r#"
     FROM mcp_featured_shelf_item AS item
     JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
     WHERE shelf.tenant_id = $1 AND shelf.scope = $2
-      AND shelf.organization_id IN (0, $3)
+      AND shelf.organization_id = $3
       AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
     ORDER BY item.sort_order ASC, item.created_at DESC, item.id DESC
 "#;
@@ -3608,12 +3697,12 @@ mod tests {
     /// by-key catalog read, on the same bind parameters, or a known
     /// `server_id` reaches the tools/resources/prompts of a hidden server.
     #[test]
-    fn catalog_server_exists_scopes_visibility_to_the_caller() {
-        let exists = normalized(&catalog_server_exists_sql());
+    fn catalog_server_get_by_id_scopes_visibility_to_the_caller() {
+        let by_id = normalized(&catalog_server_get_by_id_sql());
         let get = normalized(&catalog_server_get_sql());
         let scope = normalized(&catalog_visibility_scope("$2", "$3"));
 
-        for statement in [&exists, &get] {
+        for statement in [&by_id, &get] {
             assert!(statement.contains(&scope));
             assert!(statement.contains(&normalized(CATALOG_VISIBLE_FILTER)));
             assert!(!statement.contains(&normalized(ACTIVE_ENTITY_FILTER)));
@@ -3622,8 +3711,8 @@ mod tests {
             assert!(statement.contains("owner_user_id = $3"));
         }
 
-        assert!(exists.contains("SELECT 1"));
-        assert!(exists.contains("id = $4"));
+        assert!(by_id.contains("id = $4"));
+        assert!(by_id.contains(&normalized(SERVER_SELECT)));
         assert!(get.contains("server_key = $4"));
         assert!(get.contains(&normalized(SERVER_SELECT)));
     }
@@ -3837,11 +3926,12 @@ mod tests {
         let sql = normalized(CONNECTOR_PAGE_SQL);
         assert!(sql.contains("COUNT(*) OVER()"));
         assert!(sql.contains(LIST_TOTAL_SQL_COLUMN));
-        assert!(sql.contains("LIMIT $4 OFFSET $5"));
+        assert!(sql.contains("LIMIT $5 OFFSET $6"));
         assert!(sql.contains("tenant_id = $1"));
         assert!(sql.contains("server_id = $2"));
+        assert!(sql.contains("organization_id = $3"));
         assert!(sql.contains(ACTIVE_ENTITY_FILTER));
-        assert!(sql.contains("($3::text IS NULL OR LOWER(connector_key) LIKE $3)"));
+        assert!(sql.contains("($4::text IS NULL OR LOWER(connector_key) LIKE $4)"));
         assert!(sql.contains("ORDER BY created_at DESC, id DESC"));
         assert!(sql.contains(&normalized(CONNECTOR_SELECT)));
     }
@@ -4423,11 +4513,17 @@ mod tests {
     fn tenant_global_catalog_fallback_declaration_is_allowlisted() {
         let declaration = include_str!("../../../specs/organization-global-fallback.json");
         assert!(declaration.contains("\"kind\": \"sdkwork.organization-global-fallback\""));
-        assert_eq!(declaration.matches("\"domain\": \"base-data\"").count(), 3);
-        assert_eq!(declaration.matches("\"readOnly\": true").count(), 3);
+        assert_eq!(declaration.matches("\"domain\": \"base-data\"").count(), 2);
+        assert_eq!(declaration.matches("\"readOnly\": true").count(), 2);
         assert!(!declaration.contains("\"readOnly\": false"));
+        assert!(!declaration.contains("list_featured_shelves"));
+        assert!(!declaration.contains("mcp_featured_shelf"));
         assert!(declaration.contains(
             "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
         ));
+        for sql in [FEATURED_SHELF_ADMIN_SQL, FEATURED_SHELF_MEMBER_SQL] {
+            assert!(sql.contains("organization_id = $3"));
+            assert!(!sql.contains("organization_id IN (0, $3)"));
+        }
     }
 }
