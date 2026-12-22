@@ -371,27 +371,37 @@ const CATALOG_ENTRY_SELECT: &str = r#"
 /// nesting never runs a query per entry. `$1` is the tenant.
 const CATALOG_ENTRY_SERVERS_SQL: &str = r#"
     SELECT
-        entry_id, server_key, server_name, url, transport, command_ref, args_json,
-        headers_json, env_json, oauth_resource, oauth_token_env, credential_bindings_json,
-        header_credential_bindings_json, sort_order
-    FROM ai_mcp_catalog_server
-    WHERE tenant_id = $1
-      AND entry_id = ANY($2::bigint[])
-      AND deleted_at IS NULL
-      AND lifecycle_status = 1
-    ORDER BY entry_id ASC, sort_order ASC, server_key ASC
+        server.entry_id, server.server_key, server.server_name, server.url, server.transport,
+        server.command_ref, server.args_json, server.headers_json, server.env_json,
+        server.oauth_resource, server.oauth_token_env, server.credential_bindings_json,
+        server.header_credential_bindings_json, server.sort_order
+    FROM ai_mcp_catalog_server AS server
+    JOIN ai_mcp_catalog_entry AS entry
+      ON entry.id = server.entry_id
+     AND entry.tenant_id = server.tenant_id
+     AND entry.organization_id = server.organization_id
+    WHERE server.tenant_id = $1
+      AND server.entry_id = ANY($2::bigint[])
+      AND server.deleted_at IS NULL
+      AND server.lifecycle_status = 1
+    ORDER BY server.entry_id ASC, server.sort_order ASC, server.server_key ASC
 "#;
 
 /// Guided prompts of a catalog entry page, batched exactly like
 /// [`CATALOG_ENTRY_SERVERS_SQL`].
 const CATALOG_ENTRY_PROMPTS_SQL: &str = r#"
-    SELECT entry_id, prompt_key, server_key, title, "text", sort_order
-    FROM ai_mcp_catalog_prompt
-    WHERE tenant_id = $1
-      AND entry_id = ANY($2::bigint[])
-      AND deleted_at IS NULL
-      AND lifecycle_status = 1
-    ORDER BY entry_id ASC, sort_order ASC, prompt_key ASC
+    SELECT prompt.entry_id, prompt.prompt_key, prompt.server_key, prompt.title, prompt."text",
+           prompt.sort_order
+    FROM ai_mcp_catalog_prompt AS prompt
+    JOIN ai_mcp_catalog_entry AS entry
+      ON entry.id = prompt.entry_id
+     AND entry.tenant_id = prompt.tenant_id
+     AND entry.organization_id = prompt.organization_id
+    WHERE prompt.tenant_id = $1
+      AND prompt.entry_id = ANY($2::bigint[])
+      AND prompt.deleted_at IS NULL
+      AND prompt.lifecycle_status = 1
+    ORDER BY prompt.entry_id ASC, prompt.sort_order ASC, prompt.prompt_key ASC
 "#;
 
 /// Published catalog entry page for the application marketplace.
@@ -4252,7 +4262,8 @@ mod tests {
             assert!(sql.contains("entry_id = ANY($2::bigint[])"));
             assert!(sql.contains("deleted_at IS NULL"));
             assert!(sql.contains("lifecycle_status = 1"));
-            assert!(sql.contains("ORDER BY entry_id ASC"));
+            assert!(sql.contains("ORDER BY server.entry_id ASC") || sql.contains("ORDER BY prompt.entry_id ASC"));
+            assert!(sql.contains("entry.organization_id = server.organization_id") || sql.contains("entry.organization_id = prompt.organization_id"));
         }
         assert!(CATALOG_ENTRY_SERVERS_SQL.contains("header_credential_bindings_json"));
         assert!(CATALOG_ENTRY_SERVERS_SQL.contains("command_ref"));
