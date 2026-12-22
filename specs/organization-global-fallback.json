@@ -10,36 +10,17 @@
       "domain": "base-data",
       "readOnly": true,
       "operations": [
-        "infrastructure.sql.mcp.list_categories",
-        "infrastructure.sql.mcp.list_categories_page",
-        "infrastructure.sql.mcp.list_catalog_categories",
-        "infrastructure.sql.mcp.list_catalog_categories_page",
-        "infrastructure.sql.mcp.get_category"
-      ],
-      "resources": [
-        "ai_mcp_server_category"
-      ],
-      "sources": [
-        "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
-      ],
-      "fallbackRule": "Read-only MCP category taxonomy registry fallback. Category listings and category label resolution read the caller's organization_id category rows together with the tenant-global organization_id = 0 category rows of the verified tenant and the platform-global tenant_id = 0 / organization_id = 0 category tier; tenant_id remains bound to the verified tenant for tenant-owned rows. A single-row or per-code label lookup resolves deterministically in caller-organization → tenant-global → platform order and returns one row. This covers the read-only ai_mcp_server_category taxonomy only: category update/move/status/delete writes target only the caller's own tenant+organization row and never update shared fallback rows; category POST creates or updates only that own row; MCP servers, connectors, tools, prompts, visibility grants, featured shelves and invocation records bind the resolved scope exactly and never use this fallback."
-    },
-    {
-      "domain": "base-data",
-      "readOnly": true,
-      "operations": [
         "infrastructure.sql.mcp.list_catalog_entries",
         "infrastructure.sql.mcp.get_catalog_entry",
         "infrastructure.sql.mcp.load_catalog_entries"
       ],
       "resources": [
-        "ai_mcp_catalog_entry",
-        "ai_mcp_server_category"
+        "ai_mcp_catalog_entry"
       ],
       "sources": [
         "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
       ],
-      "fallbackRule": "Read-only MCP catalog-entry fallback. Catalog list and by-key reads return the caller's organization_id catalog entries together with the tenant-global organization_id = 0 published entries of the verified tenant; tenant_id remains bound to the verified tenant. The category label of an entry is resolved through the declared read-only ai_mcp_server_category taxonomy tier. This covers the published ai_mcp_catalog_entry catalog definitions only; entry writes, catalog servers/prompts, connectors, tools, visibility grants and invocation records bind the resolved scope exactly and never use this fallback."
+      "fallbackRule": "Read-only MCP catalog-entry fallback. Catalog list and by-key reads return the caller's organization_id catalog entries together with the tenant-global organization_id = 0 published entries of the verified tenant; tenant_id remains bound to the verified tenant. The category label of an entry is joined from the same exact (tenant_id, organization_id) scope of that entry and never through a fallback catalog tier. This covers the published ai_mcp_catalog_entry catalog definitions only; entry writes, catalog servers/prompts, connectors, tools, visibility grants and invocation records bind the resolved scope exactly and never use this fallback."
     }
   ]
 }

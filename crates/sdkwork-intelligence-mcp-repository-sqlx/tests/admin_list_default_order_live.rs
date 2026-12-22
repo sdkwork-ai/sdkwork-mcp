@@ -1474,7 +1474,7 @@ async fn child_queries_and_deletes_bind_the_resolved_organization() {
 }
 
 #[tokio::test]
-async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
+async fn categories_bind_the_exact_organization_lane() {
     let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
         return;
     };
@@ -1530,7 +1530,7 @@ async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
     let own = service
         .get_category(TENANT, 42, "shared-cat")
         .await
-        .expect("organization category wins over shared fallback");
+        .expect("organization reads its own category");
     assert_eq!(own.id, 204);
     assert_eq!(own.organization_id, 42);
     assert_eq!(own.name, "Org 42 category");
@@ -1538,16 +1538,29 @@ async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
     let tenant_level = service
         .get_category(TENANT, 0, "shared-cat")
         .await
-        .expect("tenant-global category wins over platform tier");
+        .expect("tenant login reads the tenant-global category");
     assert_eq!(tenant_level.id, 202);
     assert_eq!(tenant_level.name, "Tenant-global category");
 
-    let fallback = service
-        .get_category(TENANT, 42, "global-only")
+    assert!(matches!(
+        service.get_category(TENANT, 42, "global-only").await,
+        Err(McpServiceError::NotFound(_))
+    ));
+    let listed = service
+        .list_categories(TENANT, 42)
         .await
-        .expect("declared read-only fallback is readable");
-    assert_eq!(fallback.id, 203);
-    assert_eq!(fallback.organization_id, 0);
+        .expect("list organization categories");
+    assert!(listed.iter().all(|category| category.organization_id == 42));
+    assert!(listed.iter().any(|category| category.id == 204));
+    assert!(!listed.iter().any(|category| category.id == 201 || category.id == 202));
+    let tenant_listed = service
+        .list_categories(TENANT, 0)
+        .await
+        .expect("list tenant-global categories");
+    assert!(tenant_listed
+        .iter()
+        .all(|category| category.organization_id == 0));
+    assert!(!tenant_listed.iter().any(|category| category.id == 201 || category.id == 204));
 
     let update_error = service
         .update_category(
@@ -1560,13 +1573,13 @@ async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
             },
         )
         .await
-        .expect_err("a shared fallback row is not writable from an organization lane");
+        .expect_err("another scope's category is not writable from an organization lane");
     assert!(matches!(update_error, McpServiceError::NotFound(_)));
     let fallback_name: String =
         sqlx::query_scalar("SELECT name FROM ai_mcp_server_category WHERE id = 203")
             .fetch_one(&pool)
             .await
-            .expect("read shared fallback after denied update");
+        .expect("read tenant-global category after denied update");
     assert_eq!(fallback_name, "Global only");
 
     let mut override_record = own.clone();
@@ -1580,19 +1593,19 @@ async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
     let saved = service
         .upsert_category(override_record)
         .await
-        .expect("POST creates the caller's own override without updating the shared row");
+        .expect("POST creates the caller's own category without updating another scope");
     assert_eq!(saved.organization_id, 42);
     assert_eq!(saved.name, "Org 42 override");
     let fallback_name: String =
         sqlx::query_scalar("SELECT name FROM ai_mcp_server_category WHERE id = 203")
             .fetch_one(&pool)
             .await
-            .expect("reread shared fallback after own override");
+        .expect("reread tenant-global category after own create");
     assert_eq!(fallback_name, "Global only");
     let reread = service
         .get_category(TENANT, 42, "global-only")
         .await
-        .expect("organization override is now the primary tier");
+        .expect("organization category is readable in its own lane");
     assert_eq!(reread.organization_id, 42);
     assert_eq!(reread.name, "Org 42 override");
 
@@ -1613,7 +1626,7 @@ async fn shared_category_fallback_is_read_only_and_organization_rows_win() {
     )
     .fetch_one(&pool)
     .await
-    .expect("read shared fallback after denied delete/move");
+        .expect("read tenant-global category after denied delete/move");
     assert_eq!(readonly_count, 1);
     let platform_name: String =
         sqlx::query_scalar("SELECT name FROM ai_mcp_server_category WHERE id = 201")

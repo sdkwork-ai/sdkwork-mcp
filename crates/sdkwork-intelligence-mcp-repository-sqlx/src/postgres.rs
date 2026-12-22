@@ -285,7 +285,7 @@ const CATEGORY_PAGE_SQL: &str = r#"
         updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
-    WHERE tenant_id IN (0, $1) AND organization_id IN (0, $7)
+    WHERE tenant_id = $1 AND organization_id = $7
       AND deleted_at IS NULL AND lifecycle_status <> 4
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND ($3::text IS NULL
@@ -306,7 +306,7 @@ const CATALOG_CATEGORY_PAGE_SQL: &str = r#"
         updated_at, created_by, updated_by, deleted_at,
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_server_category
-    WHERE tenant_id IN (0, $1) AND organization_id IN (0, $6)
+    WHERE tenant_id = $1 AND organization_id = $6
       AND deleted_at IS NULL AND lifecycle_status = 1
       AND ($2::text IS NULL OR LOWER(category_code) = $2)
       AND ($3::text IS NULL
@@ -342,13 +342,10 @@ const CONNECTOR_PAGE_SQL: &str = r#"
 
 /// Selected columns of one marketplace catalog entry, alias `entry`.
 ///
-/// The category display name is resolved with a correlated lookup instead of a
-/// join: the category registry holds a platform row (`tenant_id = 0`) plus
-/// optional tenant overrides, and a plain join on `category_code` would emit the
-/// entry once per matching row. `ORDER BY category.tenant_id DESC` keeps the
-/// tenant's own category label ahead of the platform fallback. This constant
-/// stays the by-key read; the paged listing resolves the same label once for the
-/// whole page through [`CATALOG_ENTRY_PAGE_SQL`].
+/// The category display name is resolved with a correlated lookup inside the
+/// entry's own tenant + organization scope. This constant stays the by-key
+/// read; the paged listing resolves the same label once for the whole page
+/// through [`CATALOG_ENTRY_PAGE_SQL`].
 const CATALOG_ENTRY_SELECT: &str = r#"
     entry.id, entry.uuid, entry.tenant_id, entry.organization_id, entry.entry_key,
     entry.name, entry.vendor, entry.category_code,
@@ -356,10 +353,10 @@ const CATALOG_ENTRY_SELECT: &str = r#"
         SELECT category.name
         FROM ai_mcp_server_category AS category
         WHERE category.category_code = entry.category_code
-          AND category.tenant_id IN (0, entry.tenant_id)
+          AND category.tenant_id = entry.tenant_id
+          AND category.organization_id = entry.organization_id
           AND category.deleted_at IS NULL
           AND category.lifecycle_status = 1
-        ORDER BY category.tenant_id DESC
         LIMIT 1
     ) AS category_name,
     entry.icon_ref, entry.homepage, entry.summary, entry.description, entry.tags_json,
@@ -430,12 +427,13 @@ const CATALOG_ENTRY_PAGE_SQL: &str = r#"
         COUNT(*) OVER() AS __list_total
     FROM ai_mcp_catalog_entry AS entry
     LEFT JOIN (
-        SELECT c.category_code, c.name,
-               ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
+        SELECT c.category_code, c.organization_id, c.name,
+               ROW_NUMBER() OVER (PARTITION BY c.organization_id, c.category_code ORDER BY c.id DESC) AS rn
         FROM ai_mcp_server_category c
-        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)
+        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id = $1
     ) category
-      ON category.category_code = entry.category_code AND category.rn = 1
+      ON category.category_code = entry.category_code
+     AND category.organization_id = entry.organization_id AND category.rn = 1
     WHERE entry.tenant_id = $1
       AND entry.deleted_at IS NULL
       AND entry.lifecycle_status = 1
@@ -470,12 +468,13 @@ const CATALOG_ENTRY_FILL_SQL: &str = r#"
         entry.updated_at, entry.created_by, entry.updated_by
     FROM ai_mcp_catalog_entry AS entry
     LEFT JOIN (
-        SELECT c.category_code, c.name,
-               ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn
+        SELECT c.category_code, c.organization_id, c.name,
+               ROW_NUMBER() OVER (PARTITION BY c.organization_id, c.category_code ORDER BY c.id DESC) AS rn
         FROM ai_mcp_server_category c
-        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)
+        WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id = $1
     ) category
-      ON category.category_code = entry.category_code AND category.rn = 1
+      ON category.category_code = entry.category_code
+     AND category.organization_id = entry.organization_id AND category.rn = 1
     WHERE entry.tenant_id = $1
       AND entry.deleted_at IS NULL
       AND entry.lifecycle_status = 1
@@ -1205,7 +1204,7 @@ pub async fn list_categories(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $2)
+        WHERE tenant_id = $1 AND organization_id = $2
           AND {ACTIVE_ENTITY_FILTER}
         ORDER BY sort_order ASC, created_at DESC, id DESC
         "#
@@ -1233,7 +1232,7 @@ pub async fn list_catalog_categories(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $2)
+        WHERE tenant_id = $1 AND organization_id = $2
           AND {CATALOG_VISIBLE_FILTER}
         ORDER BY sort_order ASC, category_code ASC
         "#
@@ -1343,9 +1342,8 @@ pub async fn get_category(
         r#"
         SELECT {CATEGORY_SELECT}
         FROM ai_mcp_server_category
-        WHERE tenant_id IN (0, $1) AND organization_id IN (0, $3)
+        WHERE tenant_id = $1 AND organization_id = $3
           AND category_code = $2 AND deleted_at IS NULL
-        ORDER BY (tenant_id = $1) DESC, (organization_id = $3) DESC
         LIMIT 1
         "#
     );
@@ -3640,10 +3638,10 @@ mod tests {
     #[test]
     fn category_listings_keep_the_catalog_admin_split() {
         let catalog = format!(
-            "FROM ai_mcp_server_category\n        WHERE tenant_id IN (0, $1) AND {CATALOG_VISIBLE_FILTER}"
+            "FROM ai_mcp_server_category\n        WHERE tenant_id = $1 AND organization_id = $2 AND {CATALOG_VISIBLE_FILTER}"
         );
         let admin = format!(
-            "FROM ai_mcp_server_category\n        WHERE tenant_id IN (0, $1) AND {ACTIVE_ENTITY_FILTER}"
+            "FROM ai_mcp_server_category\n        WHERE tenant_id = $1 AND organization_id = $2 AND {ACTIVE_ENTITY_FILTER}"
         );
         assert!(catalog.contains("lifecycle_status = 1"));
         assert!(admin.contains("lifecycle_status <> 4"));
@@ -4184,14 +4182,14 @@ mod tests {
         assert!(page.contains("category.name AS category_name"));
         assert!(page.contains("LEFT JOIN ("));
         assert!(page.contains(
-            "ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC) AS rn"
+            "ROW_NUMBER() OVER (PARTITION BY c.organization_id, c.category_code ORDER BY c.id DESC) AS rn"
         ));
         assert!(page.contains(
-            "WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id IN (0, $1)"
+            "WHERE c.deleted_at IS NULL AND c.lifecycle_status = 1 AND c.tenant_id = $1"
         ));
-        assert!(
-            page.contains("ON category.category_code = entry.category_code AND category.rn = 1")
-        );
+        assert!(page.contains(
+            "ON category.category_code = entry.category_code AND category.organization_id = entry.organization_id AND category.rn = 1"
+        ));
         assert!(
             !page.contains("category.tenant_id IN (0, entry.tenant_id)"),
             "the page must not keep the correlated category lookup"
@@ -4207,7 +4205,8 @@ mod tests {
         );
         assert!(!get.contains("COUNT(*) OVER()"));
         assert!(normalized(&catalog_entry_get_sql()).contains(&normalized(CATALOG_ENTRY_SELECT)));
-        assert!(get.contains("category.tenant_id IN (0, entry.tenant_id)"));
+        assert!(get.contains("category.tenant_id = entry.tenant_id"));
+        assert!(get.contains("category.organization_id = entry.organization_id"));
 
         // Both statements must carry the full entry projection: the DSH connector
         // plugin reads description, homepage, auth and prompt variables, and the
@@ -4342,7 +4341,7 @@ mod tests {
             "entry.deleted_at IS NULL",
             "entry.lifecycle_status = 1",
             "entry.published = TRUE",
-            "ROW_NUMBER() OVER (PARTITION BY c.category_code ORDER BY c.tenant_id DESC)",
+            "ROW_NUMBER() OVER (PARTITION BY c.organization_id, c.category_code ORDER BY c.id DESC)",
             "ORDER BY entry.sort_order ASC, entry.entry_key ASC",
         ] {
             assert!(fill.contains(shared), "the fill keeps `{shared}`");
@@ -4506,18 +4505,33 @@ mod tests {
         assert_eq!(snapshot.entries.len(), 2);
     }
 
-    /// The read-only catalog/taxonomy fallback is a machine declaration: the
-    /// allowlisted base-data domain and its read-only contract must stay in
-    /// place, and the widened SQL source must be named by the declaration.
+    /// The remaining read-only published-catalog-entry fallback is a machine
+    /// declaration: the allowlisted base-data domain and its read-only contract
+    /// must stay in place, and the widened SQL source must be named by the
+    /// declaration. Categories are exact-scope resources and are not declared.
     #[test]
     fn tenant_global_catalog_fallback_declaration_is_allowlisted() {
         let declaration = include_str!("../../../specs/organization-global-fallback.json");
         assert!(declaration.contains("\"kind\": \"sdkwork.organization-global-fallback\""));
-        assert_eq!(declaration.matches("\"domain\": \"base-data\"").count(), 2);
-        assert_eq!(declaration.matches("\"readOnly\": true").count(), 2);
+        assert_eq!(declaration.matches("\"domain\": \"base-data\"").count(), 1);
+        assert_eq!(declaration.matches("\"readOnly\": true").count(), 1);
         assert!(!declaration.contains("\"readOnly\": false"));
         assert!(!declaration.contains("list_featured_shelves"));
         assert!(!declaration.contains("mcp_featured_shelf"));
+        assert!(
+            !declaration.contains("ai_mcp_server_category"),
+            "MCP categories are exact-scope resources, not a base-data fallback"
+        );
+        for sql in [CATEGORY_PAGE_SQL, CATALOG_CATEGORY_PAGE_SQL] {
+            assert!(sql.contains("tenant_id = $1"));
+            assert!(!sql.contains("organization_id IN (0"));
+            assert!(!sql.contains("tenant_id IN (0"));
+        }
+        assert!(CATALOG_ENTRY_SELECT.contains("category.organization_id = entry.organization_id"));
+        assert!(CATALOG_ENTRY_PAGE_SQL.contains("category.organization_id = entry.organization_id"));
+        assert!(CATALOG_ENTRY_FILL_SQL.contains("category.organization_id = entry.organization_id"));
+        assert!(!CATALOG_ENTRY_PAGE_SQL.contains("c.tenant_id IN (0"));
+        assert!(!CATALOG_ENTRY_FILL_SQL.contains("c.tenant_id IN (0"));
         assert!(declaration.contains(
             "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
         ));
