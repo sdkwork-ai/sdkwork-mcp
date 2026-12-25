@@ -894,13 +894,18 @@ impl<R: McpRepository> McpService<R> {
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
+        // The public market only exposes active tenant-global categories,
+        // mirroring the expert/skill/plugin public taxonomy reads.
+        if matches!(lifecycle_status, Some(status) if status != McpLifecycleStatus::Active) {
+            return Ok((Vec::new(), 0));
+        }
         self.repository
             .list_categories_page(
                 tenant_id,
                 0,
                 filter,
                 keyword,
-                lifecycle_status,
+                Some(McpLifecycleStatus::Active),
                 limit,
                 offset,
             )
@@ -922,7 +927,13 @@ impl<R: McpRepository> McpService<R> {
             ));
         }
         validation::validate_category_code(category_code)?;
-        let public_categories = self.repository.list_categories(tenant_id, 0).await?;
+        let public_categories: Vec<McpServerCategoryRecord> = self
+            .repository
+            .list_categories(tenant_id, 0)
+            .await?
+            .into_iter()
+            .filter(|category| category.lifecycle_status == McpLifecycleStatus::Active)
+            .collect();
         let target = public_categories
             .iter()
             .find(|category| category.category_code == category_code)
