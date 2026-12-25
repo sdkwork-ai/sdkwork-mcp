@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 47,
+  "ownerOnlyOperationCount": 49,
   "operations": [
     {
       "method": "POST",
@@ -221,6 +221,16 @@
       "method": "GET",
       "operationId": "servers.summary.retrieve",
       "path": "/backend/v3/api/mcp/servers/summary"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.templates.apply",
+      "path": "/backend/v3/api/mcp/server_templates/{templateCode}/apply"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.templates.retrieve",
+      "path": "/backend/v3/api/mcp/server_templates"
     },
     {
       "method": "POST",

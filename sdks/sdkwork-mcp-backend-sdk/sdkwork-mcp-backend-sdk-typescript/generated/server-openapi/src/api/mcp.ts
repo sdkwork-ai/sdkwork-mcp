@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppendMcpInvocationCommand, ApplyCategoryTemplateCommand, CategoryTemplateApplyResult, CategoryTemplateCatalog, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, PublicMarketPublicationRecord, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
+import type { AppendMcpInvocationCommand, ApplyCategoryTemplateCommand, ApplyDataTemplateCommand, CategoryTemplateApplyResult, CategoryTemplateCatalog, CreateMcpServerCommand, DataTemplateApplyResult, DataTemplateCatalog, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, PublicMarketPublicationRecord, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
 
 
 export interface McpFeaturedShelvesPublicListParams {
@@ -408,6 +408,25 @@ export class McpServersPublicApi {
   }
 }
 
+export class McpServersTemplatesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP servers.templates.retrieve */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<DataTemplateCatalog> {
+    return this.client.request<DataTemplateCatalog>(backendApiPath(`/mcp/server_templates`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** MCP servers.templates.apply */
+  async apply(templateCode: string, body: ApplyDataTemplateCommand, requestOptions?: ApiRequestOptions): Promise<DataTemplateApplyResult> {
+    return this.client.request<DataTemplateApplyResult>(backendApiPath(`/mcp/server_templates/${serializePathParameter(templateCode, { name: 'templateCode', style: 'simple', explode: false })}/apply`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface McpServersListParams {
   page?: number;
   pageSize?: number;
@@ -420,6 +439,7 @@ export interface McpServersListParams {
 
 export class McpServersApi {
   private client: HttpClient;
+  public readonly templates: McpServersTemplatesApi;
   public readonly public: McpServersPublicApi;
   public readonly summary: McpServersSummaryApi;
   public readonly connectors: McpServersConnectorsApi;
@@ -429,6 +449,7 @@ export class McpServersApi {
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.templates = new McpServersTemplatesApi(client);
     this.public = new McpServersPublicApi(client);
     this.summary = new McpServersSummaryApi(client);
     this.connectors = new McpServersConnectorsApi(client);

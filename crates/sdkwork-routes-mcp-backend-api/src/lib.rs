@@ -27,10 +27,12 @@ use sdkwork_routes_mcp_shared::record_builders::{
     tool_record, EntityWriteContext,
 };
 use sdkwork_routes_mcp_shared::{
-    apply_category_template, delete_featured_shelf, finish_no_content, import_public_category,
+    apply_category_template, apply_data_template, delete_featured_shelf, finish_no_content,
+    import_public_category,
     import_public_featured_shelf, import_public_server, list_featured_shelves_admin,
     list_public_categories, list_public_server_publications, list_public_servers,
     mcp_featured_scope, publish_public_server, retrieve_category_templates,
+    retrieve_data_templates,
     unpublish_public_server, upsert_featured_shelf, FeaturedShelfListQuery,
 };
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
@@ -322,6 +324,14 @@ where
         .route(
             paths::ADMIN_CATEGORY_TEMPLATE_APPLY,
             post(apply_category_template_handler),
+        )
+        .route(
+            paths::ADMIN_DATA_TEMPLATES_RETRIEVE,
+            get(retrieve_data_templates_handler),
+        )
+        .route(
+            paths::ADMIN_DATA_TEMPLATE_APPLY,
+            post(apply_data_template_handler),
         )
         .route(paths::ADMIN_CATEGORY_UPSERT, post(upsert_category_handler))
         .route(paths::ADMIN_CATEGORY_GET, get(get_category_handler))
@@ -1008,6 +1018,50 @@ where
             let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
             Ok::<_, sdkwork_routes_mcp_shared::ApiProblem>(
                 apply_category_template(
+                    state.service.as_ref(),
+                    write_ctx.tenant_id,
+                    write_ctx.organization_id,
+                    write_ctx.operator_id,
+                    template_code.as_str(),
+                    body,
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn retrieve_data_templates_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        retrieve_data_templates(state.service.as_ref()).await,
+    )
+}
+
+async fn apply_data_template_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(template_code): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+    Json(body): Json<sdkwork_mcp_contract::ApplyDataTemplateCommand>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            Ok::<_, sdkwork_routes_mcp_shared::ApiProblem>(
+                apply_data_template(
                     state.service.as_ref(),
                     write_ctx.tenant_id,
                     write_ctx.organization_id,

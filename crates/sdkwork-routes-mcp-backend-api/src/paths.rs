@@ -10,6 +10,9 @@ pub const ADMIN_CATEGORY_TEMPLATES_RETRIEVE: &str =
     "/backend/v3/api/mcp/categories/templates";
 pub const ADMIN_CATEGORY_TEMPLATE_APPLY: &str =
     "/backend/v3/api/mcp/categories/templates/{templateCode}/apply";
+pub const ADMIN_DATA_TEMPLATES_RETRIEVE: &str = "/backend/v3/api/mcp/server_templates";
+pub const ADMIN_DATA_TEMPLATE_APPLY: &str =
+    "/backend/v3/api/mcp/server_templates/{templateCode}/apply";
 pub const ADMIN_CATEGORY_UPSERT: &str = "/backend/v3/api/mcp/categories";
 pub const ADMIN_CATEGORY_GET: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
 pub const ADMIN_CATEGORY_UPDATE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";

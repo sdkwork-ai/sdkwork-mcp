@@ -14,14 +14,17 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
-    category_template_catalog, find_category_template, CategoryTemplateApplyResult,
-    CategoryTemplateCatalog, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
-    McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
-    McpServerRecord, McpServerSummary, McpToolRecord, PublicMarketPublicationRecord,
+    category_template_catalog, data_template_catalog, find_category_template, find_data_template,
+    CategoryTemplateApplyResult, CategoryTemplateCatalog, DataTemplateApplyResult,
+    DataTemplateCatalog, McpCatalogEntryRecord, McpConnectorRecord, McpDataScope,
+    McpHealthStatus, McpInvocationRecord, McpLifecycleStatus, McpPromptRecord,
+    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
+    McpToolRecord, McpTransportKind, McpVisibility, PublicMarketPublicationRecord,
     VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{trim, CatalogViewFilter};
+use std::collections::HashSet;
 use thiserror::Error;
 
 pub use featured::{
@@ -898,6 +901,130 @@ impl<R: McpRepository> McpService<R> {
     /// Backend-maintained industry category template catalog.
     pub fn list_category_templates(&self) -> CategoryTemplateCatalog {
         category_template_catalog()
+    }
+
+    /// Backend-maintained industry data template catalog for one-step MCP
+    /// server initialization under already configured categories.
+    pub fn list_data_templates(&self) -> DataTemplateCatalog {
+        data_template_catalog()
+    }
+
+    /// Initializes one industry data template in the caller's exact login
+    /// scope. The matching industry category template must already be
+    /// initialized; missing prerequisite category codes fail before any server
+    /// is written. Existing server keys are reused untouched, making repeated
+    /// applies idempotent.
+    pub async fn apply_data_template(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        template_code: &str,
+        locale: Option<&str>,
+    ) -> McpResult<DataTemplateApplyResult> {
+        let english = parse_category_template_locale(locale)?;
+        let template_code = template_code.trim();
+        let template = find_data_template(template_code).ok_or_else(|| {
+            McpServiceError::NotFound(format!("MCP data template {template_code}"))
+        })?;
+        let categories: HashMap<String, McpServerCategoryRecord> = self
+            .repository
+            .list_categories(tenant_id, organization_id)
+            .await?
+            .into_iter()
+            .filter(|record| {
+                record.tenant_id == tenant_id && record.organization_id == organization_id
+            })
+            .map(|record| (record.category_code.clone(), record))
+            .collect();
+        let missing: Vec<&str> = template
+            .required_category_codes
+            .iter()
+            .map(String::as_str)
+            .filter(|code| !categories.contains_key(*code))
+            .collect();
+        if !missing.is_empty() {
+            return Err(McpServiceError::InvalidArgument(format!(
+                "initialize the matching industry category template first; missing category codes: {}",
+                missing.join(", ")
+            )));
+        }
+        let mut created_count = 0_u32;
+        let mut reused_count = 0_u32;
+        for item in &template.items {
+            match self
+                .get_server(tenant_id, organization_id, &item.item_code)
+                .await
+            {
+                Ok(_) => {
+                    reused_count = reused_count.saturating_add(1);
+                    continue;
+                }
+                Err(McpServiceError::NotFound(_)) => {}
+                Err(error) => return Err(error),
+            }
+            let category = categories.get(&item.category_code).ok_or_else(|| {
+                McpServiceError::InvalidArgument(format!(
+                    "data template item {} references missing category {}",
+                    item.item_code, item.category_code
+                ))
+            })?;
+            let name = if english {
+                item.name_en.trim()
+            } else {
+                item.name.trim()
+            };
+            let description = if english {
+                item.description_en.trim()
+            } else {
+                item.description.trim()
+            };
+            let visibility = McpVisibility::Organization;
+            let record = McpServerRecord {
+                id: 0,
+                uuid: String::new(),
+                tenant_id,
+                organization_id,
+                owner_user_id: operator_id,
+                server_key: item.item_code.clone(),
+                name: name.to_string(),
+                description: Some(description.to_string()),
+                category_id: Some(category.id),
+                category_code: Some(item.category_code.clone()),
+                transport: McpTransportKind::StreamableHttp,
+                visibility,
+                data_scope: visibility.default_data_scope(),
+                latest_connector_id: None,
+                published_connector_id: None,
+                health_status: McpHealthStatus::Unknown,
+                last_checked_at: None,
+                last_error_masked: None,
+                lifecycle_status: McpLifecycleStatus::Active,
+                tags: item.tags.clone(),
+                allowed_role_codes: Vec::new(),
+                icon_ref: None,
+                cover_ref: String::new(),
+                screenshot_refs: Vec::new(),
+                published_at: None,
+                deprecated_at: None,
+                version: 0,
+                created_at: String::new(),
+                updated_at: String::new(),
+                created_by: operator_id,
+                updated_by: operator_id,
+                deleted_at: None,
+            };
+            self.upsert_server(record).await?;
+            created_count = created_count.saturating_add(1);
+        }
+        Ok(DataTemplateApplyResult {
+            template_code: template.template_code,
+            template_version: template.version,
+            industry_code: template.industry_code,
+            created_count,
+            reused_count,
+            total_count: u32::try_from(template.items.len()).unwrap_or(u32::MAX),
+        })
     }
 
     /// Initializes one industry category template in the caller's exact login

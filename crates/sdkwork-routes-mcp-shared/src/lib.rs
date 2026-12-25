@@ -20,8 +20,8 @@ pub use response::{
     page_data_from_total, paginate_items, ApiProblem, ApiResult,
 };
 pub use service_ops::{
-    append_invocation, apply_category_template, catalog_visibility, catalog_visible_server,
-    delete_category,
+    append_invocation, apply_category_template, apply_data_template, catalog_visibility,
+    catalog_visible_server, delete_category,
     delete_connector, delete_featured_shelf, delete_prompt, delete_resource, delete_server,
     delete_tool, get_catalog_entry, get_catalog_server, get_category, get_connector, get_prompt,
     get_resource, get_server, get_tool, get_visibility_policy, import_public_category,
@@ -30,7 +30,8 @@ pub use service_ops::{
     list_featured_shelves, list_featured_shelves_admin, list_invocations, list_owned_servers,
     list_prompts, list_public_categories, list_public_server_publications, list_public_servers,
     list_resources, list_servers, list_tools, mcp_featured_scope, move_category,
-    publish_public_server, retrieve_category_templates, set_categories_status,
+    publish_public_server, retrieve_category_templates, retrieve_data_templates,
+    set_categories_status,
     set_servers_status, summarize_servers,
     unpublish_public_server, update_category, update_visibility_policy, upsert_category,
     upsert_connector, upsert_featured_shelf, upsert_prompt, upsert_resource, upsert_server,

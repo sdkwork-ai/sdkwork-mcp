@@ -4,10 +4,11 @@ use sdkwork_intelligence_mcp_service::{
     McpService, McpServiceError, UpsertFeaturedShelfCommand, FEATURED_MCP_SCOPE,
 };
 use sdkwork_mcp_contract::{
-    ApplyCategoryTemplateCommand, CategoryTemplateApplyResult, CategoryTemplateCatalog,
-    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
-    McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
+    ApplyCategoryTemplateCommand, ApplyDataTemplateCommand, CategoryTemplateApplyResult,
+    CategoryTemplateCatalog, DataTemplateApplyResult, DataTemplateCatalog, McpCatalogEntryRecord,
+    McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus, McpPromptRecord,
+    McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord,
+    PublicMarketPublicationRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
@@ -121,6 +122,35 @@ pub async fn apply_category_template<R: McpRepository>(
 ) -> ApiResult<SdkWorkResourceData<CategoryTemplateApplyResult>> {
     let result = service
         .apply_category_template(
+            tenant_id,
+            organization_id,
+            operator_id,
+            template_code,
+            command.locale.as_deref(),
+        )
+        .await?;
+    Ok(item_data(result))
+}
+
+/// Backend-maintained industry data template catalog.
+pub async fn retrieve_data_templates<R: McpRepository>(
+    service: &McpService<R>,
+) -> ApiResult<SdkWorkResourceData<DataTemplateCatalog>> {
+    Ok(item_data(service.list_data_templates()))
+}
+
+/// Initializes one backend-maintained industry data template into the
+/// caller's exact login scope after the required categories exist.
+pub async fn apply_data_template<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    template_code: &str,
+    command: ApplyDataTemplateCommand,
+) -> ApiResult<SdkWorkResourceData<DataTemplateApplyResult>> {
+    let result = service
+        .apply_data_template(
             tenant_id,
             organization_id,
             operator_id,
