@@ -572,6 +572,223 @@
         "x-sdkwork-permission": "mcp.admin.category.manage"
       }
     },
+    "/backend/v3/api/mcp/categories/templates": {
+      "get": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP categories.templates.retrieve",
+        "operationId": "categories.templates.retrieve",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "item"
+                          ],
+                          "properties": {
+                            "item": {
+                              "$ref": "#/components/schemas/CategoryTemplateCatalog"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "categories",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.category.manage"
+      }
+    },
+    "/backend/v3/api/mcp/categories/templates/{templateCode}/apply": {
+      "post": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "MCP categories.templates.apply",
+        "operationId": "categories.templates.apply",
+        "parameters": [
+          {
+            "name": "templateCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyCategoryTemplateCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SdkWorkApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "item"
+                          ],
+                          "properties": {
+                            "item": {
+                              "$ref": "#/components/schemas/CategoryTemplateApplyResult"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem detail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AuthToken": [],
+            "AccessToken": []
+          }
+        ],
+        "x-sdkwork-owner": "sdkwork-mcp",
+        "x-sdkwork-api-authority": "sdkwork-mcp.backend",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-resource": "categories",
+        "x-sdkwork-public": false,
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-permission": "mcp.admin.category.manage"
+      }
+    },
     "/backend/v3/api/mcp/categories/{categoryCode}": {
       "get": {
         "tags": [
@@ -7661,6 +7878,296 @@
             "format": "int64",
             "pattern": "^[0-9]+$",
             "x-sdkwork-int64-string": true
+          }
+        }
+      },
+      "CategoryTemplateIndustryRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "industryCode",
+          "name",
+          "nameEn",
+          "sortOrder"
+        ],
+        "properties": {
+          "industryCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CategoryTemplateNodeRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "parentCode",
+          "name",
+          "nameEn",
+          "description",
+          "descriptionEn",
+          "sortOrder",
+          "iconRef",
+          "tags"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parentCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "descriptionEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "iconRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          }
+        }
+      },
+      "CategoryTemplateRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateCode",
+          "industryCode",
+          "industryName",
+          "industryNameEn",
+          "name",
+          "nameEn",
+          "description",
+          "descriptionEn",
+          "version",
+          "sortOrder",
+          "quickStart",
+          "nodeCount",
+          "maxDepth",
+          "nodes"
+        ],
+        "properties": {
+          "templateCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "industryCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "industryName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "industryNameEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "descriptionEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quickStart": {
+            "type": "boolean"
+          },
+          "nodeCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "maxDepth": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTemplateNodeRecord"
+            }
+          }
+        }
+      },
+      "CategoryTemplateCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "catalogVersion",
+          "updatedAt",
+          "industries",
+          "templates"
+        ],
+        "properties": {
+          "catalogVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "industries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTemplateIndustryRecord"
+            }
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTemplateRecord"
+            }
+          }
+        }
+      },
+      "ApplyCategoryTemplateCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "zh-CN",
+              "en-US"
+            ],
+            "description": "Language of the created category names and descriptions; defaults to zh-CN."
+          }
+        }
+      },
+      "CategoryTemplateApplyResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateCode",
+          "templateVersion",
+          "industryCode",
+          "createdCount",
+          "reusedCount",
+          "totalCount",
+          "items"
+        ],
+        "properties": {
+          "templateCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "templateVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "industryCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "createdCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reusedCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpServerCategoryRecord"
+            }
           }
         }
       },

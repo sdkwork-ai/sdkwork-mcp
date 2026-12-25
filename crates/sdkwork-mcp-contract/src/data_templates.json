@@ -1,0 +1,2778 @@
+{
+  "catalogVersion": "2026.12.1",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "industries": [
+    {
+      "industryCode": "general",
+      "name": "通用企业",
+      "nameEn": "General Enterprise",
+      "sortOrder": 10
+    },
+    {
+      "industryCode": "internet-tech",
+      "name": "互联网科技",
+      "nameEn": "Internet & Technology",
+      "sortOrder": 20
+    },
+    {
+      "industryCode": "manufacturing",
+      "name": "制造业",
+      "nameEn": "Manufacturing",
+      "sortOrder": 30
+    },
+    {
+      "industryCode": "retail-ecommerce",
+      "name": "零售电商",
+      "nameEn": "Retail & E-commerce",
+      "sortOrder": 40
+    },
+    {
+      "industryCode": "healthcare",
+      "name": "医疗健康",
+      "nameEn": "Healthcare",
+      "sortOrder": 50
+    },
+    {
+      "industryCode": "professional-services",
+      "name": "专业服务",
+      "nameEn": "Professional Services",
+      "sortOrder": 60
+    },
+    {
+      "industryCode": "finance",
+      "name": "金融",
+      "nameEn": "Finance",
+      "sortOrder": 70
+    },
+    {
+      "industryCode": "education",
+      "name": "教育",
+      "nameEn": "Education",
+      "sortOrder": 80
+    },
+    {
+      "industryCode": "construction-real-estate",
+      "name": "建筑地产",
+      "nameEn": "Construction & Real Estate",
+      "sortOrder": 90
+    },
+    {
+      "industryCode": "logistics",
+      "name": "物流运输",
+      "nameEn": "Logistics & Transportation",
+      "sortOrder": 100
+    },
+    {
+      "industryCode": "hospitality-tourism",
+      "name": "住宿餐饮与文旅",
+      "nameEn": "Hospitality & Tourism",
+      "sortOrder": 110
+    },
+    {
+      "industryCode": "media-culture",
+      "name": "文化传媒",
+      "nameEn": "Media & Culture",
+      "sortOrder": 120
+    },
+    {
+      "industryCode": "energy-environment",
+      "name": "能源环保",
+      "nameEn": "Energy & Environment",
+      "sortOrder": 130
+    },
+    {
+      "industryCode": "agriculture-forestry-fishery",
+      "name": "农林牧渔",
+      "nameEn": "Agriculture, Forestry & Fishery",
+      "sortOrder": 140
+    },
+    {
+      "industryCode": "scientific-research",
+      "name": "科学研究",
+      "nameEn": "Scientific Research",
+      "sortOrder": 150
+    }
+  ],
+  "templates": [
+    {
+      "templateCode": "mcp-general",
+      "industryCode": "general",
+      "industryName": "通用企业",
+      "industryNameEn": "General Enterprise",
+      "name": "通用企业MCP 服务行业数据模板",
+      "nameEn": "General Enterprise MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化通用企业的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize General Enterprise mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 0,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-general-office",
+        "mcp-general-office-docs-knowledge",
+        "mcp-general-office-calendar-mail",
+        "mcp-general-engineering",
+        "mcp-general-engineering-code-repo",
+        "mcp-general-engineering-project-mgmt",
+        "mcp-general-data-search",
+        "mcp-general-data-search-database",
+        "mcp-general-data-search-web-search",
+        "mcp-general-business",
+        "mcp-general-business-marketing-support",
+        "mcp-general-business-payment-commerce"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.general-office-starter",
+          "categoryCode": "mcp-general-office",
+          "name": "办公协作 MCP 服务",
+          "nameEn": "Office & Collaboration MCP Server",
+          "description": "为通用企业提供的办公协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Office & Collaboration in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.general-office-docs-knowledge-starter",
+          "categoryCode": "mcp-general-office-docs-knowledge",
+          "name": "文档知识 MCP 服务",
+          "nameEn": "Documents & Knowledge MCP Server",
+          "description": "为通用企业提供的文档知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Documents & Knowledge in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.general-office-calendar-mail-starter",
+          "categoryCode": "mcp-general-office-calendar-mail",
+          "name": "日历邮件 MCP 服务",
+          "nameEn": "Calendar & Mail MCP Server",
+          "description": "为通用企业提供的日历邮件 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Calendar & Mail in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.general-engineering-starter",
+          "categoryCode": "mcp-general-engineering",
+          "name": "研发技术 MCP 服务",
+          "nameEn": "Engineering & Technology MCP Server",
+          "description": "为通用企业提供的研发技术 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Engineering & Technology in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.general-engineering-code-repo-starter",
+          "categoryCode": "mcp-general-engineering-code-repo",
+          "name": "代码仓库 MCP 服务",
+          "nameEn": "Code Repositories MCP Server",
+          "description": "为通用企业提供的代码仓库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Code Repositories in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.general-engineering-project-mgmt-starter",
+          "categoryCode": "mcp-general-engineering-project-mgmt",
+          "name": "项目管理 MCP 服务",
+          "nameEn": "Project Management MCP Server",
+          "description": "为通用企业提供的项目管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Project Management in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.general-data-search-starter",
+          "categoryCode": "mcp-general-data-search",
+          "name": "数据与搜索 MCP 服务",
+          "nameEn": "Data & Search MCP Server",
+          "description": "为通用企业提供的数据与搜索 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Data & Search in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.general-data-search-database-starter",
+          "categoryCode": "mcp-general-data-search-database",
+          "name": "数据库 MCP 服务",
+          "nameEn": "Databases MCP Server",
+          "description": "为通用企业提供的数据库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Databases in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.general-data-search-web-search-starter",
+          "categoryCode": "mcp-general-data-search-web-search",
+          "name": "搜索与网页 MCP 服务",
+          "nameEn": "Search & Web MCP Server",
+          "description": "为通用企业提供的搜索与网页 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Search & Web in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.general-business-starter",
+          "categoryCode": "mcp-general-business",
+          "name": "商业服务 MCP 服务",
+          "nameEn": "Business Services MCP Server",
+          "description": "为通用企业提供的商业服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Business Services in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.general-business-marketing-support-starter",
+          "categoryCode": "mcp-general-business-marketing-support",
+          "name": "营销客服 MCP 服务",
+          "nameEn": "Marketing & Support MCP Server",
+          "description": "为通用企业提供的营销客服 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Marketing & Support in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.general-business-payment-commerce-starter",
+          "categoryCode": "mcp-general-business-payment-commerce",
+          "name": "支付电商 MCP 服务",
+          "nameEn": "Payments & Commerce MCP Server",
+          "description": "为通用企业提供的支付电商 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Payments & Commerce in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-general-quickstart",
+      "industryCode": "general",
+      "industryName": "通用企业",
+      "industryNameEn": "General Enterprise",
+      "name": "通用企业MCP 服务行业数据模板",
+      "nameEn": "General Enterprise MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化通用企业的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize General Enterprise mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 1,
+      "quickStart": true,
+      "requiredCategoryCodes": [
+        "mcp-general-quick-office",
+        "mcp-general-quick-dev",
+        "mcp-general-quick-data",
+        "mcp-general-quick-business"
+      ],
+      "itemCount": 4,
+      "items": [
+        {
+          "itemCode": "mcp.general-quick-office-starter",
+          "categoryCode": "mcp-general-quick-office",
+          "name": "办公协作 MCP 服务",
+          "nameEn": "Office Collaboration MCP Server",
+          "description": "为通用企业提供的办公协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Office Collaboration in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.general-quick-dev-starter",
+          "categoryCode": "mcp-general-quick-dev",
+          "name": "研发技术 MCP 服务",
+          "nameEn": "Engineering & Technology MCP Server",
+          "description": "为通用企业提供的研发技术 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Engineering & Technology in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.general-quick-data-starter",
+          "categoryCode": "mcp-general-quick-data",
+          "name": "数据搜索 MCP 服务",
+          "nameEn": "Data & Search MCP Server",
+          "description": "为通用企业提供的数据搜索 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Data & Search in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.general-quick-business-starter",
+          "categoryCode": "mcp-general-quick-business",
+          "name": "商业服务 MCP 服务",
+          "nameEn": "Business Services MCP Server",
+          "description": "为通用企业提供的商业服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Business Services in General Enterprise, bundling common tools, resources and prompts.",
+          "tags": [
+            "general"
+          ],
+          "sortOrder": 40
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-internet-tech",
+      "industryCode": "internet-tech",
+      "industryName": "互联网科技",
+      "industryNameEn": "Internet & Technology",
+      "name": "互联网科技MCP 服务行业数据模板",
+      "nameEn": "Internet & Technology MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化互联网科技的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Internet & Technology mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 10,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-internet-tech-devops",
+        "mcp-internet-tech-devops-git",
+        "mcp-internet-tech-devops-ci-pipeline",
+        "mcp-internet-tech-data-storage",
+        "mcp-internet-tech-data-storage-database",
+        "mcp-internet-tech-data-storage-object-storage",
+        "mcp-internet-tech-cloud-monitor",
+        "mcp-internet-tech-cloud-monitor-cloud-resources",
+        "mcp-internet-tech-cloud-monitor-monitoring",
+        "mcp-internet-tech-growth-analytics",
+        "mcp-internet-tech-growth-analytics-analytics",
+        "mcp-internet-tech-growth-analytics-notifications"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.internet-tech-devops-starter",
+          "categoryCode": "mcp-internet-tech-devops",
+          "name": "代码与 DevOps MCP 服务",
+          "nameEn": "Code & DevOps MCP Server",
+          "description": "为互联网科技提供的代码与 DevOps MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Code & DevOps in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.internet-tech-devops-git-starter",
+          "categoryCode": "mcp-internet-tech-devops-git",
+          "name": "代码仓库 MCP 服务",
+          "nameEn": "Code Repositories MCP Server",
+          "description": "为互联网科技提供的代码仓库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Code Repositories in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.internet-tech-devops-ci-pipeline-starter",
+          "categoryCode": "mcp-internet-tech-devops-ci-pipeline",
+          "name": "CI 流水线 MCP 服务",
+          "nameEn": "CI Pipelines MCP Server",
+          "description": "为互联网科技提供的CI 流水线 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for CI Pipelines in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.internet-tech-data-storage-starter",
+          "categoryCode": "mcp-internet-tech-data-storage",
+          "name": "数据与存储 MCP 服务",
+          "nameEn": "Data & Storage MCP Server",
+          "description": "为互联网科技提供的数据与存储 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Data & Storage in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.internet-tech-data-storage-database-starter",
+          "categoryCode": "mcp-internet-tech-data-storage-database",
+          "name": "数据库 MCP 服务",
+          "nameEn": "Databases MCP Server",
+          "description": "为互联网科技提供的数据库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Databases in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.internet-tech-data-storage-object-storage-starter",
+          "categoryCode": "mcp-internet-tech-data-storage-object-storage",
+          "name": "对象存储 MCP 服务",
+          "nameEn": "Object Storage MCP Server",
+          "description": "为互联网科技提供的对象存储 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Object Storage in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.internet-tech-cloud-monitor-starter",
+          "categoryCode": "mcp-internet-tech-cloud-monitor",
+          "name": "云平台与监控 MCP 服务",
+          "nameEn": "Cloud & Monitoring MCP Server",
+          "description": "为互联网科技提供的云平台与监控 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Cloud & Monitoring in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.internet-tech-cloud-monitor-cloud-resources-starter",
+          "categoryCode": "mcp-internet-tech-cloud-monitor-cloud-resources",
+          "name": "云资源 MCP 服务",
+          "nameEn": "Cloud Resources MCP Server",
+          "description": "为互联网科技提供的云资源 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Cloud Resources in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.internet-tech-cloud-monitor-monitoring-starter",
+          "categoryCode": "mcp-internet-tech-cloud-monitor-monitoring",
+          "name": "监控告警 MCP 服务",
+          "nameEn": "Monitoring & Alerts MCP Server",
+          "description": "为互联网科技提供的监控告警 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Monitoring & Alerts in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.internet-tech-growth-analytics-starter",
+          "categoryCode": "mcp-internet-tech-growth-analytics",
+          "name": "增长与分析 MCP 服务",
+          "nameEn": "Growth & Analytics MCP Server",
+          "description": "为互联网科技提供的增长与分析 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Growth & Analytics in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.internet-tech-growth-analytics-analytics-starter",
+          "categoryCode": "mcp-internet-tech-growth-analytics-analytics",
+          "name": "数据分析 MCP 服务",
+          "nameEn": "Data Analytics MCP Server",
+          "description": "为互联网科技提供的数据分析 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Data Analytics in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.internet-tech-growth-analytics-notifications-starter",
+          "categoryCode": "mcp-internet-tech-growth-analytics-notifications",
+          "name": "消息推送 MCP 服务",
+          "nameEn": "Messaging & Push MCP Server",
+          "description": "为互联网科技提供的消息推送 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Messaging & Push in Internet & Technology, bundling common tools, resources and prompts.",
+          "tags": [
+            "internet-tech"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-manufacturing",
+      "industryCode": "manufacturing",
+      "industryName": "制造业",
+      "industryNameEn": "Manufacturing",
+      "name": "制造业MCP 服务行业数据模板",
+      "nameEn": "Manufacturing MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化制造业的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Manufacturing mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 20,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-manufacturing-production-systems",
+        "mcp-manufacturing-production-systems-work-orders",
+        "mcp-manufacturing-production-systems-mes-data",
+        "mcp-manufacturing-equipment-iot",
+        "mcp-manufacturing-equipment-iot-device-data",
+        "mcp-manufacturing-equipment-iot-protocol-gateway",
+        "mcp-manufacturing-quality",
+        "mcp-manufacturing-quality-quality-data",
+        "mcp-manufacturing-quality-inspection-results",
+        "mcp-manufacturing-supply-chain",
+        "mcp-manufacturing-supply-chain-procurement",
+        "mcp-manufacturing-supply-chain-warehouse-logistics"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.manufacturing-production-systems-starter",
+          "categoryCode": "mcp-manufacturing-production-systems",
+          "name": "生产系统 MCP 服务",
+          "nameEn": "Production Systems MCP Server",
+          "description": "为制造业提供的生产系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Production Systems in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.manufacturing-production-systems-work-orders-starter",
+          "categoryCode": "mcp-manufacturing-production-systems-work-orders",
+          "name": "工单数据 MCP 服务",
+          "nameEn": "Work Orders MCP Server",
+          "description": "为制造业提供的工单数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Work Orders in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.manufacturing-production-systems-mes-data-starter",
+          "categoryCode": "mcp-manufacturing-production-systems-mes-data",
+          "name": "MES 数据 MCP 服务",
+          "nameEn": "MES Data MCP Server",
+          "description": "为制造业提供的MES 数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for MES Data in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.manufacturing-equipment-iot-starter",
+          "categoryCode": "mcp-manufacturing-equipment-iot",
+          "name": "设备物联网 MCP 服务",
+          "nameEn": "Equipment IoT MCP Server",
+          "description": "为制造业提供的设备物联网 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Equipment IoT in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.manufacturing-equipment-iot-device-data-starter",
+          "categoryCode": "mcp-manufacturing-equipment-iot-device-data",
+          "name": "设备数据 MCP 服务",
+          "nameEn": "Device Data MCP Server",
+          "description": "为制造业提供的设备数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Device Data in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.manufacturing-equipment-iot-protocol-gateway-starter",
+          "categoryCode": "mcp-manufacturing-equipment-iot-protocol-gateway",
+          "name": "协议网关 MCP 服务",
+          "nameEn": "Protocol Gateways MCP Server",
+          "description": "为制造业提供的协议网关 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Protocol Gateways in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.manufacturing-quality-starter",
+          "categoryCode": "mcp-manufacturing-quality",
+          "name": "质量管理 MCP 服务",
+          "nameEn": "Quality Management MCP Server",
+          "description": "为制造业提供的质量管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Quality Management in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.manufacturing-quality-quality-data-starter",
+          "categoryCode": "mcp-manufacturing-quality-quality-data",
+          "name": "质量数据 MCP 服务",
+          "nameEn": "Quality Data MCP Server",
+          "description": "为制造业提供的质量数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Quality Data in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.manufacturing-quality-inspection-results-starter",
+          "categoryCode": "mcp-manufacturing-quality-inspection-results",
+          "name": "检测结果 MCP 服务",
+          "nameEn": "Inspection Results MCP Server",
+          "description": "为制造业提供的检测结果 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Inspection Results in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.manufacturing-supply-chain-starter",
+          "categoryCode": "mcp-manufacturing-supply-chain",
+          "name": "供应链 MCP 服务",
+          "nameEn": "Supply Chain MCP Server",
+          "description": "为制造业提供的供应链 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Supply Chain in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.manufacturing-supply-chain-procurement-starter",
+          "categoryCode": "mcp-manufacturing-supply-chain-procurement",
+          "name": "采购协同 MCP 服务",
+          "nameEn": "Procurement Collaboration MCP Server",
+          "description": "为制造业提供的采购协同 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Procurement Collaboration in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.manufacturing-supply-chain-warehouse-logistics-starter",
+          "categoryCode": "mcp-manufacturing-supply-chain-warehouse-logistics",
+          "name": "仓储物流 MCP 服务",
+          "nameEn": "Warehouse & Logistics MCP Server",
+          "description": "为制造业提供的仓储物流 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Warehouse & Logistics in Manufacturing, bundling common tools, resources and prompts.",
+          "tags": [
+            "manufacturing"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-retail-ecommerce",
+      "industryCode": "retail-ecommerce",
+      "industryName": "零售电商",
+      "industryNameEn": "Retail & E-commerce",
+      "name": "零售电商MCP 服务行业数据模板",
+      "nameEn": "Retail & E-commerce MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化零售电商的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Retail & E-commerce mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 30,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-retail-ecommerce-commerce-platform",
+        "mcp-retail-ecommerce-commerce-platform-products-orders",
+        "mcp-retail-ecommerce-commerce-platform-store-data",
+        "mcp-retail-ecommerce-marketing-channels",
+        "mcp-retail-ecommerce-marketing-channels-advertising",
+        "mcp-retail-ecommerce-marketing-channels-content-seeding",
+        "mcp-retail-ecommerce-customer-tools",
+        "mcp-retail-ecommerce-customer-tools-support-tickets",
+        "mcp-retail-ecommerce-customer-tools-reviews",
+        "mcp-retail-ecommerce-fulfillment",
+        "mcp-retail-ecommerce-fulfillment-express-tracking",
+        "mcp-retail-ecommerce-fulfillment-inventory-warehouse"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.retail-ecommerce-commerce-platform-starter",
+          "categoryCode": "mcp-retail-ecommerce-commerce-platform",
+          "name": "电商平台 MCP 服务",
+          "nameEn": "E-commerce Platforms MCP Server",
+          "description": "为零售电商提供的电商平台 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for E-commerce Platforms in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-commerce-platform-products-orders-starter",
+          "categoryCode": "mcp-retail-ecommerce-commerce-platform-products-orders",
+          "name": "商品订单 MCP 服务",
+          "nameEn": "Products & Orders MCP Server",
+          "description": "为零售电商提供的商品订单 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Products & Orders in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-commerce-platform-store-data-starter",
+          "categoryCode": "mcp-retail-ecommerce-commerce-platform-store-data",
+          "name": "店铺数据 MCP 服务",
+          "nameEn": "Store Data MCP Server",
+          "description": "为零售电商提供的店铺数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Store Data in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-marketing-channels-starter",
+          "categoryCode": "mcp-retail-ecommerce-marketing-channels",
+          "name": "营销渠道 MCP 服务",
+          "nameEn": "Marketing Channels MCP Server",
+          "description": "为零售电商提供的营销渠道 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Marketing Channels in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-marketing-channels-advertising-starter",
+          "categoryCode": "mcp-retail-ecommerce-marketing-channels-advertising",
+          "name": "广告投放 MCP 服务",
+          "nameEn": "Advertising MCP Server",
+          "description": "为零售电商提供的广告投放 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Advertising in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-marketing-channels-content-seeding-starter",
+          "categoryCode": "mcp-retail-ecommerce-marketing-channels-content-seeding",
+          "name": "内容种草 MCP 服务",
+          "nameEn": "Content Seeding MCP Server",
+          "description": "为零售电商提供的内容种草 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Content Seeding in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-customer-tools-starter",
+          "categoryCode": "mcp-retail-ecommerce-customer-tools",
+          "name": "客服工具 MCP 服务",
+          "nameEn": "Customer Tools MCP Server",
+          "description": "为零售电商提供的客服工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Customer Tools in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-customer-tools-support-tickets-starter",
+          "categoryCode": "mcp-retail-ecommerce-customer-tools-support-tickets",
+          "name": "客服工单 MCP 服务",
+          "nameEn": "Support Tickets MCP Server",
+          "description": "为零售电商提供的客服工单 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Support Tickets in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-customer-tools-reviews-starter",
+          "categoryCode": "mcp-retail-ecommerce-customer-tools-reviews",
+          "name": "评价管理 MCP 服务",
+          "nameEn": "Review Management MCP Server",
+          "description": "为零售电商提供的评价管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Review Management in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-fulfillment-starter",
+          "categoryCode": "mcp-retail-ecommerce-fulfillment",
+          "name": "物流履约 MCP 服务",
+          "nameEn": "Fulfillment MCP Server",
+          "description": "为零售电商提供的物流履约 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Fulfillment in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-fulfillment-express-tracking-starter",
+          "categoryCode": "mcp-retail-ecommerce-fulfillment-express-tracking",
+          "name": "快递查询 MCP 服务",
+          "nameEn": "Express Tracking MCP Server",
+          "description": "为零售电商提供的快递查询 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Express Tracking in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.retail-ecommerce-fulfillment-inventory-warehouse-starter",
+          "categoryCode": "mcp-retail-ecommerce-fulfillment-inventory-warehouse",
+          "name": "库存仓储 MCP 服务",
+          "nameEn": "Inventory & Warehousing MCP Server",
+          "description": "为零售电商提供的库存仓储 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Inventory & Warehousing in Retail & E-commerce, bundling common tools, resources and prompts.",
+          "tags": [
+            "retail-ecommerce"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-healthcare",
+      "industryCode": "healthcare",
+      "industryName": "医疗健康",
+      "industryNameEn": "Healthcare",
+      "name": "医疗健康MCP 服务行业数据模板",
+      "nameEn": "Healthcare MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化医疗健康的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Healthcare mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 40,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-healthcare-clinical-info",
+        "mcp-healthcare-clinical-info-emr",
+        "mcp-healthcare-clinical-info-hospital-systems",
+        "mcp-healthcare-imaging-lab",
+        "mcp-healthcare-imaging-lab-medical-imaging",
+        "mcp-healthcare-imaging-lab-lab-tests",
+        "mcp-healthcare-pharmacy",
+        "mcp-healthcare-pharmacy-drug-knowledge",
+        "mcp-healthcare-pharmacy-prescription-review",
+        "mcp-healthcare-health-mgmt",
+        "mcp-healthcare-health-mgmt-health-records",
+        "mcp-healthcare-health-mgmt-follow-up"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.healthcare-clinical-info-starter",
+          "categoryCode": "mcp-healthcare-clinical-info",
+          "name": "医疗信息系统 MCP 服务",
+          "nameEn": "Clinical Information Systems MCP Server",
+          "description": "为医疗健康提供的医疗信息系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Clinical Information Systems in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.healthcare-clinical-info-emr-starter",
+          "categoryCode": "mcp-healthcare-clinical-info-emr",
+          "name": "电子病历 MCP 服务",
+          "nameEn": "Electronic Medical Records MCP Server",
+          "description": "为医疗健康提供的电子病历 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Electronic Medical Records in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.healthcare-clinical-info-hospital-systems-starter",
+          "categoryCode": "mcp-healthcare-clinical-info-hospital-systems",
+          "name": "医院系统 MCP 服务",
+          "nameEn": "Hospital Systems MCP Server",
+          "description": "为医疗健康提供的医院系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Hospital Systems in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.healthcare-imaging-lab-starter",
+          "categoryCode": "mcp-healthcare-imaging-lab",
+          "name": "医技影像 MCP 服务",
+          "nameEn": "Imaging & Laboratory MCP Server",
+          "description": "为医疗健康提供的医技影像 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Imaging & Laboratory in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.healthcare-imaging-lab-medical-imaging-starter",
+          "categoryCode": "mcp-healthcare-imaging-lab-medical-imaging",
+          "name": "医学影像 MCP 服务",
+          "nameEn": "Medical Imaging MCP Server",
+          "description": "为医疗健康提供的医学影像 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Medical Imaging in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.healthcare-imaging-lab-lab-tests-starter",
+          "categoryCode": "mcp-healthcare-imaging-lab-lab-tests",
+          "name": "检验检查 MCP 服务",
+          "nameEn": "Lab Tests MCP Server",
+          "description": "为医疗健康提供的检验检查 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Lab Tests in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.healthcare-pharmacy-starter",
+          "categoryCode": "mcp-healthcare-pharmacy",
+          "name": "药事服务 MCP 服务",
+          "nameEn": "Pharmacy Services MCP Server",
+          "description": "为医疗健康提供的药事服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Pharmacy Services in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.healthcare-pharmacy-drug-knowledge-starter",
+          "categoryCode": "mcp-healthcare-pharmacy-drug-knowledge",
+          "name": "药品知识 MCP 服务",
+          "nameEn": "Drug Knowledge MCP Server",
+          "description": "为医疗健康提供的药品知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Drug Knowledge in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.healthcare-pharmacy-prescription-review-starter",
+          "categoryCode": "mcp-healthcare-pharmacy-prescription-review",
+          "name": "处方审核 MCP 服务",
+          "nameEn": "Prescription Review MCP Server",
+          "description": "为医疗健康提供的处方审核 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Prescription Review in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.healthcare-health-mgmt-starter",
+          "categoryCode": "mcp-healthcare-health-mgmt",
+          "name": "健康管理 MCP 服务",
+          "nameEn": "Health Management MCP Server",
+          "description": "为医疗健康提供的健康管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Health Management in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.healthcare-health-mgmt-health-records-starter",
+          "categoryCode": "mcp-healthcare-health-mgmt-health-records",
+          "name": "健康档案 MCP 服务",
+          "nameEn": "Health Records MCP Server",
+          "description": "为医疗健康提供的健康档案 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Health Records in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.healthcare-health-mgmt-follow-up-starter",
+          "categoryCode": "mcp-healthcare-health-mgmt-follow-up",
+          "name": "随访工具 MCP 服务",
+          "nameEn": "Follow-up Tools MCP Server",
+          "description": "为医疗健康提供的随访工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Follow-up Tools in Healthcare, bundling common tools, resources and prompts.",
+          "tags": [
+            "healthcare"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-professional-services",
+      "industryCode": "professional-services",
+      "industryName": "专业服务",
+      "industryNameEn": "Professional Services",
+      "name": "专业服务MCP 服务行业数据模板",
+      "nameEn": "Professional Services MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化专业服务的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Professional Services mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 50,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-professional-services-knowledge",
+        "mcp-professional-services-knowledge-knowledge-base",
+        "mcp-professional-services-knowledge-doc-collab",
+        "mcp-professional-services-legal",
+        "mcp-professional-services-legal-legal-search",
+        "mcp-professional-services-legal-contract-mgmt",
+        "mcp-professional-services-finance-tax",
+        "mcp-professional-services-finance-tax-finance-system",
+        "mcp-professional-services-finance-tax-invoice-tax",
+        "mcp-professional-services-delivery",
+        "mcp-professional-services-delivery-crm",
+        "mcp-professional-services-delivery-project-collab"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.professional-services-knowledge-starter",
+          "categoryCode": "mcp-professional-services-knowledge",
+          "name": "知识管理 MCP 服务",
+          "nameEn": "Knowledge Management MCP Server",
+          "description": "为专业服务提供的知识管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Knowledge Management in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.professional-services-knowledge-knowledge-base-starter",
+          "categoryCode": "mcp-professional-services-knowledge-knowledge-base",
+          "name": "知识库 MCP 服务",
+          "nameEn": "Knowledge Base MCP Server",
+          "description": "为专业服务提供的知识库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Knowledge Base in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.professional-services-knowledge-doc-collab-starter",
+          "categoryCode": "mcp-professional-services-knowledge-doc-collab",
+          "name": "文档协作 MCP 服务",
+          "nameEn": "Document Collaboration MCP Server",
+          "description": "为专业服务提供的文档协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Document Collaboration in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.professional-services-legal-starter",
+          "categoryCode": "mcp-professional-services-legal",
+          "name": "法务合规 MCP 服务",
+          "nameEn": "Legal & Compliance MCP Server",
+          "description": "为专业服务提供的法务合规 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Legal & Compliance in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.professional-services-legal-legal-search-starter",
+          "categoryCode": "mcp-professional-services-legal-legal-search",
+          "name": "法规检索 MCP 服务",
+          "nameEn": "Regulation Search MCP Server",
+          "description": "为专业服务提供的法规检索 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Regulation Search in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.professional-services-legal-contract-mgmt-starter",
+          "categoryCode": "mcp-professional-services-legal-contract-mgmt",
+          "name": "合同管理 MCP 服务",
+          "nameEn": "Contract Management MCP Server",
+          "description": "为专业服务提供的合同管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Contract Management in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.professional-services-finance-tax-starter",
+          "categoryCode": "mcp-professional-services-finance-tax",
+          "name": "财税工具 MCP 服务",
+          "nameEn": "Finance & Tax MCP Server",
+          "description": "为专业服务提供的财税工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Finance & Tax in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.professional-services-finance-tax-finance-system-starter",
+          "categoryCode": "mcp-professional-services-finance-tax-finance-system",
+          "name": "财务系统 MCP 服务",
+          "nameEn": "Finance Systems MCP Server",
+          "description": "为专业服务提供的财务系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Finance Systems in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.professional-services-finance-tax-invoice-tax-starter",
+          "categoryCode": "mcp-professional-services-finance-tax-invoice-tax",
+          "name": "发票税务 MCP 服务",
+          "nameEn": "Invoicing & Tax MCP Server",
+          "description": "为专业服务提供的发票税务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Invoicing & Tax in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.professional-services-delivery-starter",
+          "categoryCode": "mcp-professional-services-delivery",
+          "name": "客户交付 MCP 服务",
+          "nameEn": "Client Delivery MCP Server",
+          "description": "为专业服务提供的客户交付 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Client Delivery in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.professional-services-delivery-crm-starter",
+          "categoryCode": "mcp-professional-services-delivery-crm",
+          "name": "CRM MCP 服务",
+          "nameEn": "CRM MCP Server",
+          "description": "为专业服务提供的CRM MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for CRM in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.professional-services-delivery-project-collab-starter",
+          "categoryCode": "mcp-professional-services-delivery-project-collab",
+          "name": "项目协作 MCP 服务",
+          "nameEn": "Project Collaboration MCP Server",
+          "description": "为专业服务提供的项目协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Project Collaboration in Professional Services, bundling common tools, resources and prompts.",
+          "tags": [
+            "professional-services"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-finance",
+      "industryCode": "finance",
+      "industryName": "金融",
+      "industryNameEn": "Finance",
+      "name": "金融MCP 服务行业数据模板",
+      "nameEn": "Finance MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化金融的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Finance mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 60,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-finance-financial-data",
+        "mcp-finance-financial-data-market-data",
+        "mcp-finance-financial-data-filings",
+        "mcp-finance-risk-compliance",
+        "mcp-finance-risk-compliance-risk-lists",
+        "mcp-finance-risk-compliance-compliance-checks",
+        "mcp-finance-banking-payment",
+        "mcp-finance-banking-payment-payment-clearing",
+        "mcp-finance-banking-payment-account-services",
+        "mcp-finance-research-collab",
+        "mcp-finance-research-collab-research-knowledge",
+        "mcp-finance-research-collab-office-collab"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.finance-financial-data-starter",
+          "categoryCode": "mcp-finance-financial-data",
+          "name": "金融数据 MCP 服务",
+          "nameEn": "Financial Data MCP Server",
+          "description": "为金融提供的金融数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Financial Data in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.finance-financial-data-market-data-starter",
+          "categoryCode": "mcp-finance-financial-data-market-data",
+          "name": "行情数据 MCP 服务",
+          "nameEn": "Market Data MCP Server",
+          "description": "为金融提供的行情数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Market Data in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.finance-financial-data-filings-starter",
+          "categoryCode": "mcp-finance-financial-data-filings",
+          "name": "财报公告 MCP 服务",
+          "nameEn": "Filings & Announcements MCP Server",
+          "description": "为金融提供的财报公告 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Filings & Announcements in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.finance-risk-compliance-starter",
+          "categoryCode": "mcp-finance-risk-compliance",
+          "name": "风控合规 MCP 服务",
+          "nameEn": "Risk & Compliance MCP Server",
+          "description": "为金融提供的风控合规 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Risk & Compliance in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.finance-risk-compliance-risk-lists-starter",
+          "categoryCode": "mcp-finance-risk-compliance-risk-lists",
+          "name": "风险名单 MCP 服务",
+          "nameEn": "Risk Lists MCP Server",
+          "description": "为金融提供的风险名单 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Risk Lists in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.finance-risk-compliance-compliance-checks-starter",
+          "categoryCode": "mcp-finance-risk-compliance-compliance-checks",
+          "name": "合规检查 MCP 服务",
+          "nameEn": "Compliance Checks MCP Server",
+          "description": "为金融提供的合规检查 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Compliance Checks in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.finance-banking-payment-starter",
+          "categoryCode": "mcp-finance-banking-payment",
+          "name": "银行支付 MCP 服务",
+          "nameEn": "Banking & Payments MCP Server",
+          "description": "为金融提供的银行支付 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Banking & Payments in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.finance-banking-payment-payment-clearing-starter",
+          "categoryCode": "mcp-finance-banking-payment-payment-clearing",
+          "name": "支付清算 MCP 服务",
+          "nameEn": "Payments & Clearing MCP Server",
+          "description": "为金融提供的支付清算 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Payments & Clearing in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.finance-banking-payment-account-services-starter",
+          "categoryCode": "mcp-finance-banking-payment-account-services",
+          "name": "账户服务 MCP 服务",
+          "nameEn": "Account Services MCP Server",
+          "description": "为金融提供的账户服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Account Services in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.finance-research-collab-starter",
+          "categoryCode": "mcp-finance-research-collab",
+          "name": "投研协作 MCP 服务",
+          "nameEn": "Research Collaboration MCP Server",
+          "description": "为金融提供的投研协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Research Collaboration in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.finance-research-collab-research-knowledge-starter",
+          "categoryCode": "mcp-finance-research-collab-research-knowledge",
+          "name": "研报知识 MCP 服务",
+          "nameEn": "Research Knowledge MCP Server",
+          "description": "为金融提供的研报知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Research Knowledge in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.finance-research-collab-office-collab-starter",
+          "categoryCode": "mcp-finance-research-collab-office-collab",
+          "name": "办公协同 MCP 服务",
+          "nameEn": "Office Collaboration MCP Server",
+          "description": "为金融提供的办公协同 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Office Collaboration in Finance, bundling common tools, resources and prompts.",
+          "tags": [
+            "finance"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-education",
+      "industryCode": "education",
+      "industryName": "教育",
+      "industryNameEn": "Education",
+      "name": "教育MCP 服务行业数据模板",
+      "nameEn": "Education MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化教育的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Education mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 70,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-education-teaching-resources",
+        "mcp-education-teaching-resources-course-content",
+        "mcp-education-teaching-resources-question-bank",
+        "mcp-education-classroom-tools",
+        "mcp-education-classroom-tools-live-interaction",
+        "mcp-education-classroom-tools-homework-eval",
+        "mcp-education-academic-admin",
+        "mcp-education-academic-admin-academic-system",
+        "mcp-education-academic-admin-scheduling",
+        "mcp-education-school-home",
+        "mcp-education-school-home-parent-comms",
+        "mcp-education-school-home-learning-reports"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.education-teaching-resources-starter",
+          "categoryCode": "mcp-education-teaching-resources",
+          "name": "教学资源 MCP 服务",
+          "nameEn": "Teaching Resources MCP Server",
+          "description": "为教育提供的教学资源 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Teaching Resources in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.education-teaching-resources-course-content-starter",
+          "categoryCode": "mcp-education-teaching-resources-course-content",
+          "name": "课程内容 MCP 服务",
+          "nameEn": "Course Content MCP Server",
+          "description": "为教育提供的课程内容 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Course Content in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.education-teaching-resources-question-bank-starter",
+          "categoryCode": "mcp-education-teaching-resources-question-bank",
+          "name": "题库资源 MCP 服务",
+          "nameEn": "Question Banks MCP Server",
+          "description": "为教育提供的题库资源 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Question Banks in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.education-classroom-tools-starter",
+          "categoryCode": "mcp-education-classroom-tools",
+          "name": "课堂工具 MCP 服务",
+          "nameEn": "Classroom Tools MCP Server",
+          "description": "为教育提供的课堂工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Classroom Tools in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.education-classroom-tools-live-interaction-starter",
+          "categoryCode": "mcp-education-classroom-tools-live-interaction",
+          "name": "直播互动 MCP 服务",
+          "nameEn": "Live Interaction MCP Server",
+          "description": "为教育提供的直播互动 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Live Interaction in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.education-classroom-tools-homework-eval-starter",
+          "categoryCode": "mcp-education-classroom-tools-homework-eval",
+          "name": "作业评测 MCP 服务",
+          "nameEn": "Homework Evaluation MCP Server",
+          "description": "为教育提供的作业评测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Homework Evaluation in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.education-academic-admin-starter",
+          "categoryCode": "mcp-education-academic-admin",
+          "name": "教务管理 MCP 服务",
+          "nameEn": "Academic Administration MCP Server",
+          "description": "为教育提供的教务管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Academic Administration in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.education-academic-admin-academic-system-starter",
+          "categoryCode": "mcp-education-academic-admin-academic-system",
+          "name": "教务系统 MCP 服务",
+          "nameEn": "Academic Systems MCP Server",
+          "description": "为教育提供的教务系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Academic Systems in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.education-academic-admin-scheduling-starter",
+          "categoryCode": "mcp-education-academic-admin-scheduling",
+          "name": "排课选课 MCP 服务",
+          "nameEn": "Scheduling & Enrollment MCP Server",
+          "description": "为教育提供的排课选课 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Scheduling & Enrollment in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.education-school-home-starter",
+          "categoryCode": "mcp-education-school-home",
+          "name": "家校服务 MCP 服务",
+          "nameEn": "School-home Services MCP Server",
+          "description": "为教育提供的家校服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for School-home Services in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.education-school-home-parent-comms-starter",
+          "categoryCode": "mcp-education-school-home-parent-comms",
+          "name": "家校沟通 MCP 服务",
+          "nameEn": "Parent Communication MCP Server",
+          "description": "为教育提供的家校沟通 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Parent Communication in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.education-school-home-learning-reports-starter",
+          "categoryCode": "mcp-education-school-home-learning-reports",
+          "name": "学情报告 MCP 服务",
+          "nameEn": "Learning Reports MCP Server",
+          "description": "为教育提供的学情报告 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Learning Reports in Education, bundling common tools, resources and prompts.",
+          "tags": [
+            "education"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-construction-real-estate",
+      "industryCode": "construction-real-estate",
+      "industryName": "建筑地产",
+      "industryNameEn": "Construction & Real Estate",
+      "name": "建筑地产MCP 服务行业数据模板",
+      "nameEn": "Construction & Real Estate MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化建筑地产的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Construction & Real Estate mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 80,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-construction-real-estate-design-modeling",
+        "mcp-construction-real-estate-design-modeling-bim",
+        "mcp-construction-real-estate-design-modeling-drawing-knowledge",
+        "mcp-construction-real-estate-site",
+        "mcp-construction-real-estate-site-site-logs",
+        "mcp-construction-real-estate-site-quality-safety",
+        "mcp-construction-real-estate-cost-procurement",
+        "mcp-construction-real-estate-cost-procurement-cost-data",
+        "mcp-construction-real-estate-cost-procurement-tender-info",
+        "mcp-construction-real-estate-property-leasing",
+        "mcp-construction-real-estate-property-leasing-property-tickets",
+        "mcp-construction-real-estate-property-leasing-leasing-listings"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.construction-real-estate-design-modeling-starter",
+          "categoryCode": "mcp-construction-real-estate-design-modeling",
+          "name": "设计建模 MCP 服务",
+          "nameEn": "Design & Modeling MCP Server",
+          "description": "为建筑地产提供的设计建模 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Design & Modeling in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-design-modeling-bim-starter",
+          "categoryCode": "mcp-construction-real-estate-design-modeling-bim",
+          "name": "BIM MCP 服务",
+          "nameEn": "BIM MCP Server",
+          "description": "为建筑地产提供的BIM MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for BIM in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-design-modeling-drawing-knowledge-starter",
+          "categoryCode": "mcp-construction-real-estate-design-modeling-drawing-knowledge",
+          "name": "图纸知识 MCP 服务",
+          "nameEn": "Drawing Knowledge MCP Server",
+          "description": "为建筑地产提供的图纸知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Drawing Knowledge in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-site-starter",
+          "categoryCode": "mcp-construction-real-estate-site",
+          "name": "工程现场 MCP 服务",
+          "nameEn": "Construction Site MCP Server",
+          "description": "为建筑地产提供的工程现场 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Construction Site in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-site-site-logs-starter",
+          "categoryCode": "mcp-construction-real-estate-site-site-logs",
+          "name": "施工日志 MCP 服务",
+          "nameEn": "Site Logs MCP Server",
+          "description": "为建筑地产提供的施工日志 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Site Logs in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-site-quality-safety-starter",
+          "categoryCode": "mcp-construction-real-estate-site-quality-safety",
+          "name": "质量安全 MCP 服务",
+          "nameEn": "Quality & Safety MCP Server",
+          "description": "为建筑地产提供的质量安全 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Quality & Safety in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-cost-procurement-starter",
+          "categoryCode": "mcp-construction-real-estate-cost-procurement",
+          "name": "成本招采 MCP 服务",
+          "nameEn": "Cost & Procurement MCP Server",
+          "description": "为建筑地产提供的成本招采 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Cost & Procurement in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-cost-procurement-cost-data-starter",
+          "categoryCode": "mcp-construction-real-estate-cost-procurement-cost-data",
+          "name": "造价数据 MCP 服务",
+          "nameEn": "Cost Data MCP Server",
+          "description": "为建筑地产提供的造价数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Cost Data in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-cost-procurement-tender-info-starter",
+          "categoryCode": "mcp-construction-real-estate-cost-procurement-tender-info",
+          "name": "招采信息 MCP 服务",
+          "nameEn": "Tender Information MCP Server",
+          "description": "为建筑地产提供的招采信息 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Tender Information in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-property-leasing-starter",
+          "categoryCode": "mcp-construction-real-estate-property-leasing",
+          "name": "物业招商 MCP 服务",
+          "nameEn": "Property & Leasing MCP Server",
+          "description": "为建筑地产提供的物业招商 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Property & Leasing in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-property-leasing-property-tickets-starter",
+          "categoryCode": "mcp-construction-real-estate-property-leasing-property-tickets",
+          "name": "物业工单 MCP 服务",
+          "nameEn": "Property Tickets MCP Server",
+          "description": "为建筑地产提供的物业工单 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Property Tickets in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.construction-real-estate-property-leasing-leasing-listings-starter",
+          "categoryCode": "mcp-construction-real-estate-property-leasing-leasing-listings",
+          "name": "房源租售 MCP 服务",
+          "nameEn": "Listings & Leasing MCP Server",
+          "description": "为建筑地产提供的房源租售 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Listings & Leasing in Construction & Real Estate, bundling common tools, resources and prompts.",
+          "tags": [
+            "construction-real-estate"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-logistics",
+      "industryCode": "logistics",
+      "industryName": "物流运输",
+      "industryNameEn": "Logistics & Transportation",
+      "name": "物流运输MCP 服务行业数据模板",
+      "nameEn": "Logistics & Transportation MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化物流运输的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Logistics & Transportation mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 90,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-logistics-dispatch",
+        "mcp-logistics-dispatch-vehicle-tracking",
+        "mcp-logistics-dispatch-route-planning",
+        "mcp-logistics-warehouse",
+        "mcp-logistics-warehouse-wms",
+        "mcp-logistics-warehouse-barcode-scan",
+        "mcp-logistics-cross-border",
+        "mcp-logistics-cross-border-customs-data",
+        "mcp-logistics-cross-border-fx-logistics",
+        "mcp-logistics-customer",
+        "mcp-logistics-customer-shipment-tracking",
+        "mcp-logistics-customer-ticket-collab"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.logistics-dispatch-starter",
+          "categoryCode": "mcp-logistics-dispatch",
+          "name": "运输调度 MCP 服务",
+          "nameEn": "Transportation Dispatch MCP Server",
+          "description": "为物流运输提供的运输调度 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Transportation Dispatch in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.logistics-dispatch-vehicle-tracking-starter",
+          "categoryCode": "mcp-logistics-dispatch-vehicle-tracking",
+          "name": "车辆定位 MCP 服务",
+          "nameEn": "Vehicle Tracking MCP Server",
+          "description": "为物流运输提供的车辆定位 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Vehicle Tracking in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.logistics-dispatch-route-planning-starter",
+          "categoryCode": "mcp-logistics-dispatch-route-planning",
+          "name": "路线规划 MCP 服务",
+          "nameEn": "Route Planning MCP Server",
+          "description": "为物流运输提供的路线规划 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Route Planning in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.logistics-warehouse-starter",
+          "categoryCode": "mcp-logistics-warehouse",
+          "name": "仓储物流 MCP 服务",
+          "nameEn": "Warehouse Logistics MCP Server",
+          "description": "为物流运输提供的仓储物流 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Warehouse Logistics in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.logistics-warehouse-wms-starter",
+          "categoryCode": "mcp-logistics-warehouse-wms",
+          "name": "仓储系统 MCP 服务",
+          "nameEn": "Warehouse Systems MCP Server",
+          "description": "为物流运输提供的仓储系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Warehouse Systems in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.logistics-warehouse-barcode-scan-starter",
+          "categoryCode": "mcp-logistics-warehouse-barcode-scan",
+          "name": "条码扫描 MCP 服务",
+          "nameEn": "Barcode Scanning MCP Server",
+          "description": "为物流运输提供的条码扫描 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Barcode Scanning in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.logistics-cross-border-starter",
+          "categoryCode": "mcp-logistics-cross-border",
+          "name": "跨境贸易 MCP 服务",
+          "nameEn": "Cross-border Trade MCP Server",
+          "description": "为物流运输提供的跨境贸易 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Cross-border Trade in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.logistics-cross-border-customs-data-starter",
+          "categoryCode": "mcp-logistics-cross-border-customs-data",
+          "name": "报关数据 MCP 服务",
+          "nameEn": "Customs Data MCP Server",
+          "description": "为物流运输提供的报关数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Customs Data in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.logistics-cross-border-fx-logistics-starter",
+          "categoryCode": "mcp-logistics-cross-border-fx-logistics",
+          "name": "汇率物流 MCP 服务",
+          "nameEn": "FX & Logistics MCP Server",
+          "description": "为物流运输提供的汇率物流 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for FX & Logistics in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.logistics-customer-starter",
+          "categoryCode": "mcp-logistics-customer",
+          "name": "客户服务 MCP 服务",
+          "nameEn": "Customer Service MCP Server",
+          "description": "为物流运输提供的客户服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Customer Service in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.logistics-customer-shipment-tracking-starter",
+          "categoryCode": "mcp-logistics-customer-shipment-tracking",
+          "name": "物流跟踪 MCP 服务",
+          "nameEn": "Shipment Tracking MCP Server",
+          "description": "为物流运输提供的物流跟踪 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Shipment Tracking in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.logistics-customer-ticket-collab-starter",
+          "categoryCode": "mcp-logistics-customer-ticket-collab",
+          "name": "工单协同 MCP 服务",
+          "nameEn": "Ticket Collaboration MCP Server",
+          "description": "为物流运输提供的工单协同 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Ticket Collaboration in Logistics & Transportation, bundling common tools, resources and prompts.",
+          "tags": [
+            "logistics"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-hospitality-tourism",
+      "industryCode": "hospitality-tourism",
+      "industryName": "住宿餐饮与文旅",
+      "industryNameEn": "Hospitality & Tourism",
+      "name": "住宿餐饮与文旅MCP 服务行业数据模板",
+      "nameEn": "Hospitality & Tourism MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化住宿餐饮与文旅的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Hospitality & Tourism mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 100,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-hospitality-tourism-hotel-pms",
+        "mcp-hospitality-tourism-hotel-pms-pms",
+        "mcp-hospitality-tourism-hotel-pms-room-status",
+        "mcp-hospitality-tourism-dining",
+        "mcp-hospitality-tourism-dining-ordering",
+        "mcp-hospitality-tourism-dining-supply-chain",
+        "mcp-hospitality-tourism-travel-content",
+        "mcp-hospitality-tourism-travel-content-attraction-knowledge",
+        "mcp-hospitality-tourism-travel-content-trip-planning",
+        "mcp-hospitality-tourism-member-marketing",
+        "mcp-hospitality-tourism-member-marketing-member-data",
+        "mcp-hospitality-tourism-member-marketing-review-sentiment"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.hospitality-tourism-hotel-pms-starter",
+          "categoryCode": "mcp-hospitality-tourism-hotel-pms",
+          "name": "酒店 PMS MCP 服务",
+          "nameEn": "Hotel PMS MCP Server",
+          "description": "为住宿餐饮与文旅提供的酒店 PMS MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Hotel PMS in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-hotel-pms-pms-starter",
+          "categoryCode": "mcp-hospitality-tourism-hotel-pms-pms",
+          "name": "PMS 系统 MCP 服务",
+          "nameEn": "PMS Systems MCP Server",
+          "description": "为住宿餐饮与文旅提供的PMS 系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for PMS Systems in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-hotel-pms-room-status-starter",
+          "categoryCode": "mcp-hospitality-tourism-hotel-pms-room-status",
+          "name": "房态管理 MCP 服务",
+          "nameEn": "Room Status MCP Server",
+          "description": "为住宿餐饮与文旅提供的房态管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Room Status in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-dining-starter",
+          "categoryCode": "mcp-hospitality-tourism-dining",
+          "name": "餐饮服务 MCP 服务",
+          "nameEn": "Dining Services MCP Server",
+          "description": "为住宿餐饮与文旅提供的餐饮服务 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Dining Services in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-dining-ordering-starter",
+          "categoryCode": "mcp-hospitality-tourism-dining-ordering",
+          "name": "点餐系统 MCP 服务",
+          "nameEn": "Ordering Systems MCP Server",
+          "description": "为住宿餐饮与文旅提供的点餐系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Ordering Systems in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-dining-supply-chain-starter",
+          "categoryCode": "mcp-hospitality-tourism-dining-supply-chain",
+          "name": "餐饮供应链 MCP 服务",
+          "nameEn": "Food Supply Chain MCP Server",
+          "description": "为住宿餐饮与文旅提供的餐饮供应链 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Food Supply Chain in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-travel-content-starter",
+          "categoryCode": "mcp-hospitality-tourism-travel-content",
+          "name": "旅游内容 MCP 服务",
+          "nameEn": "Travel Content MCP Server",
+          "description": "为住宿餐饮与文旅提供的旅游内容 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Travel Content in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-travel-content-attraction-knowledge-starter",
+          "categoryCode": "mcp-hospitality-tourism-travel-content-attraction-knowledge",
+          "name": "景点知识 MCP 服务",
+          "nameEn": "Attraction Knowledge MCP Server",
+          "description": "为住宿餐饮与文旅提供的景点知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Attraction Knowledge in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-travel-content-trip-planning-starter",
+          "categoryCode": "mcp-hospitality-tourism-travel-content-trip-planning",
+          "name": "行程规划 MCP 服务",
+          "nameEn": "Trip Planning MCP Server",
+          "description": "为住宿餐饮与文旅提供的行程规划 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Trip Planning in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-member-marketing-starter",
+          "categoryCode": "mcp-hospitality-tourism-member-marketing",
+          "name": "会员营销 MCP 服务",
+          "nameEn": "Membership Marketing MCP Server",
+          "description": "为住宿餐饮与文旅提供的会员营销 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Membership Marketing in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-member-marketing-member-data-starter",
+          "categoryCode": "mcp-hospitality-tourism-member-marketing-member-data",
+          "name": "会员数据 MCP 服务",
+          "nameEn": "Member Data MCP Server",
+          "description": "为住宿餐饮与文旅提供的会员数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Member Data in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.hospitality-tourism-member-marketing-review-sentiment-starter",
+          "categoryCode": "mcp-hospitality-tourism-member-marketing-review-sentiment",
+          "name": "评价舆情 MCP 服务",
+          "nameEn": "Reviews & Sentiment MCP Server",
+          "description": "为住宿餐饮与文旅提供的评价舆情 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Reviews & Sentiment in Hospitality & Tourism, bundling common tools, resources and prompts.",
+          "tags": [
+            "hospitality-tourism"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-media-culture",
+      "industryCode": "media-culture",
+      "industryName": "文化传媒",
+      "industryNameEn": "Media & Culture",
+      "name": "文化传媒MCP 服务行业数据模板",
+      "nameEn": "Media & Culture MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化文化传媒的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Media & Culture mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 110,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-media-culture-editorial",
+        "mcp-media-culture-editorial-cms",
+        "mcp-media-culture-editorial-asset-library",
+        "mcp-media-culture-design-creation",
+        "mcp-media-culture-design-creation-design-collab",
+        "mcp-media-culture-design-creation-rights-images",
+        "mcp-media-culture-audio-video",
+        "mcp-media-culture-audio-video-video-editing",
+        "mcp-media-culture-audio-video-audio-tools",
+        "mcp-media-culture-distribution-growth",
+        "mcp-media-culture-distribution-growth-social-platforms",
+        "mcp-media-culture-distribution-growth-sentiment-insights"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.media-culture-editorial-starter",
+          "categoryCode": "mcp-media-culture-editorial",
+          "name": "内容采编 MCP 服务",
+          "nameEn": "Editorial MCP Server",
+          "description": "为文化传媒提供的内容采编 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Editorial in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.media-culture-editorial-cms-starter",
+          "categoryCode": "mcp-media-culture-editorial-cms",
+          "name": "内容管理系统 MCP 服务",
+          "nameEn": "Content Management Systems MCP Server",
+          "description": "为文化传媒提供的内容管理系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Content Management Systems in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.media-culture-editorial-asset-library-starter",
+          "categoryCode": "mcp-media-culture-editorial-asset-library",
+          "name": "素材库 MCP 服务",
+          "nameEn": "Asset Libraries MCP Server",
+          "description": "为文化传媒提供的素材库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Asset Libraries in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.media-culture-design-creation-starter",
+          "categoryCode": "mcp-media-culture-design-creation",
+          "name": "设计创作 MCP 服务",
+          "nameEn": "Design & Creation MCP Server",
+          "description": "为文化传媒提供的设计创作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Design & Creation in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.media-culture-design-creation-design-collab-starter",
+          "categoryCode": "mcp-media-culture-design-creation-design-collab",
+          "name": "设计协作 MCP 服务",
+          "nameEn": "Design Collaboration MCP Server",
+          "description": "为文化传媒提供的设计协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Design Collaboration in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.media-culture-design-creation-rights-images-starter",
+          "categoryCode": "mcp-media-culture-design-creation-rights-images",
+          "name": "版权图库 MCP 服务",
+          "nameEn": "Licensed Image Libraries MCP Server",
+          "description": "为文化传媒提供的版权图库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Licensed Image Libraries in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.media-culture-audio-video-starter",
+          "categoryCode": "mcp-media-culture-audio-video",
+          "name": "音视频 MCP 服务",
+          "nameEn": "Audio & Video MCP Server",
+          "description": "为文化传媒提供的音视频 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Audio & Video in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.media-culture-audio-video-video-editing-starter",
+          "categoryCode": "mcp-media-culture-audio-video-video-editing",
+          "name": "视频剪辑 MCP 服务",
+          "nameEn": "Video Editing MCP Server",
+          "description": "为文化传媒提供的视频剪辑 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Video Editing in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.media-culture-audio-video-audio-tools-starter",
+          "categoryCode": "mcp-media-culture-audio-video-audio-tools",
+          "name": "音频工具 MCP 服务",
+          "nameEn": "Audio Tools MCP Server",
+          "description": "为文化传媒提供的音频工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Audio Tools in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.media-culture-distribution-growth-starter",
+          "categoryCode": "mcp-media-culture-distribution-growth",
+          "name": "分发增长 MCP 服务",
+          "nameEn": "Distribution & Growth MCP Server",
+          "description": "为文化传媒提供的分发增长 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Distribution & Growth in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.media-culture-distribution-growth-social-platforms-starter",
+          "categoryCode": "mcp-media-culture-distribution-growth-social-platforms",
+          "name": "社交平台 MCP 服务",
+          "nameEn": "Social Platforms MCP Server",
+          "description": "为文化传媒提供的社交平台 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Social Platforms in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.media-culture-distribution-growth-sentiment-insights-starter",
+          "categoryCode": "mcp-media-culture-distribution-growth-sentiment-insights",
+          "name": "舆情洞察 MCP 服务",
+          "nameEn": "Sentiment Insights MCP Server",
+          "description": "为文化传媒提供的舆情洞察 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Sentiment Insights in Media & Culture, bundling common tools, resources and prompts.",
+          "tags": [
+            "media-culture"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-energy-environment",
+      "industryCode": "energy-environment",
+      "industryName": "能源环保",
+      "industryNameEn": "Energy & Environment",
+      "name": "能源环保MCP 服务行业数据模板",
+      "nameEn": "Energy & Environment MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化能源环保的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Energy & Environment mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 120,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-energy-environment-energy-data",
+        "mcp-energy-environment-energy-data-consumption-data",
+        "mcp-energy-environment-energy-data-equipment-monitor",
+        "mcp-energy-environment-environmental",
+        "mcp-energy-environment-environmental-environment-data",
+        "mcp-energy-environment-environmental-pollution-monitor",
+        "mcp-energy-environment-carbon",
+        "mcp-energy-environment-carbon-carbon-factors",
+        "mcp-energy-environment-carbon-carbon-accounting",
+        "mcp-energy-environment-safety",
+        "mcp-energy-environment-safety-safety-risks",
+        "mcp-energy-environment-safety-emergency-plans"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.energy-environment-energy-data-starter",
+          "categoryCode": "mcp-energy-environment-energy-data",
+          "name": "能源数据 MCP 服务",
+          "nameEn": "Energy Data MCP Server",
+          "description": "为能源环保提供的能源数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Energy Data in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.energy-environment-energy-data-consumption-data-starter",
+          "categoryCode": "mcp-energy-environment-energy-data-consumption-data",
+          "name": "能耗数据 MCP 服务",
+          "nameEn": "Consumption Data MCP Server",
+          "description": "为能源环保提供的能耗数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Consumption Data in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.energy-environment-energy-data-equipment-monitor-starter",
+          "categoryCode": "mcp-energy-environment-energy-data-equipment-monitor",
+          "name": "设备监测 MCP 服务",
+          "nameEn": "Equipment Monitoring MCP Server",
+          "description": "为能源环保提供的设备监测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Equipment Monitoring in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.energy-environment-environmental-starter",
+          "categoryCode": "mcp-energy-environment-environmental",
+          "name": "环保监测 MCP 服务",
+          "nameEn": "Environmental Monitoring MCP Server",
+          "description": "为能源环保提供的环保监测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Environmental Monitoring in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.energy-environment-environmental-environment-data-starter",
+          "categoryCode": "mcp-energy-environment-environmental-environment-data",
+          "name": "环境数据 MCP 服务",
+          "nameEn": "Environment Data MCP Server",
+          "description": "为能源环保提供的环境数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Environment Data in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.energy-environment-environmental-pollution-monitor-starter",
+          "categoryCode": "mcp-energy-environment-environmental-pollution-monitor",
+          "name": "污染监测 MCP 服务",
+          "nameEn": "Pollution Monitoring MCP Server",
+          "description": "为能源环保提供的污染监测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Pollution Monitoring in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.energy-environment-carbon-starter",
+          "categoryCode": "mcp-energy-environment-carbon",
+          "name": "碳管理 MCP 服务",
+          "nameEn": "Carbon Management MCP Server",
+          "description": "为能源环保提供的碳管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Carbon Management in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.energy-environment-carbon-carbon-factors-starter",
+          "categoryCode": "mcp-energy-environment-carbon-carbon-factors",
+          "name": "碳因子库 MCP 服务",
+          "nameEn": "Carbon Factor Libraries MCP Server",
+          "description": "为能源环保提供的碳因子库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Carbon Factor Libraries in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.energy-environment-carbon-carbon-accounting-starter",
+          "categoryCode": "mcp-energy-environment-carbon-carbon-accounting",
+          "name": "碳核算 MCP 服务",
+          "nameEn": "Carbon Accounting MCP Server",
+          "description": "为能源环保提供的碳核算 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Carbon Accounting in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.energy-environment-safety-starter",
+          "categoryCode": "mcp-energy-environment-safety",
+          "name": "安全应急 MCP 服务",
+          "nameEn": "Safety & Emergency MCP Server",
+          "description": "为能源环保提供的安全应急 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Safety & Emergency in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.energy-environment-safety-safety-risks-starter",
+          "categoryCode": "mcp-energy-environment-safety-safety-risks",
+          "name": "安全风险 MCP 服务",
+          "nameEn": "Safety Risks MCP Server",
+          "description": "为能源环保提供的安全风险 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Safety Risks in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.energy-environment-safety-emergency-plans-starter",
+          "categoryCode": "mcp-energy-environment-safety-emergency-plans",
+          "name": "应急预案 MCP 服务",
+          "nameEn": "Emergency Plans MCP Server",
+          "description": "为能源环保提供的应急预案 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Emergency Plans in Energy & Environment, bundling common tools, resources and prompts.",
+          "tags": [
+            "energy-environment"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-agriculture-forestry-fishery",
+      "industryCode": "agriculture-forestry-fishery",
+      "industryName": "农林牧渔",
+      "industryNameEn": "Agriculture, Forestry & Fishery",
+      "name": "农林牧渔MCP 服务行业数据模板",
+      "nameEn": "Agriculture, Forestry & Fishery MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化农林牧渔的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Agriculture, Forestry & Fishery mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 130,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-agriculture-forestry-fishery-agri-data",
+        "mcp-agriculture-forestry-fishery-agri-data-weather-soil",
+        "mcp-agriculture-forestry-fishery-agri-data-farm-records",
+        "mcp-agriculture-forestry-fishery-breeding-monitor",
+        "mcp-agriculture-forestry-fishery-breeding-monitor-breeding-env",
+        "mcp-agriculture-forestry-fishery-breeding-monitor-disease-knowledge",
+        "mcp-agriculture-forestry-fishery-agri-commerce",
+        "mcp-agriculture-forestry-fishery-agri-commerce-agri-mall",
+        "mcp-agriculture-forestry-fishery-agri-commerce-trace-query",
+        "mcp-agriculture-forestry-fishery-forestry-ecology",
+        "mcp-agriculture-forestry-fishery-forestry-ecology-forest-monitor",
+        "mcp-agriculture-forestry-fishery-forestry-ecology-ecology-data"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-data-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-data",
+          "name": "农业数据 MCP 服务",
+          "nameEn": "Agricultural Data MCP Server",
+          "description": "为农林牧渔提供的农业数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Agricultural Data in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-data-weather-soil-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-data-weather-soil",
+          "name": "气象土壤 MCP 服务",
+          "nameEn": "Weather & Soil MCP Server",
+          "description": "为农林牧渔提供的气象土壤 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Weather & Soil in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-data-farm-records-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-data-farm-records",
+          "name": "农事记录 MCP 服务",
+          "nameEn": "Farm Records MCP Server",
+          "description": "为农林牧渔提供的农事记录 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Farm Records in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-breeding-monitor-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-breeding-monitor",
+          "name": "养殖监测 MCP 服务",
+          "nameEn": "Breeding Monitoring MCP Server",
+          "description": "为农林牧渔提供的养殖监测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Breeding Monitoring in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-breeding-monitor-breeding-env-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-breeding-monitor-breeding-env",
+          "name": "养殖环境 MCP 服务",
+          "nameEn": "Breeding Environment MCP Server",
+          "description": "为农林牧渔提供的养殖环境 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Breeding Environment in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-breeding-monitor-disease-knowledge-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-breeding-monitor-disease-knowledge",
+          "name": "疫病知识 MCP 服务",
+          "nameEn": "Disease Knowledge MCP Server",
+          "description": "为农林牧渔提供的疫病知识 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Disease Knowledge in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-commerce-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-commerce",
+          "name": "农品电商 MCP 服务",
+          "nameEn": "Agri-product Commerce MCP Server",
+          "description": "为农林牧渔提供的农品电商 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Agri-product Commerce in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-commerce-agri-mall-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-commerce-agri-mall",
+          "name": "农品商城 MCP 服务",
+          "nameEn": "Agricultural Marketplaces MCP Server",
+          "description": "为农林牧渔提供的农品商城 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Agricultural Marketplaces in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-agri-commerce-trace-query-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-agri-commerce-trace-query",
+          "name": "溯源查询 MCP 服务",
+          "nameEn": "Traceability Lookup MCP Server",
+          "description": "为农林牧渔提供的溯源查询 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Traceability Lookup in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-forestry-ecology-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-forestry-ecology",
+          "name": "林业生态 MCP 服务",
+          "nameEn": "Forestry & Ecology MCP Server",
+          "description": "为农林牧渔提供的林业生态 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Forestry & Ecology in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-forestry-ecology-forest-monitor-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-forestry-ecology-forest-monitor",
+          "name": "林区监测 MCP 服务",
+          "nameEn": "Forest Monitoring MCP Server",
+          "description": "为农林牧渔提供的林区监测 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Forest Monitoring in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.agriculture-forestry-fishery-forestry-ecology-ecology-data-starter",
+          "categoryCode": "mcp-agriculture-forestry-fishery-forestry-ecology-ecology-data",
+          "name": "生态数据 MCP 服务",
+          "nameEn": "Ecological Data MCP Server",
+          "description": "为农林牧渔提供的生态数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Ecological Data in Agriculture, Forestry & Fishery, bundling common tools, resources and prompts.",
+          "tags": [
+            "agriculture-forestry-fishery"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-scientific-research",
+      "industryCode": "scientific-research",
+      "industryName": "科学研究",
+      "industryNameEn": "Scientific Research",
+      "name": "科学研究MCP 服务行业数据模板",
+      "nameEn": "Scientific Research MCP Server Data Template",
+      "description": "按行业和已配置分类一键初始化科学研究的MCP 服务模板数据；初始化前需先完成对应行业分类初始化。",
+      "descriptionEn": "Initialize Scientific Research mcp server data template data for the configured categories in one step; initialize the matching industry categories first.",
+      "version": "1.0.0",
+      "sortOrder": 140,
+      "quickStart": false,
+      "requiredCategoryCodes": [
+        "mcp-scientific-research-literature-academic",
+        "mcp-scientific-research-literature-academic-academic-search",
+        "mcp-scientific-research-literature-academic-reference-library",
+        "mcp-scientific-research-experiment-data",
+        "mcp-scientific-research-experiment-data-lab-systems",
+        "mcp-scientific-research-experiment-data-instrument-data",
+        "mcp-scientific-research-compute",
+        "mcp-scientific-research-compute-stats-tools",
+        "mcp-scientific-research-compute-compute-resources",
+        "mcp-scientific-research-research-collab",
+        "mcp-scientific-research-research-collab-project-collab",
+        "mcp-scientific-research-research-collab-outcome-mgmt"
+      ],
+      "itemCount": 12,
+      "items": [
+        {
+          "itemCode": "mcp.scientific-research-literature-academic-starter",
+          "categoryCode": "mcp-scientific-research-literature-academic",
+          "name": "文献学术 MCP 服务",
+          "nameEn": "Literature & Academia MCP Server",
+          "description": "为科学研究提供的文献学术 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Literature & Academia in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 10
+        },
+        {
+          "itemCode": "mcp.scientific-research-literature-academic-academic-search-starter",
+          "categoryCode": "mcp-scientific-research-literature-academic-academic-search",
+          "name": "学术搜索 MCP 服务",
+          "nameEn": "Academic Search MCP Server",
+          "description": "为科学研究提供的学术搜索 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Academic Search in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 20
+        },
+        {
+          "itemCode": "mcp.scientific-research-literature-academic-reference-library-starter",
+          "categoryCode": "mcp-scientific-research-literature-academic-reference-library",
+          "name": "文献库 MCP 服务",
+          "nameEn": "Reference Libraries MCP Server",
+          "description": "为科学研究提供的文献库 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Reference Libraries in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 30
+        },
+        {
+          "itemCode": "mcp.scientific-research-experiment-data-starter",
+          "categoryCode": "mcp-scientific-research-experiment-data",
+          "name": "实验数据 MCP 服务",
+          "nameEn": "Experimental Data MCP Server",
+          "description": "为科学研究提供的实验数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Experimental Data in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 40
+        },
+        {
+          "itemCode": "mcp.scientific-research-experiment-data-lab-systems-starter",
+          "categoryCode": "mcp-scientific-research-experiment-data-lab-systems",
+          "name": "实验室系统 MCP 服务",
+          "nameEn": "Lab Systems MCP Server",
+          "description": "为科学研究提供的实验室系统 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Lab Systems in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 50
+        },
+        {
+          "itemCode": "mcp.scientific-research-experiment-data-instrument-data-starter",
+          "categoryCode": "mcp-scientific-research-experiment-data-instrument-data",
+          "name": "仪器数据 MCP 服务",
+          "nameEn": "Instrument Data MCP Server",
+          "description": "为科学研究提供的仪器数据 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Instrument Data in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 60
+        },
+        {
+          "itemCode": "mcp.scientific-research-compute-starter",
+          "categoryCode": "mcp-scientific-research-compute",
+          "name": "统计计算 MCP 服务",
+          "nameEn": "Statistics & Compute MCP Server",
+          "description": "为科学研究提供的统计计算 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Statistics & Compute in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 70
+        },
+        {
+          "itemCode": "mcp.scientific-research-compute-stats-tools-starter",
+          "categoryCode": "mcp-scientific-research-compute-stats-tools",
+          "name": "统计工具 MCP 服务",
+          "nameEn": "Statistics Tools MCP Server",
+          "description": "为科学研究提供的统计工具 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Statistics Tools in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 80
+        },
+        {
+          "itemCode": "mcp.scientific-research-compute-compute-resources-starter",
+          "categoryCode": "mcp-scientific-research-compute-compute-resources",
+          "name": "计算资源 MCP 服务",
+          "nameEn": "Compute Resources MCP Server",
+          "description": "为科学研究提供的计算资源 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Compute Resources in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 90
+        },
+        {
+          "itemCode": "mcp.scientific-research-research-collab-starter",
+          "categoryCode": "mcp-scientific-research-research-collab",
+          "name": "科研协作 MCP 服务",
+          "nameEn": "Research Collaboration MCP Server",
+          "description": "为科学研究提供的科研协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Research Collaboration in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 100
+        },
+        {
+          "itemCode": "mcp.scientific-research-research-collab-project-collab-starter",
+          "categoryCode": "mcp-scientific-research-research-collab-project-collab",
+          "name": "项目协作 MCP 服务",
+          "nameEn": "Project Collaboration MCP Server",
+          "description": "为科学研究提供的项目协作 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Project Collaboration in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 110
+        },
+        {
+          "itemCode": "mcp.scientific-research-research-collab-outcome-mgmt-starter",
+          "categoryCode": "mcp-scientific-research-research-collab-outcome-mgmt",
+          "name": "成果管理 MCP 服务",
+          "nameEn": "Outcome Management MCP Server",
+          "description": "为科学研究提供的成果管理 MCP 服务，聚合常用工具、资源与提示模板。",
+          "descriptionEn": "MCP server for Outcome Management in Scientific Research, bundling common tools, resources and prompts.",
+          "tags": [
+            "scientific-research"
+          ],
+          "sortOrder": 120
+        }
+      ]
+    }
+  ]
+}

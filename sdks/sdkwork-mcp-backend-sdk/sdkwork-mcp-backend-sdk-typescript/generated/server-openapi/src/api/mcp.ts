@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, PublicMarketPublicationRecord, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
+import type { AppendMcpInvocationCommand, ApplyCategoryTemplateCommand, CategoryTemplateApplyResult, CategoryTemplateCatalog, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, PublicMarketPublicationRecord, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
 
 
 export interface McpFeaturedShelvesPublicListParams {
@@ -473,6 +473,25 @@ export class McpServersApi {
   }
 }
 
+export class McpCategoriesTemplatesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP categories.templates.retrieve */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<CategoryTemplateCatalog> {
+    return this.client.request<CategoryTemplateCatalog>(backendApiPath(`/mcp/categories/templates`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** MCP categories.templates.apply */
+  async apply(templateCode: string, body: ApplyCategoryTemplateCommand, requestOptions?: ApiRequestOptions): Promise<CategoryTemplateApplyResult> {
+    return this.client.request<CategoryTemplateApplyResult>(backendApiPath(`/mcp/categories/templates/${serializePathParameter(templateCode, { name: 'templateCode', style: 'simple', explode: false })}/apply`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface McpCategoriesPublicListParams {
   page?: number;
   pageSize?: number;
@@ -518,10 +537,12 @@ export interface McpCategoriesListParams {
 export class McpCategoriesApi {
   private client: HttpClient;
   public readonly public: McpCategoriesPublicApi;
+  public readonly templates: McpCategoriesTemplatesApi;
 
   constructor(client: HttpClient) {
     this.client = client;
     this.public = new McpCategoriesPublicApi(client);
+    this.templates = new McpCategoriesTemplatesApi(client);
   }
 
 

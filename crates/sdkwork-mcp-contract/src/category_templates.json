@@ -1,0 +1,1658 @@
+{
+  "catalogVersion": "2026.12.1",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "industries": [
+    {
+      "industryCode": "general",
+      "name": "通用企业",
+      "nameEn": "General Enterprise",
+      "sortOrder": 10
+    },
+    {
+      "industryCode": "internet-tech",
+      "name": "互联网科技",
+      "nameEn": "Internet & Technology",
+      "sortOrder": 20
+    },
+    {
+      "industryCode": "manufacturing",
+      "name": "制造业",
+      "nameEn": "Manufacturing",
+      "sortOrder": 30
+    },
+    {
+      "industryCode": "retail-ecommerce",
+      "name": "零售电商",
+      "nameEn": "Retail & E-commerce",
+      "sortOrder": 40
+    },
+    {
+      "industryCode": "healthcare",
+      "name": "医疗健康",
+      "nameEn": "Healthcare",
+      "sortOrder": 50
+    },
+    {
+      "industryCode": "professional-services",
+      "name": "专业服务",
+      "nameEn": "Professional Services",
+      "sortOrder": 60
+    },
+    {
+      "industryCode": "finance",
+      "name": "金融",
+      "nameEn": "Finance",
+      "sortOrder": 70
+    },
+    {
+      "industryCode": "education",
+      "name": "教育",
+      "nameEn": "Education",
+      "sortOrder": 80
+    },
+    {
+      "industryCode": "construction-real-estate",
+      "name": "建筑地产",
+      "nameEn": "Construction & Real Estate",
+      "sortOrder": 90
+    },
+    {
+      "industryCode": "logistics",
+      "name": "物流运输",
+      "nameEn": "Logistics & Transportation",
+      "sortOrder": 100
+    },
+    {
+      "industryCode": "hospitality-tourism",
+      "name": "住宿餐饮与文旅",
+      "nameEn": "Hospitality & Tourism",
+      "sortOrder": 110
+    },
+    {
+      "industryCode": "media-culture",
+      "name": "文化传媒",
+      "nameEn": "Media & Culture",
+      "sortOrder": 120
+    },
+    {
+      "industryCode": "energy-environment",
+      "name": "能源环保",
+      "nameEn": "Energy & Environment",
+      "sortOrder": 130
+    },
+    {
+      "industryCode": "agriculture-forestry-fishery",
+      "name": "农林牧渔",
+      "nameEn": "Agriculture, Forestry & Fishery",
+      "sortOrder": 140
+    },
+    {
+      "industryCode": "scientific-research",
+      "name": "科学研究",
+      "nameEn": "Scientific Research",
+      "sortOrder": 150
+    }
+  ],
+  "templates": [
+    {
+      "templateCode": "mcp-general",
+      "industryCode": "general",
+      "industryName": "通用企业",
+      "industryNameEn": "General Enterprise",
+      "name": "通用企业MCP 连接器分类模板",
+      "nameEn": "General Enterprise MCP Taxonomy",
+      "description": "按办公协作、研发技术、数据与搜索、商业服务组织的通用企业MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "General Enterprise MCP 连接器 taxonomy organized around Office & Collaboration, Engineering & Technology, Data & Search, Business Services; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 0,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-general-office",
+          "parentCode": null,
+          "name": "办公协作",
+          "nameEn": "Office & Collaboration",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-office-docs-knowledge",
+          "parentCode": "mcp-general-office",
+          "name": "文档知识",
+          "nameEn": "Documents & Knowledge",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-office-calendar-mail",
+          "parentCode": "mcp-general-office",
+          "name": "日历邮件",
+          "nameEn": "Calendar & Mail",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-general-engineering",
+          "parentCode": null,
+          "name": "研发技术",
+          "nameEn": "Engineering & Technology",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-general-engineering-code-repo",
+          "parentCode": "mcp-general-engineering",
+          "name": "代码仓库",
+          "nameEn": "Code Repositories",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-engineering-project-mgmt",
+          "parentCode": "mcp-general-engineering",
+          "name": "项目管理",
+          "nameEn": "Project Management",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-general-data-search",
+          "parentCode": null,
+          "name": "数据与搜索",
+          "nameEn": "Data & Search",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-general-data-search-database",
+          "parentCode": "mcp-general-data-search",
+          "name": "数据库",
+          "nameEn": "Databases",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-data-search-web-search",
+          "parentCode": "mcp-general-data-search",
+          "name": "搜索与网页",
+          "nameEn": "Search & Web",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-general-business",
+          "parentCode": null,
+          "name": "商业服务",
+          "nameEn": "Business Services",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-general-business-marketing-support",
+          "parentCode": "mcp-general-business",
+          "name": "营销客服",
+          "nameEn": "Marketing & Support",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-business-payment-commerce",
+          "parentCode": "mcp-general-business",
+          "name": "支付电商",
+          "nameEn": "Payments & Commerce",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-general-quickstart",
+      "industryCode": "general",
+      "industryName": "通用企业",
+      "industryNameEn": "General Enterprise",
+      "name": "快速落地精简MCP 连接器分类模板",
+      "nameEn": "Quick-start Lean MCP Taxonomy",
+      "description": "4 个一级分类开箱即用，适合首次落地或小团队快速启用，后续可按需继续细分。",
+      "descriptionEn": "Four ready-to-use root categories for a fast first rollout or a small team; refine into subcategories later as needed.",
+      "version": "1.0.0",
+      "sortOrder": 1,
+      "quickStart": true,
+      "nodeCount": 4,
+      "maxDepth": 1,
+      "nodes": [
+        {
+          "code": "mcp-general-quick-office",
+          "parentCode": null,
+          "name": "办公协作",
+          "nameEn": "Office Collaboration",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-general-quick-dev",
+          "parentCode": null,
+          "name": "研发技术",
+          "nameEn": "Engineering & Technology",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-general-quick-data",
+          "parentCode": null,
+          "name": "数据搜索",
+          "nameEn": "Data & Search",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-general-quick-business",
+          "parentCode": null,
+          "name": "商业服务",
+          "nameEn": "Business Services",
+          "sortOrder": 40
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-internet-tech",
+      "industryCode": "internet-tech",
+      "industryName": "互联网科技",
+      "industryNameEn": "Internet & Technology",
+      "name": "互联网科技MCP 连接器分类模板",
+      "nameEn": "Internet & Technology MCP Taxonomy",
+      "description": "按代码与 DevOps、数据与存储、云平台与监控、增长与分析组织的互联网科技MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Internet & Technology MCP 连接器 taxonomy organized around Code & DevOps, Data & Storage, Cloud & Monitoring, Growth & Analytics; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 10,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-internet-tech-devops",
+          "parentCode": null,
+          "name": "代码与 DevOps",
+          "nameEn": "Code & DevOps",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-internet-tech-devops-git",
+          "parentCode": "mcp-internet-tech-devops",
+          "name": "代码仓库",
+          "nameEn": "Code Repositories",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-internet-tech-devops-ci-pipeline",
+          "parentCode": "mcp-internet-tech-devops",
+          "name": "CI 流水线",
+          "nameEn": "CI Pipelines",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-internet-tech-data-storage",
+          "parentCode": null,
+          "name": "数据与存储",
+          "nameEn": "Data & Storage",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-internet-tech-data-storage-database",
+          "parentCode": "mcp-internet-tech-data-storage",
+          "name": "数据库",
+          "nameEn": "Databases",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-internet-tech-data-storage-object-storage",
+          "parentCode": "mcp-internet-tech-data-storage",
+          "name": "对象存储",
+          "nameEn": "Object Storage",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-internet-tech-cloud-monitor",
+          "parentCode": null,
+          "name": "云平台与监控",
+          "nameEn": "Cloud & Monitoring",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-internet-tech-cloud-monitor-cloud-resources",
+          "parentCode": "mcp-internet-tech-cloud-monitor",
+          "name": "云资源",
+          "nameEn": "Cloud Resources",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-internet-tech-cloud-monitor-monitoring",
+          "parentCode": "mcp-internet-tech-cloud-monitor",
+          "name": "监控告警",
+          "nameEn": "Monitoring & Alerts",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-internet-tech-growth-analytics",
+          "parentCode": null,
+          "name": "增长与分析",
+          "nameEn": "Growth & Analytics",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-internet-tech-growth-analytics-analytics",
+          "parentCode": "mcp-internet-tech-growth-analytics",
+          "name": "数据分析",
+          "nameEn": "Data Analytics",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-internet-tech-growth-analytics-notifications",
+          "parentCode": "mcp-internet-tech-growth-analytics",
+          "name": "消息推送",
+          "nameEn": "Messaging & Push",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-manufacturing",
+      "industryCode": "manufacturing",
+      "industryName": "制造业",
+      "industryNameEn": "Manufacturing",
+      "name": "制造业MCP 连接器分类模板",
+      "nameEn": "Manufacturing MCP Taxonomy",
+      "description": "按生产系统、设备物联网、质量管理、供应链组织的制造业MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Manufacturing MCP 连接器 taxonomy organized around Production Systems, Equipment IoT, Quality Management, Supply Chain; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 20,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-manufacturing-production-systems",
+          "parentCode": null,
+          "name": "生产系统",
+          "nameEn": "Production Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-manufacturing-production-systems-work-orders",
+          "parentCode": "mcp-manufacturing-production-systems",
+          "name": "工单数据",
+          "nameEn": "Work Orders",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-manufacturing-production-systems-mes-data",
+          "parentCode": "mcp-manufacturing-production-systems",
+          "name": "MES 数据",
+          "nameEn": "MES Data",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-manufacturing-equipment-iot",
+          "parentCode": null,
+          "name": "设备物联网",
+          "nameEn": "Equipment IoT",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-manufacturing-equipment-iot-device-data",
+          "parentCode": "mcp-manufacturing-equipment-iot",
+          "name": "设备数据",
+          "nameEn": "Device Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-manufacturing-equipment-iot-protocol-gateway",
+          "parentCode": "mcp-manufacturing-equipment-iot",
+          "name": "协议网关",
+          "nameEn": "Protocol Gateways",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-manufacturing-quality",
+          "parentCode": null,
+          "name": "质量管理",
+          "nameEn": "Quality Management",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-manufacturing-quality-quality-data",
+          "parentCode": "mcp-manufacturing-quality",
+          "name": "质量数据",
+          "nameEn": "Quality Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-manufacturing-quality-inspection-results",
+          "parentCode": "mcp-manufacturing-quality",
+          "name": "检测结果",
+          "nameEn": "Inspection Results",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-manufacturing-supply-chain",
+          "parentCode": null,
+          "name": "供应链",
+          "nameEn": "Supply Chain",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-manufacturing-supply-chain-procurement",
+          "parentCode": "mcp-manufacturing-supply-chain",
+          "name": "采购协同",
+          "nameEn": "Procurement Collaboration",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-manufacturing-supply-chain-warehouse-logistics",
+          "parentCode": "mcp-manufacturing-supply-chain",
+          "name": "仓储物流",
+          "nameEn": "Warehouse & Logistics",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-retail-ecommerce",
+      "industryCode": "retail-ecommerce",
+      "industryName": "零售电商",
+      "industryNameEn": "Retail & E-commerce",
+      "name": "零售电商MCP 连接器分类模板",
+      "nameEn": "Retail & E-commerce MCP Taxonomy",
+      "description": "按电商平台、营销渠道、客服工具、物流履约组织的零售电商MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Retail & E-commerce MCP 连接器 taxonomy organized around E-commerce Platforms, Marketing Channels, Customer Tools, Fulfillment; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 30,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-retail-ecommerce-commerce-platform",
+          "parentCode": null,
+          "name": "电商平台",
+          "nameEn": "E-commerce Platforms",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-retail-ecommerce-commerce-platform-products-orders",
+          "parentCode": "mcp-retail-ecommerce-commerce-platform",
+          "name": "商品订单",
+          "nameEn": "Products & Orders",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-retail-ecommerce-commerce-platform-store-data",
+          "parentCode": "mcp-retail-ecommerce-commerce-platform",
+          "name": "店铺数据",
+          "nameEn": "Store Data",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-retail-ecommerce-marketing-channels",
+          "parentCode": null,
+          "name": "营销渠道",
+          "nameEn": "Marketing Channels",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-retail-ecommerce-marketing-channels-advertising",
+          "parentCode": "mcp-retail-ecommerce-marketing-channels",
+          "name": "广告投放",
+          "nameEn": "Advertising",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-retail-ecommerce-marketing-channels-content-seeding",
+          "parentCode": "mcp-retail-ecommerce-marketing-channels",
+          "name": "内容种草",
+          "nameEn": "Content Seeding",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-retail-ecommerce-customer-tools",
+          "parentCode": null,
+          "name": "客服工具",
+          "nameEn": "Customer Tools",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-retail-ecommerce-customer-tools-support-tickets",
+          "parentCode": "mcp-retail-ecommerce-customer-tools",
+          "name": "客服工单",
+          "nameEn": "Support Tickets",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-retail-ecommerce-customer-tools-reviews",
+          "parentCode": "mcp-retail-ecommerce-customer-tools",
+          "name": "评价管理",
+          "nameEn": "Review Management",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-retail-ecommerce-fulfillment",
+          "parentCode": null,
+          "name": "物流履约",
+          "nameEn": "Fulfillment",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-retail-ecommerce-fulfillment-express-tracking",
+          "parentCode": "mcp-retail-ecommerce-fulfillment",
+          "name": "快递查询",
+          "nameEn": "Express Tracking",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-retail-ecommerce-fulfillment-inventory-warehouse",
+          "parentCode": "mcp-retail-ecommerce-fulfillment",
+          "name": "库存仓储",
+          "nameEn": "Inventory & Warehousing",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-healthcare",
+      "industryCode": "healthcare",
+      "industryName": "医疗健康",
+      "industryNameEn": "Healthcare",
+      "name": "医疗健康MCP 连接器分类模板",
+      "nameEn": "Healthcare MCP Taxonomy",
+      "description": "按医疗信息系统、医技影像、药事服务、健康管理组织的医疗健康MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Healthcare MCP 连接器 taxonomy organized around Clinical Information Systems, Imaging & Laboratory, Pharmacy Services, Health Management; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 40,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-healthcare-clinical-info",
+          "parentCode": null,
+          "name": "医疗信息系统",
+          "nameEn": "Clinical Information Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-healthcare-clinical-info-emr",
+          "parentCode": "mcp-healthcare-clinical-info",
+          "name": "电子病历",
+          "nameEn": "Electronic Medical Records",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-healthcare-clinical-info-hospital-systems",
+          "parentCode": "mcp-healthcare-clinical-info",
+          "name": "医院系统",
+          "nameEn": "Hospital Systems",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-healthcare-imaging-lab",
+          "parentCode": null,
+          "name": "医技影像",
+          "nameEn": "Imaging & Laboratory",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-healthcare-imaging-lab-medical-imaging",
+          "parentCode": "mcp-healthcare-imaging-lab",
+          "name": "医学影像",
+          "nameEn": "Medical Imaging",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-healthcare-imaging-lab-lab-tests",
+          "parentCode": "mcp-healthcare-imaging-lab",
+          "name": "检验检查",
+          "nameEn": "Lab Tests",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-healthcare-pharmacy",
+          "parentCode": null,
+          "name": "药事服务",
+          "nameEn": "Pharmacy Services",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-healthcare-pharmacy-drug-knowledge",
+          "parentCode": "mcp-healthcare-pharmacy",
+          "name": "药品知识",
+          "nameEn": "Drug Knowledge",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-healthcare-pharmacy-prescription-review",
+          "parentCode": "mcp-healthcare-pharmacy",
+          "name": "处方审核",
+          "nameEn": "Prescription Review",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-healthcare-health-mgmt",
+          "parentCode": null,
+          "name": "健康管理",
+          "nameEn": "Health Management",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-healthcare-health-mgmt-health-records",
+          "parentCode": "mcp-healthcare-health-mgmt",
+          "name": "健康档案",
+          "nameEn": "Health Records",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-healthcare-health-mgmt-follow-up",
+          "parentCode": "mcp-healthcare-health-mgmt",
+          "name": "随访工具",
+          "nameEn": "Follow-up Tools",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-professional-services",
+      "industryCode": "professional-services",
+      "industryName": "专业服务",
+      "industryNameEn": "Professional Services",
+      "name": "专业服务MCP 连接器分类模板",
+      "nameEn": "Professional Services MCP Taxonomy",
+      "description": "按知识管理、法务合规、财税工具、客户交付组织的专业服务MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Professional Services MCP 连接器 taxonomy organized around Knowledge Management, Legal & Compliance, Finance & Tax, Client Delivery; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 50,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-professional-services-knowledge",
+          "parentCode": null,
+          "name": "知识管理",
+          "nameEn": "Knowledge Management",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-professional-services-knowledge-knowledge-base",
+          "parentCode": "mcp-professional-services-knowledge",
+          "name": "知识库",
+          "nameEn": "Knowledge Base",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-professional-services-knowledge-doc-collab",
+          "parentCode": "mcp-professional-services-knowledge",
+          "name": "文档协作",
+          "nameEn": "Document Collaboration",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-professional-services-legal",
+          "parentCode": null,
+          "name": "法务合规",
+          "nameEn": "Legal & Compliance",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-professional-services-legal-legal-search",
+          "parentCode": "mcp-professional-services-legal",
+          "name": "法规检索",
+          "nameEn": "Regulation Search",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-professional-services-legal-contract-mgmt",
+          "parentCode": "mcp-professional-services-legal",
+          "name": "合同管理",
+          "nameEn": "Contract Management",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-professional-services-finance-tax",
+          "parentCode": null,
+          "name": "财税工具",
+          "nameEn": "Finance & Tax",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-professional-services-finance-tax-finance-system",
+          "parentCode": "mcp-professional-services-finance-tax",
+          "name": "财务系统",
+          "nameEn": "Finance Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-professional-services-finance-tax-invoice-tax",
+          "parentCode": "mcp-professional-services-finance-tax",
+          "name": "发票税务",
+          "nameEn": "Invoicing & Tax",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-professional-services-delivery",
+          "parentCode": null,
+          "name": "客户交付",
+          "nameEn": "Client Delivery",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-professional-services-delivery-crm",
+          "parentCode": "mcp-professional-services-delivery",
+          "name": "CRM",
+          "nameEn": "CRM",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-professional-services-delivery-project-collab",
+          "parentCode": "mcp-professional-services-delivery",
+          "name": "项目协作",
+          "nameEn": "Project Collaboration",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-finance",
+      "industryCode": "finance",
+      "industryName": "金融",
+      "industryNameEn": "Finance",
+      "name": "金融MCP 连接器分类模板",
+      "nameEn": "Finance MCP Taxonomy",
+      "description": "按金融数据、风控合规、银行支付、投研协作组织的金融MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Finance MCP 连接器 taxonomy organized around Financial Data, Risk & Compliance, Banking & Payments, Research Collaboration; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 60,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-finance-financial-data",
+          "parentCode": null,
+          "name": "金融数据",
+          "nameEn": "Financial Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-finance-financial-data-market-data",
+          "parentCode": "mcp-finance-financial-data",
+          "name": "行情数据",
+          "nameEn": "Market Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-finance-financial-data-filings",
+          "parentCode": "mcp-finance-financial-data",
+          "name": "财报公告",
+          "nameEn": "Filings & Announcements",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-finance-risk-compliance",
+          "parentCode": null,
+          "name": "风控合规",
+          "nameEn": "Risk & Compliance",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-finance-risk-compliance-risk-lists",
+          "parentCode": "mcp-finance-risk-compliance",
+          "name": "风险名单",
+          "nameEn": "Risk Lists",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-finance-risk-compliance-compliance-checks",
+          "parentCode": "mcp-finance-risk-compliance",
+          "name": "合规检查",
+          "nameEn": "Compliance Checks",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-finance-banking-payment",
+          "parentCode": null,
+          "name": "银行支付",
+          "nameEn": "Banking & Payments",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-finance-banking-payment-payment-clearing",
+          "parentCode": "mcp-finance-banking-payment",
+          "name": "支付清算",
+          "nameEn": "Payments & Clearing",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-finance-banking-payment-account-services",
+          "parentCode": "mcp-finance-banking-payment",
+          "name": "账户服务",
+          "nameEn": "Account Services",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-finance-research-collab",
+          "parentCode": null,
+          "name": "投研协作",
+          "nameEn": "Research Collaboration",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-finance-research-collab-research-knowledge",
+          "parentCode": "mcp-finance-research-collab",
+          "name": "研报知识",
+          "nameEn": "Research Knowledge",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-finance-research-collab-office-collab",
+          "parentCode": "mcp-finance-research-collab",
+          "name": "办公协同",
+          "nameEn": "Office Collaboration",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-education",
+      "industryCode": "education",
+      "industryName": "教育",
+      "industryNameEn": "Education",
+      "name": "教育MCP 连接器分类模板",
+      "nameEn": "Education MCP Taxonomy",
+      "description": "按教学资源、课堂工具、教务管理、家校服务组织的教育MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Education MCP 连接器 taxonomy organized around Teaching Resources, Classroom Tools, Academic Administration, School-home Services; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 70,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-education-teaching-resources",
+          "parentCode": null,
+          "name": "教学资源",
+          "nameEn": "Teaching Resources",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-education-teaching-resources-course-content",
+          "parentCode": "mcp-education-teaching-resources",
+          "name": "课程内容",
+          "nameEn": "Course Content",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-education-teaching-resources-question-bank",
+          "parentCode": "mcp-education-teaching-resources",
+          "name": "题库资源",
+          "nameEn": "Question Banks",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-education-classroom-tools",
+          "parentCode": null,
+          "name": "课堂工具",
+          "nameEn": "Classroom Tools",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-education-classroom-tools-live-interaction",
+          "parentCode": "mcp-education-classroom-tools",
+          "name": "直播互动",
+          "nameEn": "Live Interaction",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-education-classroom-tools-homework-eval",
+          "parentCode": "mcp-education-classroom-tools",
+          "name": "作业评测",
+          "nameEn": "Homework Evaluation",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-education-academic-admin",
+          "parentCode": null,
+          "name": "教务管理",
+          "nameEn": "Academic Administration",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-education-academic-admin-academic-system",
+          "parentCode": "mcp-education-academic-admin",
+          "name": "教务系统",
+          "nameEn": "Academic Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-education-academic-admin-scheduling",
+          "parentCode": "mcp-education-academic-admin",
+          "name": "排课选课",
+          "nameEn": "Scheduling & Enrollment",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-education-school-home",
+          "parentCode": null,
+          "name": "家校服务",
+          "nameEn": "School-home Services",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-education-school-home-parent-comms",
+          "parentCode": "mcp-education-school-home",
+          "name": "家校沟通",
+          "nameEn": "Parent Communication",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-education-school-home-learning-reports",
+          "parentCode": "mcp-education-school-home",
+          "name": "学情报告",
+          "nameEn": "Learning Reports",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-construction-real-estate",
+      "industryCode": "construction-real-estate",
+      "industryName": "建筑地产",
+      "industryNameEn": "Construction & Real Estate",
+      "name": "建筑地产MCP 连接器分类模板",
+      "nameEn": "Construction & Real Estate MCP Taxonomy",
+      "description": "按设计建模、工程现场、成本招采、物业招商组织的建筑地产MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Construction & Real Estate MCP 连接器 taxonomy organized around Design & Modeling, Construction Site, Cost & Procurement, Property & Leasing; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 80,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-construction-real-estate-design-modeling",
+          "parentCode": null,
+          "name": "设计建模",
+          "nameEn": "Design & Modeling",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-construction-real-estate-design-modeling-bim",
+          "parentCode": "mcp-construction-real-estate-design-modeling",
+          "name": "BIM",
+          "nameEn": "BIM",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-construction-real-estate-design-modeling-drawing-knowledge",
+          "parentCode": "mcp-construction-real-estate-design-modeling",
+          "name": "图纸知识",
+          "nameEn": "Drawing Knowledge",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-construction-real-estate-site",
+          "parentCode": null,
+          "name": "工程现场",
+          "nameEn": "Construction Site",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-construction-real-estate-site-site-logs",
+          "parentCode": "mcp-construction-real-estate-site",
+          "name": "施工日志",
+          "nameEn": "Site Logs",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-construction-real-estate-site-quality-safety",
+          "parentCode": "mcp-construction-real-estate-site",
+          "name": "质量安全",
+          "nameEn": "Quality & Safety",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-construction-real-estate-cost-procurement",
+          "parentCode": null,
+          "name": "成本招采",
+          "nameEn": "Cost & Procurement",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-construction-real-estate-cost-procurement-cost-data",
+          "parentCode": "mcp-construction-real-estate-cost-procurement",
+          "name": "造价数据",
+          "nameEn": "Cost Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-construction-real-estate-cost-procurement-tender-info",
+          "parentCode": "mcp-construction-real-estate-cost-procurement",
+          "name": "招采信息",
+          "nameEn": "Tender Information",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-construction-real-estate-property-leasing",
+          "parentCode": null,
+          "name": "物业招商",
+          "nameEn": "Property & Leasing",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-construction-real-estate-property-leasing-property-tickets",
+          "parentCode": "mcp-construction-real-estate-property-leasing",
+          "name": "物业工单",
+          "nameEn": "Property Tickets",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-construction-real-estate-property-leasing-leasing-listings",
+          "parentCode": "mcp-construction-real-estate-property-leasing",
+          "name": "房源租售",
+          "nameEn": "Listings & Leasing",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-logistics",
+      "industryCode": "logistics",
+      "industryName": "物流运输",
+      "industryNameEn": "Logistics & Transportation",
+      "name": "物流运输MCP 连接器分类模板",
+      "nameEn": "Logistics & Transportation MCP Taxonomy",
+      "description": "按运输调度、仓储物流、跨境贸易、客户服务组织的物流运输MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Logistics & Transportation MCP 连接器 taxonomy organized around Transportation Dispatch, Warehouse Logistics, Cross-border Trade, Customer Service; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 90,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-logistics-dispatch",
+          "parentCode": null,
+          "name": "运输调度",
+          "nameEn": "Transportation Dispatch",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-logistics-dispatch-vehicle-tracking",
+          "parentCode": "mcp-logistics-dispatch",
+          "name": "车辆定位",
+          "nameEn": "Vehicle Tracking",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-logistics-dispatch-route-planning",
+          "parentCode": "mcp-logistics-dispatch",
+          "name": "路线规划",
+          "nameEn": "Route Planning",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-logistics-warehouse",
+          "parentCode": null,
+          "name": "仓储物流",
+          "nameEn": "Warehouse Logistics",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-logistics-warehouse-wms",
+          "parentCode": "mcp-logistics-warehouse",
+          "name": "仓储系统",
+          "nameEn": "Warehouse Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-logistics-warehouse-barcode-scan",
+          "parentCode": "mcp-logistics-warehouse",
+          "name": "条码扫描",
+          "nameEn": "Barcode Scanning",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-logistics-cross-border",
+          "parentCode": null,
+          "name": "跨境贸易",
+          "nameEn": "Cross-border Trade",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-logistics-cross-border-customs-data",
+          "parentCode": "mcp-logistics-cross-border",
+          "name": "报关数据",
+          "nameEn": "Customs Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-logistics-cross-border-fx-logistics",
+          "parentCode": "mcp-logistics-cross-border",
+          "name": "汇率物流",
+          "nameEn": "FX & Logistics",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-logistics-customer",
+          "parentCode": null,
+          "name": "客户服务",
+          "nameEn": "Customer Service",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-logistics-customer-shipment-tracking",
+          "parentCode": "mcp-logistics-customer",
+          "name": "物流跟踪",
+          "nameEn": "Shipment Tracking",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-logistics-customer-ticket-collab",
+          "parentCode": "mcp-logistics-customer",
+          "name": "工单协同",
+          "nameEn": "Ticket Collaboration",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-hospitality-tourism",
+      "industryCode": "hospitality-tourism",
+      "industryName": "住宿餐饮与文旅",
+      "industryNameEn": "Hospitality & Tourism",
+      "name": "住宿餐饮与文旅MCP 连接器分类模板",
+      "nameEn": "Hospitality & Tourism MCP Taxonomy",
+      "description": "按酒店 PMS、餐饮服务、旅游内容、会员营销组织的住宿餐饮与文旅MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Hospitality & Tourism MCP 连接器 taxonomy organized around Hotel PMS, Dining Services, Travel Content, Membership Marketing; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 100,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-hospitality-tourism-hotel-pms",
+          "parentCode": null,
+          "name": "酒店 PMS",
+          "nameEn": "Hotel PMS",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-hospitality-tourism-hotel-pms-pms",
+          "parentCode": "mcp-hospitality-tourism-hotel-pms",
+          "name": "PMS 系统",
+          "nameEn": "PMS Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-hospitality-tourism-hotel-pms-room-status",
+          "parentCode": "mcp-hospitality-tourism-hotel-pms",
+          "name": "房态管理",
+          "nameEn": "Room Status",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-hospitality-tourism-dining",
+          "parentCode": null,
+          "name": "餐饮服务",
+          "nameEn": "Dining Services",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-hospitality-tourism-dining-ordering",
+          "parentCode": "mcp-hospitality-tourism-dining",
+          "name": "点餐系统",
+          "nameEn": "Ordering Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-hospitality-tourism-dining-supply-chain",
+          "parentCode": "mcp-hospitality-tourism-dining",
+          "name": "餐饮供应链",
+          "nameEn": "Food Supply Chain",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-hospitality-tourism-travel-content",
+          "parentCode": null,
+          "name": "旅游内容",
+          "nameEn": "Travel Content",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-hospitality-tourism-travel-content-attraction-knowledge",
+          "parentCode": "mcp-hospitality-tourism-travel-content",
+          "name": "景点知识",
+          "nameEn": "Attraction Knowledge",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-hospitality-tourism-travel-content-trip-planning",
+          "parentCode": "mcp-hospitality-tourism-travel-content",
+          "name": "行程规划",
+          "nameEn": "Trip Planning",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-hospitality-tourism-member-marketing",
+          "parentCode": null,
+          "name": "会员营销",
+          "nameEn": "Membership Marketing",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-hospitality-tourism-member-marketing-member-data",
+          "parentCode": "mcp-hospitality-tourism-member-marketing",
+          "name": "会员数据",
+          "nameEn": "Member Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-hospitality-tourism-member-marketing-review-sentiment",
+          "parentCode": "mcp-hospitality-tourism-member-marketing",
+          "name": "评价舆情",
+          "nameEn": "Reviews & Sentiment",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-media-culture",
+      "industryCode": "media-culture",
+      "industryName": "文化传媒",
+      "industryNameEn": "Media & Culture",
+      "name": "文化传媒MCP 连接器分类模板",
+      "nameEn": "Media & Culture MCP Taxonomy",
+      "description": "按内容采编、设计创作、音视频、分发增长组织的文化传媒MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Media & Culture MCP 连接器 taxonomy organized around Editorial, Design & Creation, Audio & Video, Distribution & Growth; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 110,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-media-culture-editorial",
+          "parentCode": null,
+          "name": "内容采编",
+          "nameEn": "Editorial",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-media-culture-editorial-cms",
+          "parentCode": "mcp-media-culture-editorial",
+          "name": "内容管理系统",
+          "nameEn": "Content Management Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-media-culture-editorial-asset-library",
+          "parentCode": "mcp-media-culture-editorial",
+          "name": "素材库",
+          "nameEn": "Asset Libraries",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-media-culture-design-creation",
+          "parentCode": null,
+          "name": "设计创作",
+          "nameEn": "Design & Creation",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-media-culture-design-creation-design-collab",
+          "parentCode": "mcp-media-culture-design-creation",
+          "name": "设计协作",
+          "nameEn": "Design Collaboration",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-media-culture-design-creation-rights-images",
+          "parentCode": "mcp-media-culture-design-creation",
+          "name": "版权图库",
+          "nameEn": "Licensed Image Libraries",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-media-culture-audio-video",
+          "parentCode": null,
+          "name": "音视频",
+          "nameEn": "Audio & Video",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-media-culture-audio-video-video-editing",
+          "parentCode": "mcp-media-culture-audio-video",
+          "name": "视频剪辑",
+          "nameEn": "Video Editing",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-media-culture-audio-video-audio-tools",
+          "parentCode": "mcp-media-culture-audio-video",
+          "name": "音频工具",
+          "nameEn": "Audio Tools",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-media-culture-distribution-growth",
+          "parentCode": null,
+          "name": "分发增长",
+          "nameEn": "Distribution & Growth",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-media-culture-distribution-growth-social-platforms",
+          "parentCode": "mcp-media-culture-distribution-growth",
+          "name": "社交平台",
+          "nameEn": "Social Platforms",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-media-culture-distribution-growth-sentiment-insights",
+          "parentCode": "mcp-media-culture-distribution-growth",
+          "name": "舆情洞察",
+          "nameEn": "Sentiment Insights",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-energy-environment",
+      "industryCode": "energy-environment",
+      "industryName": "能源环保",
+      "industryNameEn": "Energy & Environment",
+      "name": "能源环保MCP 连接器分类模板",
+      "nameEn": "Energy & Environment MCP Taxonomy",
+      "description": "按能源数据、环保监测、碳管理、安全应急组织的能源环保MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Energy & Environment MCP 连接器 taxonomy organized around Energy Data, Environmental Monitoring, Carbon Management, Safety & Emergency; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 120,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-energy-environment-energy-data",
+          "parentCode": null,
+          "name": "能源数据",
+          "nameEn": "Energy Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-energy-environment-energy-data-consumption-data",
+          "parentCode": "mcp-energy-environment-energy-data",
+          "name": "能耗数据",
+          "nameEn": "Consumption Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-energy-environment-energy-data-equipment-monitor",
+          "parentCode": "mcp-energy-environment-energy-data",
+          "name": "设备监测",
+          "nameEn": "Equipment Monitoring",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-energy-environment-environmental",
+          "parentCode": null,
+          "name": "环保监测",
+          "nameEn": "Environmental Monitoring",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-energy-environment-environmental-environment-data",
+          "parentCode": "mcp-energy-environment-environmental",
+          "name": "环境数据",
+          "nameEn": "Environment Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-energy-environment-environmental-pollution-monitor",
+          "parentCode": "mcp-energy-environment-environmental",
+          "name": "污染监测",
+          "nameEn": "Pollution Monitoring",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-energy-environment-carbon",
+          "parentCode": null,
+          "name": "碳管理",
+          "nameEn": "Carbon Management",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-energy-environment-carbon-carbon-factors",
+          "parentCode": "mcp-energy-environment-carbon",
+          "name": "碳因子库",
+          "nameEn": "Carbon Factor Libraries",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-energy-environment-carbon-carbon-accounting",
+          "parentCode": "mcp-energy-environment-carbon",
+          "name": "碳核算",
+          "nameEn": "Carbon Accounting",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-energy-environment-safety",
+          "parentCode": null,
+          "name": "安全应急",
+          "nameEn": "Safety & Emergency",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-energy-environment-safety-safety-risks",
+          "parentCode": "mcp-energy-environment-safety",
+          "name": "安全风险",
+          "nameEn": "Safety Risks",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-energy-environment-safety-emergency-plans",
+          "parentCode": "mcp-energy-environment-safety",
+          "name": "应急预案",
+          "nameEn": "Emergency Plans",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-agriculture-forestry-fishery",
+      "industryCode": "agriculture-forestry-fishery",
+      "industryName": "农林牧渔",
+      "industryNameEn": "Agriculture, Forestry & Fishery",
+      "name": "农林牧渔MCP 连接器分类模板",
+      "nameEn": "Agriculture, Forestry & Fishery MCP Taxonomy",
+      "description": "按农业数据、养殖监测、农品电商、林业生态组织的农林牧渔MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Agriculture, Forestry & Fishery MCP 连接器 taxonomy organized around Agricultural Data, Breeding Monitoring, Agri-product Commerce, Forestry & Ecology; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 130,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-data",
+          "parentCode": null,
+          "name": "农业数据",
+          "nameEn": "Agricultural Data",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-data-weather-soil",
+          "parentCode": "mcp-agriculture-forestry-fishery-agri-data",
+          "name": "气象土壤",
+          "nameEn": "Weather & Soil",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-data-farm-records",
+          "parentCode": "mcp-agriculture-forestry-fishery-agri-data",
+          "name": "农事记录",
+          "nameEn": "Farm Records",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-breeding-monitor",
+          "parentCode": null,
+          "name": "养殖监测",
+          "nameEn": "Breeding Monitoring",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-breeding-monitor-breeding-env",
+          "parentCode": "mcp-agriculture-forestry-fishery-breeding-monitor",
+          "name": "养殖环境",
+          "nameEn": "Breeding Environment",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-breeding-monitor-disease-knowledge",
+          "parentCode": "mcp-agriculture-forestry-fishery-breeding-monitor",
+          "name": "疫病知识",
+          "nameEn": "Disease Knowledge",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-commerce",
+          "parentCode": null,
+          "name": "农品电商",
+          "nameEn": "Agri-product Commerce",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-commerce-agri-mall",
+          "parentCode": "mcp-agriculture-forestry-fishery-agri-commerce",
+          "name": "农品商城",
+          "nameEn": "Agricultural Marketplaces",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-agri-commerce-trace-query",
+          "parentCode": "mcp-agriculture-forestry-fishery-agri-commerce",
+          "name": "溯源查询",
+          "nameEn": "Traceability Lookup",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-forestry-ecology",
+          "parentCode": null,
+          "name": "林业生态",
+          "nameEn": "Forestry & Ecology",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-forestry-ecology-forest-monitor",
+          "parentCode": "mcp-agriculture-forestry-fishery-forestry-ecology",
+          "name": "林区监测",
+          "nameEn": "Forest Monitoring",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-agriculture-forestry-fishery-forestry-ecology-ecology-data",
+          "parentCode": "mcp-agriculture-forestry-fishery-forestry-ecology",
+          "name": "生态数据",
+          "nameEn": "Ecological Data",
+          "sortOrder": 20
+        }
+      ]
+    },
+    {
+      "templateCode": "mcp-scientific-research",
+      "industryCode": "scientific-research",
+      "industryName": "科学研究",
+      "industryNameEn": "Scientific Research",
+      "name": "科学研究MCP 连接器分类模板",
+      "nameEn": "Scientific Research MCP Taxonomy",
+      "description": "按文献学术、实验数据、统计计算、科研协作组织的科学研究MCP 连接器分类，可直接初始化并按企业实际继续调整。",
+      "descriptionEn": "Scientific Research MCP 连接器 taxonomy organized around Literature & Academia, Experimental Data, Statistics & Compute, Research Collaboration; initialize in one step and refine to fit your organization.",
+      "version": "1.0.0",
+      "sortOrder": 140,
+      "quickStart": false,
+      "nodeCount": 12,
+      "maxDepth": 2,
+      "nodes": [
+        {
+          "code": "mcp-scientific-research-literature-academic",
+          "parentCode": null,
+          "name": "文献学术",
+          "nameEn": "Literature & Academia",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-scientific-research-literature-academic-academic-search",
+          "parentCode": "mcp-scientific-research-literature-academic",
+          "name": "学术搜索",
+          "nameEn": "Academic Search",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-scientific-research-literature-academic-reference-library",
+          "parentCode": "mcp-scientific-research-literature-academic",
+          "name": "文献库",
+          "nameEn": "Reference Libraries",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-scientific-research-experiment-data",
+          "parentCode": null,
+          "name": "实验数据",
+          "nameEn": "Experimental Data",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-scientific-research-experiment-data-lab-systems",
+          "parentCode": "mcp-scientific-research-experiment-data",
+          "name": "实验室系统",
+          "nameEn": "Lab Systems",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-scientific-research-experiment-data-instrument-data",
+          "parentCode": "mcp-scientific-research-experiment-data",
+          "name": "仪器数据",
+          "nameEn": "Instrument Data",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-scientific-research-compute",
+          "parentCode": null,
+          "name": "统计计算",
+          "nameEn": "Statistics & Compute",
+          "sortOrder": 30
+        },
+        {
+          "code": "mcp-scientific-research-compute-stats-tools",
+          "parentCode": "mcp-scientific-research-compute",
+          "name": "统计工具",
+          "nameEn": "Statistics Tools",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-scientific-research-compute-compute-resources",
+          "parentCode": "mcp-scientific-research-compute",
+          "name": "计算资源",
+          "nameEn": "Compute Resources",
+          "sortOrder": 20
+        },
+        {
+          "code": "mcp-scientific-research-research-collab",
+          "parentCode": null,
+          "name": "科研协作",
+          "nameEn": "Research Collaboration",
+          "sortOrder": 40
+        },
+        {
+          "code": "mcp-scientific-research-research-collab-project-collab",
+          "parentCode": "mcp-scientific-research-research-collab",
+          "name": "项目协作",
+          "nameEn": "Project Collaboration",
+          "sortOrder": 10
+        },
+        {
+          "code": "mcp-scientific-research-research-collab-outcome-mgmt",
+          "parentCode": "mcp-scientific-research-research-collab",
+          "name": "成果管理",
+          "nameEn": "Outcome Management",
+          "sortOrder": 20
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,8 @@ pub const OP_GET_PROMPT: &str = "servers.prompts.retrieve";
 pub const OP_LIST_INVOCATIONS: &str = "invocations.list";
 
 pub const OP_LIST_CATEGORIES: &str = "categories.list";
+pub const OP_RETRIEVE_CATEGORY_TEMPLATES: &str = "categories.templates.retrieve";
+pub const OP_APPLY_CATEGORY_TEMPLATE: &str = "categories.templates.apply";
 pub const OP_UPSERT_CATEGORY: &str = "categories.create";
 
 pub const OP_CREATE_SERVER: &str = "servers.create";

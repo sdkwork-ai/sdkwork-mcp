@@ -40,6 +40,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     admin_route(
         HttpMethod::Get,
+        "/backend/v3/api/mcp/categories/templates",
+        "categories.templates.retrieve",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/categories/templates/{templateCode}/apply",
+        "categories.templates.apply",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Get,
         "/backend/v3/api/mcp/servers/public",
         "servers.public.list",
         PERM_ADMIN_MARKETPLACE_READ,

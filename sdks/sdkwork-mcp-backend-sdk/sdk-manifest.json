@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 45,
+  "ownerOnlyOperationCount": 47,
   "operations": [
     {
       "method": "POST",
@@ -61,6 +61,16 @@
       "method": "GET",
       "operationId": "categories.retrieve",
       "path": "/backend/v3/api/mcp/categories/{categoryCode}"
+    },
+    {
+      "method": "POST",
+      "operationId": "categories.templates.apply",
+      "path": "/backend/v3/api/mcp/categories/templates/{templateCode}/apply"
+    },
+    {
+      "method": "GET",
+      "operationId": "categories.templates.retrieve",
+      "path": "/backend/v3/api/mcp/categories/templates"
     },
     {
       "method": "PATCH",

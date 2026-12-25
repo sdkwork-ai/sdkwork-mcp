@@ -4,6 +4,7 @@ use sdkwork_intelligence_mcp_service::{
     McpService, McpServiceError, UpsertFeaturedShelfCommand, FEATURED_MCP_SCOPE,
 };
 use sdkwork_mcp_contract::{
+    ApplyCategoryTemplateCommand, CategoryTemplateApplyResult, CategoryTemplateCatalog,
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
     McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
@@ -99,6 +100,35 @@ fn filter_prompts(items: Vec<McpPromptRecord>, query: &SdkWorkListQuery) -> Vec<
         item.name.to_lowercase().contains(keyword)
             || item.prompt_key.to_lowercase().contains(keyword)
     })
+}
+
+/// Backend-maintained industry category template catalog.
+pub async fn retrieve_category_templates<R: McpRepository>(
+    service: &McpService<R>,
+) -> ApiResult<SdkWorkResourceData<CategoryTemplateCatalog>> {
+    Ok(item_data(service.list_category_templates()))
+}
+
+/// Initializes one backend-maintained industry category template into the
+/// caller's exact login scope.
+pub async fn apply_category_template<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    template_code: &str,
+    command: ApplyCategoryTemplateCommand,
+) -> ApiResult<SdkWorkResourceData<CategoryTemplateApplyResult>> {
+    let result = service
+        .apply_category_template(
+            tenant_id,
+            organization_id,
+            operator_id,
+            template_code,
+            command.locale.as_deref(),
+        )
+        .await?;
+    Ok(item_data(result))
 }
 
 pub async fn list_categories<R: McpRepository>(

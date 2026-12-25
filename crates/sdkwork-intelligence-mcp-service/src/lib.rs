@@ -8,15 +8,17 @@ mod featured_tests;
 #[cfg(test)]
 mod validation_tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
-    McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
-    McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
-    McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
+    category_template_catalog, find_category_template, CategoryTemplateApplyResult,
+    CategoryTemplateCatalog, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
+    McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
+    McpServerRecord, McpServerSummary, McpToolRecord, PublicMarketPublicationRecord,
+    VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{trim, CatalogViewFilter};
@@ -80,6 +82,16 @@ pub enum McpServiceError {
 }
 
 pub type McpResult<T> = Result<T, McpServiceError>;
+
+fn parse_category_template_locale(locale: Option<&str>) -> McpResult<bool> {
+    match locale.map(str::trim).filter(|value| !value.is_empty()) {
+        None | Some("zh-CN") => Ok(false),
+        Some("en-US") => Ok(true),
+        Some(other) => Err(McpServiceError::InvalidArgument(format!(
+            "locale must be zh-CN or en-US: {other}"
+        ))),
+    }
+}
 
 #[async_trait]
 pub trait McpRepository: Send + Sync {
@@ -881,6 +893,107 @@ impl<R: McpRepository> McpService<R> {
         self.repository
             .list_public_server_publications(tenant_id, organization_id)
             .await
+    }
+
+    /// Backend-maintained industry category template catalog.
+    pub fn list_category_templates(&self) -> CategoryTemplateCatalog {
+        category_template_catalog()
+    }
+
+    /// Initializes one industry category template in the caller's exact login
+    /// scope. Existing category codes are reused untouched; missing tree nodes
+    /// are created parent-first, making repeated application idempotent.
+    pub async fn apply_category_template(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        template_code: &str,
+        locale: Option<&str>,
+    ) -> McpResult<CategoryTemplateApplyResult> {
+        let english = parse_category_template_locale(locale)?;
+        let template_code = template_code.trim();
+        let template = find_category_template(template_code).ok_or_else(|| {
+            McpServiceError::NotFound(format!("MCP category template {template_code}"))
+        })?;
+        let mut existing: HashMap<String, McpServerCategoryRecord> = self
+            .repository
+            .list_categories(tenant_id, organization_id)
+            .await?
+            .into_iter()
+            .filter(|record| {
+                record.tenant_id == tenant_id && record.organization_id == organization_id
+            })
+            .map(|record| (record.category_code.clone(), record))
+            .collect();
+        let mut items = Vec::with_capacity(template.nodes.len());
+        let mut created_count = 0_u32;
+        let mut reused_count = 0_u32;
+        for node in &template.nodes {
+            if let Some(found) = existing.get(&node.code) {
+                reused_count = reused_count.saturating_add(1);
+                items.push(found.clone());
+                continue;
+            }
+            let parent_id = match node.parent_code.as_deref() {
+                None => 0,
+                Some(parent_code) => existing
+                    .get(parent_code)
+                    .map(|record| record.id)
+                    .ok_or_else(|| {
+                        McpServiceError::InvalidArgument(format!(
+                            "category template node {} references missing parent {parent_code}",
+                            node.code
+                        ))
+                    })?,
+            };
+            let name = if english {
+                node.name_en.trim()
+            } else {
+                node.name.trim()
+            };
+            let description = if english {
+                node.description_en.as_deref().map(str::trim)
+            } else {
+                node.description.as_deref().map(str::trim)
+            }
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+            let record = McpServerCategoryRecord {
+                id: 0,
+                uuid: String::new(),
+                tenant_id,
+                organization_id,
+                category_code: node.code.clone(),
+                name: name.to_string(),
+                description,
+                parent_id,
+                sort_order: node.sort_order,
+                icon_ref: node.icon_ref.clone(),
+                tags: node.tags.clone(),
+                attributes: BTreeMap::new(),
+                lifecycle_status: McpLifecycleStatus::Active,
+                version: 0,
+                created_at: String::new(),
+                updated_at: String::new(),
+                created_by: operator_id,
+                updated_by: operator_id,
+                deleted_at: None,
+            };
+            let stored = self.upsert_category(record).await?;
+            existing.insert(node.code.clone(), stored.clone());
+            created_count = created_count.saturating_add(1);
+            items.push(stored);
+        }
+        Ok(CategoryTemplateApplyResult {
+            template_code: template.template_code,
+            template_version: template.version,
+            industry_code: template.industry_code,
+            created_count,
+            reused_count,
+            total_count: u32::try_from(items.len()).unwrap_or(u32::MAX),
+            items,
+        })
     }
 
     /// Public-market category page: tenant-global (`organization_id = 0`)
