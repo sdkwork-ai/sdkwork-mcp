@@ -392,6 +392,16 @@ pub struct McpServerSummary {
     pub disabled: u64,
 }
 
+/// One source resource linked to its tenant-global public-market clone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PublicMarketPublicationRecord {
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub source_id: u64,
+    pub source_key: String,
+    #[serde(with = "sdkwork_utils_rust::serde_uint64")]
+    pub public_id: u64,
+}
+
 /// Canonical role-assignment list: trimmed, empty entries dropped,
 /// de-duplicated and sorted.
 pub fn normalize_allowed_role_codes(values: &[String]) -> Vec<String> {

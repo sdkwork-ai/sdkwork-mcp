@@ -29,7 +29,8 @@ use sdkwork_routes_mcp_shared::record_builders::{
 use sdkwork_routes_mcp_shared::{
     delete_featured_shelf, finish_no_content, import_public_category,
     import_public_featured_shelf, import_public_server, list_featured_shelves_admin,
-    list_public_categories, list_public_servers, mcp_featured_scope, upsert_featured_shelf,
+    list_public_categories, list_public_server_publications, list_public_servers,
+    mcp_featured_scope, publish_public_server, unpublish_public_server, upsert_featured_shelf,
     FeaturedShelfListQuery,
 };
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
@@ -335,6 +336,18 @@ where
             paths::ADMIN_PUBLIC_SERVER_IMPORT,
             post(import_public_server_handler),
         )
+        .route(
+            paths::ADMIN_PUBLIC_SERVER_PUBLICATIONS,
+            get(list_public_server_publications_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_SERVER_PUBLISH,
+            post(publish_public_server_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_SERVER_UNPUBLISH,
+            post(unpublish_public_server_handler),
+        )
         .route(paths::ADMIN_SERVERS_SUMMARY, get(summarize_servers_handler))
         .route(
             paths::ADMIN_VISIBILITY_POLICY,
@@ -541,6 +554,89 @@ where
                     write_ctx.tenant_id,
                     write_ctx.organization_id,
                     write_ctx.operator_id,
+                    server_key.as_str(),
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn list_public_server_publications_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let organization_id = resolve_request_organization_id(&ctx, context.as_ref());
+            list_public_server_publications(
+                state.service.as_ref(),
+                tenant_id,
+                organization_id,
+                &query,
+            )
+            .await
+        }
+        .await,
+    )
+}
+
+async fn publish_public_server_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_key): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            publish_public_server(
+                state.service.as_ref(),
+                write_ctx.tenant_id,
+                write_ctx.organization_id,
+                write_ctx.operator_id,
+                server_key.as_str(),
+            )
+            .await
+        }
+        .await,
+    )
+}
+
+async fn unpublish_public_server_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_key): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                unpublish_public_server(
+                    state.service.as_ref(),
+                    write_ctx.tenant_id,
+                    write_ctx.organization_id,
                     server_key.as_str(),
                 )
                 .await?,

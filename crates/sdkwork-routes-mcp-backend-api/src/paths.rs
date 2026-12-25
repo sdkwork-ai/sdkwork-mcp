@@ -16,6 +16,12 @@ pub const ADMIN_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers";
 pub const ADMIN_PUBLIC_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers/public";
 pub const ADMIN_PUBLIC_SERVER_IMPORT: &str =
     "/backend/v3/api/mcp/servers/public/{serverKey}/import";
+pub const ADMIN_PUBLIC_SERVER_PUBLISH: &str =
+    "/backend/v3/api/mcp/servers/public/{serverKey}/publish";
+pub const ADMIN_PUBLIC_SERVER_UNPUBLISH: &str =
+    "/backend/v3/api/mcp/servers/public/{serverKey}/unpublish";
+pub const ADMIN_PUBLIC_SERVER_PUBLICATIONS: &str =
+    "/backend/v3/api/mcp/servers/public/publications";
 pub const ADMIN_SERVERS_SUMMARY: &str = "/backend/v3/api/mcp/servers/summary";
 pub const ADMIN_SERVERS_BULK_STATUS: &str = "/backend/v3/api/mcp/servers/bulk_status";
 pub const ADMIN_CATEGORIES_BULK_STATUS: &str = "/backend/v3/api/mcp/categories/bulk_status";

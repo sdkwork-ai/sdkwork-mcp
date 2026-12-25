@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 42,
+  "ownerOnlyOperationCount": 45,
   "operations": [
     {
       "method": "POST",
@@ -171,6 +171,21 @@
       "method": "GET",
       "operationId": "servers.public.list",
       "path": "/backend/v3/api/mcp/servers/public"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.public.publications.list",
+      "path": "/backend/v3/api/mcp/servers/public/publications"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.public.publish",
+      "path": "/backend/v3/api/mcp/servers/public/{serverKey}/publish"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.public.unpublish",
+      "path": "/backend/v3/api/mcp/servers/public/{serverKey}/unpublish"
     },
     {
       "method": "POST",

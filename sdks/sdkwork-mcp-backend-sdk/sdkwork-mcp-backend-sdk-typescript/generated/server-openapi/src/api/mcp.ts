@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
+import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, PublicMarketPublicationRecord, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
 
 
 export interface McpFeaturedShelvesPublicListParams {
@@ -333,6 +333,33 @@ export class McpServersSummaryApi {
   }
 }
 
+export interface McpServersPublicPublicationsListParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+}
+
+export class McpServersPublicPublicationsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP servers.public.publications.list */
+  async list(params?: McpServersPublicPublicationsListParams, requestOptions?: ApiRequestOptions): Promise<{ items: PublicMarketPublicationRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: PublicMarketPublicationRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/servers/public/publications`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
 export interface McpServersPublicListParams {
   page?: number;
   pageSize?: number;
@@ -344,9 +371,11 @@ export interface McpServersPublicListParams {
 
 export class McpServersPublicApi {
   private client: HttpClient;
+  public readonly publications: McpServersPublicPublicationsApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.publications = new McpServersPublicPublicationsApi(client);
   }
 
 
@@ -366,6 +395,16 @@ export class McpServersPublicApi {
 /** MCP servers.public.import */
   async import(serverKey: string, requestOptions?: ApiRequestOptions): Promise<McpServerRecord> {
     return this.client.request<McpServerRecord>(backendApiPath(`/mcp/servers/public/${serializePathParameter(serverKey, { name: 'serverKey', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** MCP servers.public.publish */
+  async publish(serverKey: string, requestOptions?: ApiRequestOptions): Promise<PublicMarketPublicationRecord> {
+    return this.client.request<PublicMarketPublicationRecord>(backendApiPath(`/mcp/servers/public/${serializePathParameter(serverKey, { name: 'serverKey', style: 'simple', explode: false })}/publish`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** MCP servers.public.unpublish */
+  async unpublish(serverKey: string, requestOptions?: ApiRequestOptions): Promise<SdkWorkCommandData> {
+    return this.client.request<SdkWorkCommandData>(backendApiPath(`/mcp/servers/public/${serializePathParameter(serverKey, { name: 'serverKey', style: 'simple', explode: false })}/unpublish`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'command' });
   }
 }
 

@@ -30,3 +30,6 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
   restriction switch.
 - `0012_mcp_featured_shelf_organization_scope` scopes the featured shelf natural
   key by organization; platform shelves stay at `organization_id = 0`.
+- `0014_mcp_public_market_publication` adds the source/public provenance columns
+  and index on `ai_mcp_server` for organization-published public-market MCP
+  server clones and their unpublish lifecycle.

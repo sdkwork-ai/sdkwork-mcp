@@ -16,7 +16,7 @@ use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
-    McpToolRecord, VisibilityPolicyRecord,
+    McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{trim, CatalogViewFilter};
@@ -235,6 +235,29 @@ pub trait McpRepository: Send + Sync {
         operator_id: u64,
         server_key: &str,
     ) -> McpResult<McpServerRecord>;
+    /// Clones one organization-owned server (with connectors, tools, resources,
+    /// prompts and role grants) into the tenant-global public-market bucket.
+    async fn publish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        server_key: &str,
+    ) -> McpResult<PublicMarketPublicationRecord>;
+    /// Removes the public-market clone published from this organization's
+    /// server; the source server is untouched.
+    async fn unpublish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<()>;
+    /// Organization-owned servers currently linked to an active public clone.
+    async fn list_public_server_publications(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<PublicMarketPublicationRecord>>;
     /// Tenant-wide bulk status flip in one statement: every live server whose
     /// status is `source` moves to `target`, optionally narrowed to one
     /// category code. Returns the number of rows moved; rows already at the
@@ -805,6 +828,58 @@ impl<R: McpRepository> McpService<R> {
         validation::validate_server_key(server_key)?;
         self.repository
             .import_public_server(tenant_id, organization_id, operator_id, server_key)
+            .await
+    }
+
+    /// Publishes one organization-owned server to the tenant-global public
+    /// market by cloning it and its children; requires an ORGANIZATION login.
+    pub async fn publish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        server_key: &str,
+    ) -> McpResult<PublicMarketPublicationRecord> {
+        if organization_id == 0 {
+            return Err(McpServiceError::OrganizationScopeRequired(
+                "publishing an MCP server to the public market requires an ORGANIZATION login"
+                    .to_string(),
+            ));
+        }
+        validation::validate_server_key(server_key)?;
+        self.repository
+            .publish_public_server(tenant_id, organization_id, operator_id, server_key)
+            .await
+    }
+
+    /// Unpublishes the public-market clone of one organization-owned server.
+    pub async fn unpublish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<()> {
+        if organization_id == 0 {
+            return Err(McpServiceError::OrganizationScopeRequired(
+                "unpublishing an MCP server from the public market requires an ORGANIZATION login"
+                    .to_string(),
+            ));
+        }
+        validation::validate_server_key(server_key)?;
+        self.repository
+            .unpublish_public_server(tenant_id, organization_id, server_key)
+            .await
+    }
+
+    /// Lists the organization-owned servers currently published to the public
+    /// market.
+    pub async fn list_public_server_publications(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<PublicMarketPublicationRecord>> {
+        self.repository
+            .list_public_server_publications(tenant_id, organization_id)
             .await
     }
 

@@ -27,11 +27,12 @@ pub use service_ops::{
     import_public_featured_shelf, import_public_server, list_catalog_categories,
     list_catalog_entries, list_catalog_servers, list_categories, list_connectors,
     list_featured_shelves, list_featured_shelves_admin, list_invocations, list_owned_servers,
-    list_prompts, list_public_categories, list_public_servers, list_resources, list_servers,
-    list_tools, mcp_featured_scope, move_category,
-    set_categories_status, set_servers_status, summarize_servers, update_category,
-    update_visibility_policy, upsert_category, upsert_connector, upsert_featured_shelf,
-    upsert_prompt, upsert_resource, upsert_server, upsert_tool, BulkSetStatusResult, CatalogScope,
+    list_prompts, list_public_categories, list_public_server_publications, list_public_servers,
+    list_resources, list_servers, list_tools, mcp_featured_scope, move_category,
+    publish_public_server, set_categories_status, set_servers_status, summarize_servers,
+    unpublish_public_server, update_category, update_visibility_policy, upsert_category,
+    upsert_connector, upsert_featured_shelf, upsert_prompt, upsert_resource, upsert_server,
+    upsert_tool, BulkSetStatusResult, CatalogScope,
 };
 
 pub fn gateway_mount() -> axum::Router {

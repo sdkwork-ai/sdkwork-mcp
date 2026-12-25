@@ -70,6 +70,9 @@ CREATE TABLE IF NOT EXISTS ai_mcp_server (
     created_by BIGINT NOT NULL DEFAULT 0,
     updated_by BIGINT NOT NULL DEFAULT 0,
     deleted_at TIMESTAMPTZ,
+    public_market_public_id BIGINT NOT NULL DEFAULT 0,
+    public_market_source_organization_id BIGINT NOT NULL DEFAULT 0,
+    public_market_source_server_id BIGINT NOT NULL DEFAULT 0,
     CONSTRAINT ck_ai_mcp_server_allowed_roles CHECK (jsonb_typeof(allowed_role_codes) = 'array'),
     CONSTRAINT ck_ai_mcp_server_screenshot_refs CHECK (jsonb_typeof(screenshot_refs) = 'array'),
     UNIQUE (uuid),
@@ -229,6 +232,10 @@ CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_tenant_category
 
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_allowed_roles
     ON ai_mcp_server USING GIN (allowed_role_codes)
+    WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_public_market_source
+    ON ai_mcp_server (tenant_id, organization_id, public_market_source_organization_id, public_market_source_server_id)
     WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_connector_server

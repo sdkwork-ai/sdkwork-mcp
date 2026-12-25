@@ -44,6 +44,7 @@ export type { UpsertFeaturedShelfCommand } from './upsert-featured-shelf-command
 export type { VisibilityPolicyRecord } from './visibility-policy-record';
 export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-command';
 export type { McpServerSummary } from './mcp-server-summary';
+export type { PublicMarketPublicationRecord } from './public-market-publication-record';
 export type { CategoriesListResponse } from './categories-list-response';
 export type { CategoriesCreateResponse201 } from './categories-create-response201';
 export type { CategoriesPublicListResponse } from './categories-public-list-response';
@@ -56,6 +57,9 @@ export type { ServersListResponse } from './servers-list-response';
 export type { ServersCreateResponse201 } from './servers-create-response201';
 export type { ServersPublicListResponse } from './servers-public-list-response';
 export type { ServersPublicImportResponse } from './servers-public-import-response';
+export type { ServersPublicPublicationsListResponse } from './servers-public-publications-list-response';
+export type { ServersPublicPublishResponse } from './servers-public-publish-response';
+export type { ServersPublicUnpublishResponse } from './servers-public-unpublish-response';
 export type { ServersSummaryRetrieveResponse } from './servers-summary-retrieve-response';
 export type { ServersUpdateResponse } from './servers-update-response';
 export type { ServersBulkStatusResponse } from './servers-bulk-status-response';

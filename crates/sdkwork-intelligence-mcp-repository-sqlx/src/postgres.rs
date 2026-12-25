@@ -12,7 +12,7 @@ use sdkwork_mcp_contract::{
     McpCatalogServerRecord, McpConnectorRecord, McpDataScope, McpHealthStatus, McpInvocationKind,
     McpInvocationRecord, McpLifecycleStatus, McpPromptRecord, McpPublishStatus, McpResourceRecord,
     McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, McpTransportKind,
-    McpVisibility, VisibilityPolicyRecord,
+    McpVisibility, PublicMarketPublicationRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::{normalize_category_filter, CatalogViewFilter, LIST_TOTAL_SQL_COLUMN};
@@ -2625,6 +2625,457 @@ pub async fn import_public_server(
     .map_err(map_sqlx)?;
     tx.commit().await.map_err(map_sqlx)?;
     get_server(pool, tenant_id, organization_id, server_key).await
+}
+
+pub async fn publish_public_server(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    server_key: &str,
+) -> McpResult<PublicMarketPublicationRecord> {
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
+    let source = sqlx::query(
+        "SELECT id, latest_connector_id, published_connector_id, lifecycle_status, public_market_public_id
+         FROM ai_mcp_server
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_key = $3
+           AND deleted_at IS NULL
+         LIMIT 1",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(server_key)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    let Some(source) = source else {
+        return Err(McpServiceError::NotFound(server_key.to_string()));
+    };
+    let source_id: i64 = source.try_get("id").map_err(map_sqlx)?;
+    let source_latest: Option<i64> = source.try_get("latest_connector_id").map_err(map_sqlx)?;
+    let source_published: Option<i64> =
+        source.try_get("published_connector_id").map_err(map_sqlx)?;
+    let source_status: i16 = source.try_get("lifecycle_status").map_err(map_sqlx)?;
+    if source_status != 1 {
+        return Err(McpServiceError::InvalidArgument(
+            "only an active MCP server can be published to the public market".to_string(),
+        ));
+    }
+    let existing_public_id: i64 = source
+        .try_get("public_market_public_id")
+        .map_err(map_sqlx)?;
+    if existing_public_id != 0 {
+        return Err(McpServiceError::Conflict(format!(
+            "MCP server is already published to the public market: {server_key}"
+        )));
+    }
+    let conflict = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(
+             SELECT 1 FROM ai_mcp_server
+             WHERE tenant_id = $1 AND organization_id = 0 AND server_key = $2
+         )",
+    )
+    .bind(tenant_id as i64)
+    .bind(server_key)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    if conflict {
+        return Err(McpServiceError::Conflict(format!(
+            "MCP server key already exists in the public market: {server_key}"
+        )));
+    }
+    let new_server_id = resolve_entity_id(0);
+    let inserted = sqlx::query(
+        "INSERT INTO ai_mcp_server (
+             id, uuid, tenant_id, organization_id, owner_user_id, server_key, name, description,
+             category_id, category_code, transport, visibility, data_scope,
+             health_status, last_checked_at, last_error_masked, lifecycle_status, tags_json,
+             role_restricted, icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
+             version, created_by, updated_by,
+             public_market_source_organization_id, public_market_source_server_id
+         )
+         SELECT
+             $1, $2, s.tenant_id, 0, $3, s.server_key, s.name, s.description,
+             (SELECT c.id FROM ai_mcp_server_category c
+              WHERE c.tenant_id = s.tenant_id AND c.organization_id = 0
+                AND c.category_code = s.category_code AND c.deleted_at IS NULL
+                AND c.lifecycle_status = 1 LIMIT 1),
+             CASE WHEN EXISTS (
+                 SELECT 1 FROM ai_mcp_server_category c
+                 WHERE c.tenant_id = s.tenant_id AND c.organization_id = 0
+                   AND c.category_code = s.category_code AND c.deleted_at IS NULL
+                   AND c.lifecycle_status = 1
+             ) THEN s.category_code ELSE NULL END,
+             s.transport, 'public', s.data_scope,
+             s.health_status, s.last_checked_at, s.last_error_masked, 1, s.tags_json,
+             s.role_restricted, s.icon_ref, s.cover_ref, s.screenshot_refs, s.published_at, s.deprecated_at,
+             1, $3, $3, $4, s.id
+         FROM ai_mcp_server s
+         WHERE s.id = $5 AND s.tenant_id = $6 AND s.organization_id = $7
+           AND s.deleted_at IS NULL AND s.lifecycle_status = 1",
+    )
+    .bind(new_server_id)
+    .bind(resolve_entity_uuid(""))
+    .bind(operator_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    if inserted.rows_affected() != 1 {
+        return Err(McpServiceError::NotFound(server_key.to_string()));
+    }
+    let connector_rows = sqlx::query(
+        "SELECT id, connector_key, publish_status, transport, endpoint_url, command_ref,
+                args_json::text AS args_json, env_schema_json::text AS env_schema_json,
+                auth_type, secret_ref, timeout_ms, retry_policy_json::text AS retry_policy_json,
+                config_hash, lifecycle_status
+         FROM ai_mcp_connector
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_id = $3
+           AND deleted_at IS NULL",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    let mut connector_map: HashMap<i64, i64> = HashMap::new();
+    for row in &connector_rows {
+        let old_id: i64 = row.try_get("id").map_err(map_sqlx)?;
+        let new_connector_id = resolve_entity_id(0);
+        sqlx::query(
+            "INSERT INTO ai_mcp_connector (
+                 id, uuid, tenant_id, organization_id, server_id, connector_key,
+                 publish_status, transport, endpoint_url, command_ref, args_json,
+                 env_schema_json, auth_type, secret_ref, timeout_ms, retry_policy_json,
+                 config_hash, lifecycle_status, version, created_by, updated_by
+             ) VALUES (
+                 $1, $2, $3, 0, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb,
+                 $12, $13, $14, $15::jsonb, $16, $17, 1, $18, $18
+             )",
+        )
+        .bind(new_connector_id)
+        .bind(resolve_entity_uuid(""))
+        .bind(tenant_id as i64)
+        .bind(new_server_id)
+        .bind(row.try_get::<String, _>("connector_key").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("publish_status").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("transport").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("endpoint_url").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("command_ref").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("args_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("env_schema_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("auth_type").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("secret_ref").map_err(map_sqlx)?)
+        .bind(row.try_get::<i32, _>("timeout_ms").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("retry_policy_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("config_hash").map_err(map_sqlx)?)
+        .bind(row.try_get::<i16, _>("lifecycle_status").map_err(map_sqlx)?)
+        .bind(operator_id as i64)
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+        connector_map.insert(old_id, new_connector_id);
+    }
+    if source_latest.is_some() || source_published.is_some() {
+        sqlx::query(
+            "UPDATE ai_mcp_server
+             SET latest_connector_id = $3, published_connector_id = $4
+             WHERE id = $1 AND tenant_id = $2 AND organization_id = 0",
+        )
+        .bind(new_server_id)
+        .bind(tenant_id as i64)
+        .bind(source_latest.and_then(|id| connector_map.get(&id).copied()))
+        .bind(source_published.and_then(|id| connector_map.get(&id).copied()))
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+    let tool_rows = sqlx::query(
+        "SELECT id, connector_id, tool_key, name, description, input_schema_json::text AS input_schema_json,
+                output_schema_json::text AS output_schema_json, risk_level, requires_approval,
+                enabled, lifecycle_status, rate_limit_policy_json::text AS rate_limit_policy_json,
+                schema_hash, discovered_at, sort_weight
+         FROM ai_mcp_tool
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_id = $3 AND deleted_at IS NULL",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    for row in &tool_rows {
+        let old_connector: i64 = row.try_get("connector_id").map_err(map_sqlx)?;
+        let Some(new_connector) = connector_map.get(&old_connector).copied() else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT INTO ai_mcp_tool (
+                 id, uuid, tenant_id, organization_id, server_id, connector_id, tool_key,
+                 name, description, input_schema_json, output_schema_json, risk_level,
+                 requires_approval, enabled, lifecycle_status, rate_limit_policy_json,
+                 schema_hash, discovered_at, sort_weight, version, created_by, updated_by
+             ) VALUES (
+                 $1, $2, $3, 0, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11,
+                 $12, $13, $14, $15::jsonb, $16, $17, $18, 1, $19, $19
+             )",
+        )
+        .bind(resolve_entity_id(0))
+        .bind(resolve_entity_uuid(""))
+        .bind(tenant_id as i64)
+        .bind(new_server_id)
+        .bind(new_connector)
+        .bind(row.try_get::<String, _>("tool_key").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("name").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("description").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("input_schema_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("output_schema_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("risk_level").map_err(map_sqlx)?)
+        .bind(row.try_get::<bool, _>("requires_approval").map_err(map_sqlx)?)
+        .bind(row.try_get::<bool, _>("enabled").map_err(map_sqlx)?)
+        .bind(row.try_get::<i16, _>("lifecycle_status").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("rate_limit_policy_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("schema_hash").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<chrono::DateTime<chrono::Utc>>, _>("discovered_at").map_err(map_sqlx)?)
+        .bind(row.try_get::<i32, _>("sort_weight").map_err(map_sqlx)?)
+        .bind(operator_id as i64)
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+    let resource_rows = sqlx::query(
+        "SELECT connector_id, resource_key, uri, name, description, mime_type, enabled,
+                lifecycle_status, discovered_at
+         FROM ai_mcp_resource
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_id = $3 AND deleted_at IS NULL",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    for row in &resource_rows {
+        let old_connector: i64 = row.try_get("connector_id").map_err(map_sqlx)?;
+        let Some(new_connector) = connector_map.get(&old_connector).copied() else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT INTO ai_mcp_resource (
+                 id, uuid, tenant_id, organization_id, server_id, connector_id, resource_key,
+                 uri, name, description, mime_type, enabled, lifecycle_status, discovered_at,
+                 version, created_by, updated_by
+             ) VALUES ($1,$2,$3,0,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,1,$14,$14)",
+        )
+        .bind(resolve_entity_id(0))
+        .bind(resolve_entity_uuid(""))
+        .bind(tenant_id as i64)
+        .bind(new_server_id)
+        .bind(new_connector)
+        .bind(row.try_get::<String, _>("resource_key").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("uri").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("name").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("description").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("mime_type").map_err(map_sqlx)?)
+        .bind(row.try_get::<bool, _>("enabled").map_err(map_sqlx)?)
+        .bind(row.try_get::<i16, _>("lifecycle_status").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<chrono::DateTime<chrono::Utc>>, _>("discovered_at").map_err(map_sqlx)?)
+        .bind(operator_id as i64)
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+    let prompt_rows = sqlx::query(
+        "SELECT connector_id, prompt_key, name, description, arguments_schema_json::text AS arguments_schema_json,
+                enabled, lifecycle_status, discovered_at
+         FROM ai_mcp_prompt
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_id = $3 AND deleted_at IS NULL",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    for row in &prompt_rows {
+        let old_connector: i64 = row.try_get("connector_id").map_err(map_sqlx)?;
+        let Some(new_connector) = connector_map.get(&old_connector).copied() else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT INTO ai_mcp_prompt (
+                 id, uuid, tenant_id, organization_id, server_id, connector_id, prompt_key,
+                 name, description, arguments_schema_json, enabled, lifecycle_status,
+                 discovered_at, version, created_by, updated_by
+             ) VALUES ($1,$2,$3,0,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,1,$13,$13)",
+        )
+        .bind(resolve_entity_id(0))
+        .bind(resolve_entity_uuid(""))
+        .bind(tenant_id as i64)
+        .bind(new_server_id)
+        .bind(new_connector)
+        .bind(row.try_get::<String, _>("prompt_key").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("name").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<String>, _>("description").map_err(map_sqlx)?)
+        .bind(row.try_get::<String, _>("arguments_schema_json").map_err(map_sqlx)?)
+        .bind(row.try_get::<bool, _>("enabled").map_err(map_sqlx)?)
+        .bind(row.try_get::<i16, _>("lifecycle_status").map_err(map_sqlx)?)
+        .bind(row.try_get::<Option<chrono::DateTime<chrono::Utc>>, _>("discovered_at").map_err(map_sqlx)?)
+        .bind(operator_id as i64)
+        .execute(&mut *tx)
+        .await
+        .map_err(map_sqlx)?;
+    }
+    sqlx::query(
+        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
+         SELECT tenant_id, $1, role_code FROM mcp_visibility_grant
+         WHERE tenant_id = $2 AND resource_id = $3
+         ON CONFLICT (tenant_id, resource_id, role_code) DO NOTHING",
+    )
+    .bind(new_server_id)
+    .bind(tenant_id as i64)
+    .bind(source_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    let linked = sqlx::query(
+        "UPDATE ai_mcp_server
+         SET public_market_public_id = $4, version = version + 1,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND tenant_id = $2 AND organization_id = $3
+           AND deleted_at IS NULL AND public_market_public_id = 0",
+    )
+    .bind(source_id)
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(new_server_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    if linked.rows_affected() != 1 {
+        return Err(McpServiceError::Conflict(format!(
+            "MCP server changed while publishing: {server_key}"
+        )));
+    }
+    tx.commit().await.map_err(map_sqlx)?;
+    Ok(PublicMarketPublicationRecord {
+        source_id: source_id as u64,
+        source_key: server_key.to_string(),
+        public_id: new_server_id as u64,
+    })
+}
+
+pub async fn unpublish_public_server(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+    server_key: &str,
+) -> McpResult<()> {
+    let mut tx = pool.begin().await.map_err(map_sqlx)?;
+    let source = sqlx::query(
+        "SELECT id, public_market_public_id
+         FROM ai_mcp_server
+         WHERE tenant_id = $1 AND organization_id = $2 AND server_key = $3
+           AND deleted_at IS NULL
+         LIMIT 1",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(server_key)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    let Some(source) = source else {
+        return Err(McpServiceError::NotFound(server_key.to_string()));
+    };
+    let source_id: i64 = source.try_get("id").map_err(map_sqlx)?;
+    let public_id: i64 = source.try_get("public_market_public_id").map_err(map_sqlx)?;
+    if public_id == 0 {
+        return Err(McpServiceError::NotFound(format!(
+            "MCP server is not published to the public market: {server_key}"
+        )));
+    }
+    for sql in [
+        "DELETE FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = $2",
+        "DELETE FROM ai_mcp_prompt WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
+        "DELETE FROM ai_mcp_resource WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
+        "DELETE FROM ai_mcp_tool WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
+        "DELETE FROM ai_mcp_connector WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
+    ] {
+        sqlx::query(sql)
+            .bind(tenant_id as i64)
+            .bind(public_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_sqlx)?;
+    }
+    let deleted = sqlx::query(
+        "DELETE FROM ai_mcp_server
+         WHERE id = $1 AND tenant_id = $2 AND organization_id = 0
+           AND public_market_source_organization_id = $3
+           AND public_market_source_server_id = $4",
+    )
+    .bind(public_id)
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .bind(source_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    if deleted.rows_affected() != 1 {
+        return Err(McpServiceError::NotFound(format!(
+            "MCP server is not published to the public market: {server_key}"
+        )));
+    }
+    sqlx::query(
+        "UPDATE ai_mcp_server
+         SET public_market_public_id = 0, version = version + 1,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND tenant_id = $2 AND organization_id = $3
+           AND deleted_at IS NULL",
+    )
+    .bind(source_id)
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .execute(&mut *tx)
+    .await
+    .map_err(map_sqlx)?;
+    tx.commit().await.map_err(map_sqlx)
+}
+
+pub async fn list_public_server_publications(
+    pool: &PgPool,
+    tenant_id: u64,
+    organization_id: u64,
+) -> McpResult<Vec<PublicMarketPublicationRecord>> {
+    let rows = sqlx::query(
+        "SELECT id, server_key, public_market_public_id
+         FROM ai_mcp_server
+         WHERE tenant_id = $1 AND organization_id = $2
+           AND deleted_at IS NULL AND public_market_public_id <> 0
+         ORDER BY id ASC",
+    )
+    .bind(tenant_id as i64)
+    .bind(organization_id as i64)
+    .fetch_all(pool)
+    .await
+    .map_err(map_sqlx)?;
+    rows.iter()
+        .map(|row| {
+            Ok(PublicMarketPublicationRecord {
+                source_id: row.try_get::<i64, _>("id").map_err(map_sqlx)? as u64,
+                source_key: row.try_get("server_key").map_err(map_sqlx)?,
+                public_id: row
+                    .try_get::<i64, _>("public_market_public_id")
+                    .map_err(map_sqlx)? as u64,
+            })
+        })
+        .collect()
 }
 
 pub async fn upsert_server(pool: &PgPool, record: McpServerRecord) -> McpResult<McpServerRecord> {

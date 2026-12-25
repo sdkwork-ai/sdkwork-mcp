@@ -13,7 +13,7 @@ use sdkwork_intelligence_mcp_service::{
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
-    McpToolRecord, VisibilityPolicyRecord,
+    McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -289,6 +289,45 @@ impl McpRepository for SqlxMcpRepository {
         .await?;
         self.mark_catalog_dirty();
         Ok(record)
+    }
+
+    async fn publish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        server_key: &str,
+    ) -> McpResult<PublicMarketPublicationRecord> {
+        let record = postgres::publish_public_server(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            operator_id,
+            server_key,
+        )
+        .await?;
+        self.mark_catalog_dirty();
+        Ok(record)
+    }
+
+    async fn unpublish_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<()> {
+        postgres::unpublish_public_server(&self.pool, tenant_id, organization_id, server_key)
+            .await?;
+        self.mark_catalog_dirty();
+        Ok(())
+    }
+
+    async fn list_public_server_publications(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+    ) -> McpResult<Vec<PublicMarketPublicationRecord>> {
+        postgres::list_public_server_publications(&self.pool, tenant_id, organization_id).await
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {

@@ -6,7 +6,7 @@ use sdkwork_intelligence_mcp_service::{
 use sdkwork_mcp_contract::{
     McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord, McpLifecycleStatus,
     McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary,
-    McpToolRecord, VisibilityPolicyRecord,
+    McpToolRecord, PublicMarketPublicationRecord, VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::{VisibilityFilter, VisibilityPolicy, VisibilityViewer};
 use sdkwork_utils_rust::{SdkWorkCommandData, SdkWorkPageData, SdkWorkResourceData};
@@ -358,6 +358,45 @@ pub async fn import_public_server<R: McpRepository>(
             .import_public_server(tenant_id, organization_id, operator_id, server_key)
             .await?,
     ))
+}
+
+pub async fn publish_public_server<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    server_key: &str,
+) -> ApiResult<SdkWorkResourceData<PublicMarketPublicationRecord>> {
+    Ok(item_data(
+        service
+            .publish_public_server(tenant_id, organization_id, operator_id, server_key)
+            .await?,
+    ))
+}
+
+pub async fn unpublish_public_server<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    server_key: &str,
+) -> ApiResult<SdkWorkCommandData> {
+    service
+        .unpublish_public_server(tenant_id, organization_id, server_key)
+        .await?;
+    Ok(SdkWorkCommandData::accepted())
+}
+
+pub async fn list_public_server_publications<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<PublicMarketPublicationRecord>> {
+    query.validate()?;
+    let items = service
+        .list_public_server_publications(tenant_id, organization_id)
+        .await?;
+    Ok(paginate_items(items, query))
 }
 
 pub async fn list_public_categories<R: McpRepository>(

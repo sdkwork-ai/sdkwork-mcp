@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "d0a4054e9459eabc07c2e5bfd88d2a6eabb186779e75c82c88eed7f6b5f5df19"
+      "sha256": "72496a6e599deef49a767abce4da922217f7c6d1c0b71188a3ae04187a176906"
     },
     {
       "path": "src/api/paths.ts",
@@ -172,7 +172,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "628a15602da3a6b5a2d36945b362f2bf373731a92d628c96bc0e301b946bdc9d"
+      "sha256": "6c357b099a6e348907ffa1108d3c9e48ee699b84d1f40529ffcfcccd54806fbe"
     },
     {
       "path": "src/types/invocations-create-response201.ts",
@@ -241,6 +241,10 @@
     {
       "path": "src/types/problem-detail.ts",
       "sha256": "c41fdf6433e1167d2fb1f3ac38fd13eb77178f4c0633c9e27824f1e1687ee4f6"
+    },
+    {
+      "path": "src/types/public-market-publication-record.ts",
+      "sha256": "8aed2d844a9cee9f99e0657004a0d10a81a890d6014b48af0ab25af5ad669609"
     },
     {
       "path": "src/types/sdk-work-api-response.ts",
@@ -317,6 +321,18 @@
     {
       "path": "src/types/servers-public-list-response.ts",
       "sha256": "f0695c45cba829cc83ef389b7da1a8b249785ef63bf94f3efa4de1a36900f188"
+    },
+    {
+      "path": "src/types/servers-public-publications-list-response.ts",
+      "sha256": "82718b69c8b2d7993e33c7e87ad88ef4534edb156b38356115eb3ebc74019b86"
+    },
+    {
+      "path": "src/types/servers-public-publish-response.ts",
+      "sha256": "fcf1286e7ffbaf3291df39019bb866400f1724d3661e9349c66483ef7830e6cb"
+    },
+    {
+      "path": "src/types/servers-public-unpublish-response.ts",
+      "sha256": "f89b8382dea8550a5a7e8c84cb564ee16d80a6266f240803410d43321a4778b6"
     },
     {
       "path": "src/types/servers-resources-create-response201.ts",

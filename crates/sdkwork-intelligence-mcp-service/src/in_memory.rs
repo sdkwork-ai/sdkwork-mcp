@@ -13,7 +13,8 @@ use sdkwork_featured_contract::FeaturedShelfRecord;
 use sdkwork_mcp_contract::{
     normalize_allowed_role_codes, McpCatalogEntryRecord, McpConnectorRecord, McpInvocationRecord,
     McpLifecycleStatus, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord,
-    McpServerRecord, McpServerSummary, McpToolRecord, McpVisibility, VisibilityPolicyRecord,
+    McpServerRecord, McpServerSummary, McpToolRecord, McpVisibility, PublicMarketPublicationRecord,
+    VisibilityPolicyRecord,
 };
 use sdkwork_utils_rust::data_visibility::VisibilityFilter;
 use sdkwork_utils_rust::CatalogViewFilter;
@@ -475,6 +476,33 @@ impl McpRepository for InMemoryMcpRepository {
         Err(McpServiceError::Repository(
             "the in-memory MCP repository does not implement import_public_server".to_string(),
         ))
+    }
+
+    async fn publish_public_server(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+        _operator_id: u64,
+        _server_key: &str,
+    ) -> McpResult<PublicMarketPublicationRecord> {
+        unsupported("publish_public_server")
+    }
+
+    async fn unpublish_public_server(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+        _server_key: &str,
+    ) -> McpResult<()> {
+        unsupported("unpublish_public_server")
+    }
+
+    async fn list_public_server_publications(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+    ) -> McpResult<Vec<PublicMarketPublicationRecord>> {
+        unsupported("list_public_server_publications")
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {

@@ -1238,6 +1238,9 @@ const backendRoutes = [
   route("get", "/backend/v3/api/mcp/servers", "servers.list", listResponse("#/components/schemas/McpServerRecord"), [...catalogListParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
   route("get", "/backend/v3/api/mcp/servers/public", "servers.public.list", listResponse("#/components/schemas/McpServerRecord"), catalogListParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers/public/{serverKey}/import", "servers.public.import", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
+  route("get", "/backend/v3/api/mcp/servers/public/publications", "servers.public.publications.list", listResponse("#/components/schemas/PublicMarketPublicationRecord"), listQueryParameters(), null, "mcp.admin.marketplace.read"),
+  route("post", "/backend/v3/api/mcp/servers/public/{serverKey}/publish", "servers.public.publish", resourceResponse("#/components/schemas/PublicMarketPublicationRecord"), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
+  route("post", "/backend/v3/api/mcp/servers/public/{serverKey}/unpublish", "servers.public.unpublish", commandResponse(), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/summary", "servers.summary.retrieve", serverSummaryResponse(), serverSummaryParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers", "servers.create", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateMcpServerCommand", "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/servers/{serverKey}", "servers.update", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], "UpdateMcpServerCommand", "mcp.admin.server.manage"),
@@ -1431,7 +1434,19 @@ const outputs = [
       serverUrl: "http://127.0.0.1:18101",
       title: "SDKWork MCP Backend API",
       surface: "backend-api",
-      extraSchemas: { McpServerSummary: serverSummarySchema },
+      extraSchemas: {
+        McpServerSummary: serverSummarySchema,
+        PublicMarketPublicationRecord: {
+          type: "object",
+          additionalProperties: false,
+          required: ["source_id", "source_key", "public_id"],
+          properties: {
+            source_id: int64String(),
+            source_key: { type: "string" },
+            public_id: int64String(),
+          },
+        },
+      },
     }),
   },
 ];
