@@ -2,6 +2,21 @@ use crate::featured::{FeaturedShelfMemberCommand, UpsertFeaturedShelfCommand};
 use crate::in_memory::InMemoryMcpRepository;
 use crate::{McpService, McpServiceError};
 
+#[tokio::test]
+async fn tenant_login_cannot_import_public_market_mcp_records() {
+    let service = service();
+    for result in [
+        service.import_public_server(7, 0, 9, "mcp.public").await.map(|_| ()),
+        service.import_public_category(7, 0, 9, "productivity").await.map(|_| ()),
+        service
+            .import_public_featured_shelf(7, 0, 9, "mcp", "featured-main")
+            .await
+            .map(|_| ()),
+    ] {
+        assert!(matches!(result, Err(McpServiceError::OrganizationScopeRequired(_))));
+    }
+}
+
 fn member(item_key: &str, sort_order: i32) -> FeaturedShelfMemberCommand {
     FeaturedShelfMemberCommand {
         item_key: item_key.to_string(),
