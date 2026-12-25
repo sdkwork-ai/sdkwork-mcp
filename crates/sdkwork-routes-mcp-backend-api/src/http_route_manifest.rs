@@ -28,6 +28,42 @@ const fn abuse_sensitive_admin_route(
 const HTTP_ROUTES: &[HttpRoute] = &[
     admin_route(
         HttpMethod::Get,
+        "/backend/v3/api/mcp/categories/public",
+        "categories.public.list",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/categories/public/{categoryCode}/import",
+        "categories.public.import",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/servers/public",
+        "servers.public.list",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/servers/public/{serverKey}/import",
+        "servers.public.import",
+        PERM_ADMIN_SERVER_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Get,
+        "/backend/v3/api/mcp/featured_shelves/public",
+        "featuredShelves.public.list",
+        PERM_ADMIN_MARKETPLACE_READ,
+    ),
+    admin_route(
+        HttpMethod::Post,
+        "/backend/v3/api/mcp/featured_shelves/public/{shelfCode}/import",
+        "featuredShelves.public.import",
+        PERM_ADMIN_CATEGORY_MANAGE,
+    ),
+    admin_route(
+        HttpMethod::Get,
         "/backend/v3/api/mcp/categories",
         "categories.list",
         PERM_ADMIN_MARKETPLACE_READ,

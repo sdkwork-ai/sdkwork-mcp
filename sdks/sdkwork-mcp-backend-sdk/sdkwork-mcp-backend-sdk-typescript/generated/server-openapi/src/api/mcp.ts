@@ -4,6 +4,40 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { AppendMcpInvocationCommand, CreateMcpServerCommand, FeaturedShelfAdminRecord, McpBulkSetStatusResult, McpConnectorRecord, McpInvocationRecord, McpPromptRecord, McpResourceRecord, McpServerCategoryRecord, McpServerRecord, McpServerSummary, McpToolRecord, MoveMcpServerCategoryCommand, PageInfo, SdkWorkCommandData, SetMcpCategoriesStatusCommand, SetMcpServersStatusCommand, UpdateMcpServerCategoryCommand, UpdateMcpServerCommand, UpdateVisibilityPolicyCommand, UpsertFeaturedShelfCommand, UpsertMcpConnectorCommand, UpsertMcpPromptCommand, UpsertMcpResourceCommand, UpsertMcpServerCategoryCommand, UpsertMcpToolCommand, VisibilityPolicyRecord } from '../types';
 
 
+export interface McpFeaturedShelvesPublicListParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+  scope?: 'mcp';
+}
+
+export class McpFeaturedShelvesPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP featuredShelves.public.list */
+  async list(params?: McpFeaturedShelvesPublicListParams, requestOptions?: ApiRequestOptions): Promise<{ items: FeaturedShelfAdminRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'scope', value: params?.scope, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: FeaturedShelfAdminRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/featured_shelves/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP featuredShelves.public.import */
+  async import(shelfCode: string, requestOptions?: ApiRequestOptions): Promise<FeaturedShelfAdminRecord> {
+    return this.client.request<FeaturedShelfAdminRecord>(backendApiPath(`/mcp/featured_shelves/public/${serializePathParameter(shelfCode, { name: 'shelfCode', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface McpFeaturedShelvesListParams {
   page?: number;
   pageSize?: number;
@@ -14,9 +48,11 @@ export interface McpFeaturedShelvesListParams {
 
 export class McpFeaturedShelvesApi {
   private client: HttpClient;
+  public readonly public: McpFeaturedShelvesPublicApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new McpFeaturedShelvesPublicApi(client);
   }
 
 
@@ -297,6 +333,42 @@ export class McpServersSummaryApi {
   }
 }
 
+export interface McpServersPublicListParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+  categoryCode?: string;
+  roleCodes?: string;
+}
+
+export class McpServersPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP servers.public.list */
+  async list(params?: McpServersPublicListParams, requestOptions?: ApiRequestOptions): Promise<{ items: McpServerRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'category_code', value: params?.categoryCode, style: 'form', explode: true, allowReserved: false },
+      { name: 'role_codes', value: params?.roleCodes, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: McpServerRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/servers/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP servers.public.import */
+  async import(serverKey: string, requestOptions?: ApiRequestOptions): Promise<McpServerRecord> {
+    return this.client.request<McpServerRecord>(backendApiPath(`/mcp/servers/public/${serializePathParameter(serverKey, { name: 'serverKey', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface McpServersListParams {
   page?: number;
   pageSize?: number;
@@ -309,6 +381,7 @@ export interface McpServersListParams {
 
 export class McpServersApi {
   private client: HttpClient;
+  public readonly public: McpServersPublicApi;
   public readonly summary: McpServersSummaryApi;
   public readonly connectors: McpServersConnectorsApi;
   public readonly tools: McpServersToolsApi;
@@ -317,6 +390,7 @@ export class McpServersApi {
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new McpServersPublicApi(client);
     this.summary = new McpServersSummaryApi(client);
     this.connectors = new McpServersConnectorsApi(client);
     this.tools = new McpServersToolsApi(client);
@@ -360,6 +434,40 @@ export class McpServersApi {
   }
 }
 
+export interface McpCategoriesPublicListParams {
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
+  q?: string;
+  lifecycleStatus?: 'draft' | 'active' | 'disabled' | 'archived';
+}
+
+export class McpCategoriesPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MCP categories.public.list */
+  async list(params?: McpCategoriesPublicListParams, requestOptions?: ApiRequestOptions): Promise<{ items: McpServerCategoryRecord[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'lifecycle_status', value: params?.lifecycleStatus, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: McpServerCategoryRecord[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/mcp/categories/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** MCP categories.public.import */
+  async import(categoryCode: string, requestOptions?: ApiRequestOptions): Promise<McpServerCategoryRecord> {
+    return this.client.request<McpServerCategoryRecord>(backendApiPath(`/mcp/categories/public/${serializePathParameter(categoryCode, { name: 'categoryCode', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface McpCategoriesListParams {
   page?: number;
   pageSize?: number;
@@ -370,9 +478,11 @@ export interface McpCategoriesListParams {
 
 export class McpCategoriesApi {
   private client: HttpClient;
+  public readonly public: McpCategoriesPublicApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new McpCategoriesPublicApi(client);
   }
 
 

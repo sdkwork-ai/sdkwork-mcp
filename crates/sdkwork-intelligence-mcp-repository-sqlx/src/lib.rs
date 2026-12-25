@@ -104,6 +104,25 @@ impl McpRepository for SqlxMcpRepository {
         .await
     }
 
+    async fn list_public_servers_page(
+        &self,
+        tenant_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpServerRecord>, i64)> {
+        postgres::list_public_servers_page(
+            &self.pool,
+            tenant_id,
+            filter,
+            keyword,
+            limit,
+            offset,
+        )
+        .await
+    }
+
     async fn summarize_servers(
         &self,
         tenant_id: u64,
@@ -251,6 +270,25 @@ impl McpRepository for SqlxMcpRepository {
         server_id: u64,
     ) -> McpResult<McpServerRecord> {
         postgres::get_server_by_id(&self.pool, tenant_id, organization_id, server_id).await
+    }
+
+    async fn import_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        let record = postgres::import_public_server(
+            &self.pool,
+            tenant_id,
+            organization_id,
+            operator_id,
+            server_key,
+        )
+        .await?;
+        self.mark_catalog_dirty();
+        Ok(record)
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {

@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/mcp.ts",
-      "sha256": "22abdd8a943974c56507e6d98159541501edcbb1684789b31cc73f91c679ecfa"
+      "sha256": "d0a4054e9459eabc07c2e5bfd88d2a6eabb186779e75c82c88eed7f6b5f5df19"
     },
     {
       "path": "src/api/paths.ts",
@@ -107,6 +107,14 @@
       "sha256": "95e4405908ceabe8714d4b4c982744abc340682c53def28c7833bc05ba5b1fcc"
     },
     {
+      "path": "src/types/categories-public-import-response.ts",
+      "sha256": "9dd17c78090726175952daadce97402615743182f65eaa3689c6513bbfb167bf"
+    },
+    {
+      "path": "src/types/categories-public-list-response.ts",
+      "sha256": "afafe15d6f6aa16a386761c33c8e7787126191284c8d77ee95bfb24af292821b"
+    },
+    {
       "path": "src/types/categories-retrieve-response.ts",
       "sha256": "07d949a63d65977987201e39ce52379b91e84fcb711375b94a1f7a516df50bb6"
     },
@@ -147,6 +155,14 @@
       "sha256": "afdb909e27dd960ebdbf7229305bad9b0878d957274ec3056e7d59f9a0959cbb"
     },
     {
+      "path": "src/types/featured-shelves-public-import-response.ts",
+      "sha256": "bf7f509f3b6b9e035336d432dac0e4728a91977c06571cdf091804bc91fe1ac1"
+    },
+    {
+      "path": "src/types/featured-shelves-public-list-response.ts",
+      "sha256": "36fc70f685f0489258aae985f3f7061c99013556dc79c140d83da06820d3b30a"
+    },
+    {
       "path": "src/types/featured-shelves-update-response.ts",
       "sha256": "b3d0ad3fa3fce911ce866067ec84f4706958d3e786f8899c92c4e2ff7cd8e97c"
     },
@@ -156,7 +172,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "9885f6f1dc4dc8d96b55e0dcc321e9839421709b713a4d304ccb3b6966f37945"
+      "sha256": "628a15602da3a6b5a2d36945b362f2bf373731a92d628c96bc0e301b946bdc9d"
     },
     {
       "path": "src/types/invocations-create-response201.ts",
@@ -293,6 +309,14 @@
     {
       "path": "src/types/servers-prompts-retrieve-response.ts",
       "sha256": "88c8c2013c1d58cfa4c40183a585a5b6b8c79a60599c41d570f2742f07083065"
+    },
+    {
+      "path": "src/types/servers-public-import-response.ts",
+      "sha256": "9d047aa11e4aac11f7b4f7ebbea7ba548bb17073246fa8a5527e12bcf8770b40"
+    },
+    {
+      "path": "src/types/servers-public-list-response.ts",
+      "sha256": "f0695c45cba829cc83ef389b7da1a8b249785ef63bf94f3efa4de1a36900f188"
     },
     {
       "path": "src/types/servers-resources-create-response201.ts",

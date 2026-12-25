@@ -1227,6 +1227,8 @@ const appRoutes = [
 
 const backendRoutes = [
   route("get", "/backend/v3/api/mcp/categories", "categories.list", listResponse("#/components/schemas/McpServerCategoryRecord"), [...listQueryParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/categories/public", "categories.public.list", listResponse("#/components/schemas/McpServerCategoryRecord"), [...listQueryParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
+  route("post", "/backend/v3/api/mcp/categories/public/{categoryCode}/import", "categories.public.import", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.category.manage"),
   route("post", "/backend/v3/api/mcp/categories", "categories.create", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [], "UpsertMcpServerCategoryCommand", "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/categories/{categoryCode}", "categories.retrieve", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], null, "mcp.admin.marketplace.read"),
   route("patch", "/backend/v3/api/mcp/categories/{categoryCode}", "categories.update", resourceResponse("#/components/schemas/McpServerCategoryRecord"), [pathParam("categoryCode")], "UpdateMcpServerCategoryCommand", "mcp.admin.category.manage"),
@@ -1234,6 +1236,8 @@ const backendRoutes = [
   route("post", "/backend/v3/api/mcp/categories/bulk_status", "categories.bulkStatus", bulkStatusResponse(), [], "SetMcpCategoriesStatusCommand", "mcp.admin.category.manage"),
   noContentRoute("delete", "/backend/v3/api/mcp/categories/{categoryCode}", "categories.delete", [pathParam("categoryCode")], "mcp.admin.category.manage"),
   route("get", "/backend/v3/api/mcp/servers", "servers.list", listResponse("#/components/schemas/McpServerRecord"), [...catalogListParameters(), lifecycleStatusParameter()], null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/servers/public", "servers.public.list", listResponse("#/components/schemas/McpServerRecord"), catalogListParameters(), null, "mcp.admin.marketplace.read"),
+  route("post", "/backend/v3/api/mcp/servers/public/{serverKey}/import", "servers.public.import", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], null, "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/servers/summary", "servers.summary.retrieve", serverSummaryResponse(), serverSummaryParameters(), null, "mcp.admin.marketplace.read"),
   route("post", "/backend/v3/api/mcp/servers", "servers.create", resourceResponse("#/components/schemas/McpServerRecord"), [], "CreateMcpServerCommand", "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/servers/{serverKey}", "servers.update", resourceResponse("#/components/schemas/McpServerRecord"), [pathParam("serverKey")], "UpdateMcpServerCommand", "mcp.admin.server.manage"),
@@ -1260,6 +1264,8 @@ const backendRoutes = [
   route("get", "/backend/v3/api/mcp/visibility_policy", "visibilityPolicy.retrieve", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], null, "mcp.admin.server.manage"),
   route("put", "/backend/v3/api/mcp/visibility_policy", "visibilityPolicy.update", resourceResponse("#/components/schemas/VisibilityPolicyRecord"), [], "UpdateVisibilityPolicyCommand", "mcp.admin.server.manage"),
   route("get", "/backend/v3/api/mcp/featured_shelves", "featuredShelves.list", listResponse("#/components/schemas/FeaturedShelfAdminRecord"), featuredShelfListParameters(), null, "mcp.admin.marketplace.read"),
+  route("get", "/backend/v3/api/mcp/featured_shelves/public", "featuredShelves.public.list", listResponse("#/components/schemas/FeaturedShelfAdminRecord"), featuredShelfListParameters(), null, "mcp.admin.marketplace.read"),
+  route("post", "/backend/v3/api/mcp/featured_shelves/public/{shelfCode}/import", "featuredShelves.public.import", resourceResponse("#/components/schemas/FeaturedShelfAdminRecord"), [pathParam("shelfCode")], null, "mcp.admin.category.manage"),
   route("put", "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}", "featuredShelves.update", resourceResponse("#/components/schemas/FeaturedShelfAdminRecord"), [featuredScopeParam(), pathParam("shelfCode")], "UpsertFeaturedShelfCommand", "mcp.admin.category.manage"),
   noContentRoute("delete", "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}", "featuredShelves.delete", [featuredScopeParam(), pathParam("shelfCode")], "mcp.admin.category.manage"),
 ];

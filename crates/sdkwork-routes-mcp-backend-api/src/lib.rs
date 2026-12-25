@@ -27,8 +27,10 @@ use sdkwork_routes_mcp_shared::record_builders::{
     tool_record, EntityWriteContext,
 };
 use sdkwork_routes_mcp_shared::{
-    delete_featured_shelf, finish_no_content, list_featured_shelves_admin, mcp_featured_scope,
-    upsert_featured_shelf, FeaturedShelfListQuery,
+    delete_featured_shelf, finish_no_content, import_public_category,
+    import_public_featured_shelf, import_public_server, list_featured_shelves_admin,
+    list_public_categories, list_public_servers, mcp_featured_scope, upsert_featured_shelf,
+    FeaturedShelfListQuery,
 };
 use sdkwork_web_core::{HttpRouteManifest, WebRequestContext};
 use serde::Deserialize;
@@ -304,6 +306,14 @@ where
 {
     Router::new()
         .route(paths::ADMIN_CATEGORIES_LIST, get(list_categories_handler))
+        .route(
+            paths::ADMIN_PUBLIC_CATEGORIES_LIST,
+            get(list_public_categories_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_CATEGORY_IMPORT,
+            post(import_public_category_handler),
+        )
         .route(paths::ADMIN_CATEGORY_UPSERT, post(upsert_category_handler))
         .route(paths::ADMIN_CATEGORY_GET, get(get_category_handler))
         .route(paths::ADMIN_CATEGORY_UPDATE, patch(update_category_handler))
@@ -317,6 +327,14 @@ where
             post(set_categories_status_handler),
         )
         .route(paths::ADMIN_SERVERS_LIST, get(list_servers_handler))
+        .route(
+            paths::ADMIN_PUBLIC_SERVERS_LIST,
+            get(list_public_servers_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_SERVER_IMPORT,
+            post(import_public_server_handler),
+        )
         .route(paths::ADMIN_SERVERS_SUMMARY, get(summarize_servers_handler))
         .route(
             paths::ADMIN_VISIBILITY_POLICY,
@@ -362,6 +380,14 @@ where
         .route(
             paths::ADMIN_FEATURED_SHELVES_LIST,
             get(list_featured_shelves_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_FEATURED_SHELVES_LIST,
+            get(list_public_featured_shelves_handler),
+        )
+        .route(
+            paths::ADMIN_PUBLIC_FEATURED_SHELF_IMPORT,
+            post(import_public_featured_shelf_handler),
         )
         .route(
             paths::ADMIN_FEATURED_SHELF,
@@ -466,6 +492,56 @@ where
                     tenant_id,
                     organization_id,
                     &query,
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn list_public_servers_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(list_public_servers(state.service.as_ref(), tenant_id, &query).await?)
+        }
+        .await,
+    )
+}
+
+async fn import_public_server_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(server_key): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                import_public_server(
+                    state.service.as_ref(),
+                    write_ctx.tenant_id,
+                    write_ctx.organization_id,
+                    write_ctx.operator_id,
+                    server_key.as_str(),
                 )
                 .await?,
             )
@@ -738,6 +814,58 @@ where
                     tenant_id,
                     organization_id,
                     &query,
+                )
+                .await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn list_public_categories_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<SdkWorkListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                list_public_categories(state.service.as_ref(), tenant_id, &query).await?,
+            )
+        }
+        .await,
+    )
+}
+
+async fn import_public_category_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(category_code): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                import_public_category(
+                    state.service.as_ref(),
+                    write_ctx.tenant_id,
+                    write_ctx.organization_id,
+                    write_ctx.operator_id,
+                    category_code.as_str(),
                 )
                 .await?,
             )
@@ -1631,6 +1759,65 @@ where
                 body.duration_ms,
             );
             ok_json(append_invocation(state.service.as_ref(), record).await?)
+        }
+        .await,
+    )
+}
+
+async fn list_public_featured_shelves_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Query(query): Query<FeaturedShelfListQuery>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let tenant_id =
+                resolve_request_tenant_id(&ctx, context.as_ref(), state.default_tenant_id);
+            let scope = mcp_featured_scope(query.scope.as_deref())?;
+            list_featured_shelves_admin(
+                state.service.as_ref(),
+                tenant_id,
+                0,
+                scope,
+                &query.pagination,
+            )
+            .await
+        }
+        .await,
+    )
+}
+
+async fn import_public_featured_shelf_handler<R>(
+    ctx: WebRequestContext,
+    State(state): State<BackendState<R>>,
+    _headers: HeaderMap,
+    Path(shelf_code): Path<String>,
+    context: Option<Extension<McpBackendRequestContext>>,
+) -> Response
+where
+    R: sdkwork_intelligence_mcp_service::McpRepository + Send + Sync,
+{
+    finish_api_json(
+        &ctx,
+        async {
+            let write_ctx = resolve_write_context(&ctx, context.as_ref(), state.default_tenant_id);
+            ok_json(
+                import_public_featured_shelf(
+                    state.service.as_ref(),
+                    write_ctx.tenant_id,
+                    write_ctx.organization_id,
+                    write_ctx.operator_id,
+                    "mcp",
+                    shelf_code.as_str(),
+                )
+                .await?,
+            )
         }
         .await,
     )

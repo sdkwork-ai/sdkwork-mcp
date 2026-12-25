@@ -3,6 +3,9 @@ pub const READYZ: &str = "/readyz";
 pub const HEALTHZ: &str = "/healthz";
 
 pub const ADMIN_CATEGORIES_LIST: &str = "/backend/v3/api/mcp/categories";
+pub const ADMIN_PUBLIC_CATEGORIES_LIST: &str = "/backend/v3/api/mcp/categories/public";
+pub const ADMIN_PUBLIC_CATEGORY_IMPORT: &str =
+    "/backend/v3/api/mcp/categories/public/{categoryCode}/import";
 pub const ADMIN_CATEGORY_UPSERT: &str = "/backend/v3/api/mcp/categories";
 pub const ADMIN_CATEGORY_GET: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
 pub const ADMIN_CATEGORY_UPDATE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
@@ -10,6 +13,9 @@ pub const ADMIN_CATEGORY_MOVE: &str = "/backend/v3/api/mcp/categories/{categoryC
 pub const ADMIN_CATEGORY_DELETE: &str = "/backend/v3/api/mcp/categories/{categoryCode}";
 
 pub const ADMIN_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers";
+pub const ADMIN_PUBLIC_SERVERS_LIST: &str = "/backend/v3/api/mcp/servers/public";
+pub const ADMIN_PUBLIC_SERVER_IMPORT: &str =
+    "/backend/v3/api/mcp/servers/public/{serverKey}/import";
 pub const ADMIN_SERVERS_SUMMARY: &str = "/backend/v3/api/mcp/servers/summary";
 pub const ADMIN_SERVERS_BULK_STATUS: &str = "/backend/v3/api/mcp/servers/bulk_status";
 pub const ADMIN_CATEGORIES_BULK_STATUS: &str = "/backend/v3/api/mcp/categories/bulk_status";
@@ -43,4 +49,8 @@ pub const ADMIN_VISIBILITY_POLICY: &str = "/backend/v3/api/mcp/visibility_policy
 /// Curated MCP shelves: MCP's own catalog segment under the admin prefix, so a
 /// composed gateway can mount every catalog's featured route family side by side.
 pub const ADMIN_FEATURED_SHELVES_LIST: &str = "/backend/v3/api/mcp/featured_shelves";
+pub const ADMIN_PUBLIC_FEATURED_SHELVES_LIST: &str =
+    "/backend/v3/api/mcp/featured_shelves/public";
+pub const ADMIN_PUBLIC_FEATURED_SHELF_IMPORT: &str =
+    "/backend/v3/api/mcp/featured_shelves/public/{shelfCode}/import";
 pub const ADMIN_FEATURED_SHELF: &str = "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}";

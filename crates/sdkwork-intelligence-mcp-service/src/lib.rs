@@ -72,6 +72,9 @@ pub enum McpServiceError {
     InvalidArgument(String),
     #[error("conflict: {0}")]
     Conflict(String),
+    /// The operation requires a non-zero organization scope (`40304`).
+    #[error("organization scope required: {0}")]
+    OrganizationScopeRequired(String),
     #[error("repository error: {0}")]
     Repository(String),
 }
@@ -99,6 +102,17 @@ pub trait McpRepository: Send + Sync {
         filter: &CatalogViewFilter,
         keyword: Option<&str>,
         lifecycle_status: Option<McpLifecycleStatus>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpServerRecord>, i64)>;
+    /// Public-market server page: active, non-private tenant-global
+    /// (`organization_id = 0`) rows of the verified tenant. Never widens to the
+    /// caller's organization rows.
+    async fn list_public_servers_page(
+        &self,
+        tenant_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> McpResult<(Vec<McpServerRecord>, i64)>;
@@ -209,6 +223,16 @@ pub trait McpRepository: Send + Sync {
         &self,
         tenant_id: u64,
         organization_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord>;
+
+    /// Clones one active tenant-global public server plus its connectors,
+    /// tools, resources, prompts and role grants into `organization_id`.
+    async fn import_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
         server_key: &str,
     ) -> McpResult<McpServerRecord>;
     /// Tenant-wide bulk status flip in one statement: every live server whose
@@ -730,6 +754,259 @@ impl<R: McpRepository> McpService<R> {
     ) -> McpResult<McpServerRecord> {
         self.repository
             .get_server_by_id(tenant_id, organization_id, server_id)
+            .await
+    }
+
+    /// Public-market server page: active tenant-global (`organization_id = 0`)
+    /// servers of the verified tenant, readable under either login scope.
+    pub async fn list_public_servers_page(
+        &self,
+        tenant_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpServerRecord>, i64)> {
+        self.repository
+            .list_public_servers_page(tenant_id, filter, keyword, limit, offset)
+            .await
+    }
+
+    /// One active non-private tenant-global public server by key.
+    pub async fn get_public_server(
+        &self,
+        tenant_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        validation::validate_server_key(server_key)?;
+        let record = self.repository.get_server(tenant_id, 0, server_key).await?;
+        if record.lifecycle_status != McpLifecycleStatus::Active
+            || record.visibility == sdkwork_mcp_contract::McpVisibility::Private
+        {
+            return Err(McpServiceError::NotFound(server_key.to_string()));
+        }
+        Ok(record)
+    }
+
+    /// Clones one public-market server (with connectors, tools, resources,
+    /// prompts and role grants) into the caller's organization.
+    pub async fn import_public_server(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        if organization_id == 0 {
+            return Err(McpServiceError::OrganizationScopeRequired(
+                "importing a public MCP server requires an ORGANIZATION login".to_string(),
+            ));
+        }
+        validation::validate_server_key(server_key)?;
+        self.repository
+            .import_public_server(tenant_id, organization_id, operator_id, server_key)
+            .await
+    }
+
+    /// Public-market category page: tenant-global (`organization_id = 0`)
+    /// categories of the verified tenant.
+    pub async fn list_public_categories_page(
+        &self,
+        tenant_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        lifecycle_status: Option<McpLifecycleStatus>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpServerCategoryRecord>, i64)> {
+        self.repository
+            .list_categories_page(
+                tenant_id,
+                0,
+                filter,
+                keyword,
+                lifecycle_status,
+                limit,
+                offset,
+            )
+            .await
+    }
+
+    /// Imports one public-market category and its public ancestor chain into
+    /// the caller's organization.
+    pub async fn import_public_category(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        category_code: &str,
+    ) -> McpResult<McpServerCategoryRecord> {
+        if organization_id == 0 {
+            return Err(McpServiceError::OrganizationScopeRequired(
+                "importing a public MCP category requires an ORGANIZATION login".to_string(),
+            ));
+        }
+        validation::validate_category_code(category_code)?;
+        let public_categories = self.repository.list_categories(tenant_id, 0).await?;
+        let target = public_categories
+            .iter()
+            .find(|category| category.category_code == category_code)
+            .cloned()
+            .ok_or_else(|| McpServiceError::NotFound(category_code.to_string()))?;
+        let mut chain = vec![target.clone()];
+        let mut cursor = target;
+        let mut guard = 0usize;
+        while cursor.parent_id != 0 {
+            guard += 1;
+            if guard > 16 {
+                return Err(McpServiceError::InvalidArgument(
+                    "public category ancestor chain is cyclic or too deep".to_string(),
+                ));
+            }
+            let parent = public_categories
+                .iter()
+                .find(|category| category.id == cursor.parent_id)
+                .cloned()
+                .ok_or_else(|| {
+                    McpServiceError::InvalidArgument(
+                        "public category parent is missing from the public market".to_string(),
+                    )
+                })?;
+            chain.push(parent.clone());
+            cursor = parent;
+        }
+        chain.reverse();
+        for source in &chain {
+            if self
+                .repository
+                .get_category(tenant_id, organization_id, &source.category_code)
+                .await
+                .is_ok()
+            {
+                return Err(McpServiceError::Conflict(format!(
+                    "MCP category already exists in this organization: {}",
+                    source.category_code
+                )));
+            }
+        }
+        let mut mapped_parent: u64 = 0;
+        let mut created: Option<McpServerCategoryRecord> = None;
+        for source in chain {
+            let mut clone = source;
+            clone.id = 0;
+            clone.uuid = String::new();
+            clone.tenant_id = tenant_id;
+            clone.organization_id = organization_id;
+            clone.parent_id = mapped_parent;
+            clone.version = 0;
+            clone.created_at = String::new();
+            clone.updated_at = String::new();
+            clone.created_by = operator_id;
+            clone.updated_by = operator_id;
+            let stored = self.upsert_category(clone).await?;
+            mapped_parent = stored.id;
+            created = Some(stored);
+        }
+        created.ok_or_else(|| McpServiceError::NotFound(category_code.to_string()))
+    }
+
+    /// Public-market featured shelves of the MCP scope (tenant-global tier).
+    pub async fn list_public_featured_shelves(
+        &self,
+        tenant_id: u64,
+        scope: &str,
+    ) -> McpResult<Vec<FeaturedShelfRecord>> {
+        self.list_featured_shelves(tenant_id, 0, scope).await
+    }
+
+    /// Imports one public-market MCP featured shelf into the caller's
+    /// organization, reusing existing organization servers and auto-importing
+    /// needed active public member servers.
+    pub async fn import_public_featured_shelf(
+        &self,
+        tenant_id: u64,
+        organization_id: u64,
+        operator_id: u64,
+        scope: &str,
+        shelf_code: &str,
+    ) -> McpResult<FeaturedShelfAdminRecord> {
+        if organization_id == 0 {
+            return Err(McpServiceError::OrganizationScopeRequired(
+                "importing a public featured shelf requires an ORGANIZATION login".to_string(),
+            ));
+        }
+        let shelf_code = shelf_code.trim();
+        if shelf_code.is_empty() {
+            return Err(McpServiceError::InvalidArgument(
+                "shelfCode is required".to_string(),
+            ));
+        }
+        let source = self
+            .list_featured_shelves_admin(tenant_id, 0, scope)
+            .await?
+            .into_iter()
+            .find(|record| record.shelf.shelf_code == shelf_code)
+            .ok_or_else(|| McpServiceError::NotFound(shelf_code.to_string()))?;
+        let existing = self
+            .list_featured_shelves(tenant_id, organization_id, scope)
+            .await?;
+        if existing
+            .iter()
+            .any(|shelf| shelf.shelf_code == shelf_code)
+        {
+            return Err(McpServiceError::Conflict(format!(
+                "featured shelf already exists in this organization: {shelf_code}"
+            )));
+        }
+        let mut members: Vec<FeaturedShelfMemberCommand> = Vec::new();
+        for member in &source.shelf.items {
+            if self
+                .repository
+                .get_server(tenant_id, organization_id, &member.item_key)
+                .await
+                .is_err()
+            {
+                match self.get_public_server(tenant_id, &member.item_key).await {
+                    Ok(_) => match self
+                        .import_public_server(tenant_id, organization_id, operator_id, &member.item_key)
+                        .await
+                    {
+                        Ok(_) | Err(McpServiceError::Conflict(_)) => {}
+                        Err(McpServiceError::NotFound(_)) => continue,
+                        Err(error) => return Err(error),
+                    },
+                    Err(McpServiceError::NotFound(_)) => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+            members.push(FeaturedShelfMemberCommand {
+                item_key: member.item_key.clone(),
+                sort_order: member.sort_order,
+                install_with_collection: member.install_with_collection,
+                display_name: member.display_name.clone(),
+                display_description: member.display_description.clone(),
+            });
+        }
+        if members.is_empty() || (source.shelf.kind == "item" && members.len() != 1) {
+            return Err(McpServiceError::InvalidArgument(
+                "public featured shelf has no importable members".to_string(),
+            ));
+        }
+        let command = UpsertFeaturedShelfCommand {
+            scope: scope.to_string(),
+            shelf_code: shelf_code.to_string(),
+            kind: source.shelf.kind.clone(),
+            title: source.shelf.title.clone(),
+            description: source.shelf.description.clone(),
+            title_locales: source.shelf.title_locales.clone(),
+            description_locales: source.shelf.description_locales.clone(),
+            artwork_url: source.shelf.artwork_url.clone(),
+            sort_order: source.shelf.sort_order,
+            visibility: Some(source.visibility.clone()),
+            allowed_role_codes: source.allowed_role_codes.clone(),
+            members,
+        };
+        self.upsert_featured_shelf(tenant_id, organization_id, operator_id, &command)
             .await
     }
 

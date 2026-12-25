@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18101",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 36,
+  "ownerOnlyOperationCount": 42,
   "operations": [
     {
       "method": "POST",
@@ -48,6 +48,16 @@
       "path": "/backend/v3/api/mcp/categories/{categoryCode}/move"
     },
     {
+      "method": "POST",
+      "operationId": "categories.public.import",
+      "path": "/backend/v3/api/mcp/categories/public/{categoryCode}/import"
+    },
+    {
+      "method": "GET",
+      "operationId": "categories.public.list",
+      "path": "/backend/v3/api/mcp/categories/public"
+    },
+    {
       "method": "GET",
       "operationId": "categories.retrieve",
       "path": "/backend/v3/api/mcp/categories/{categoryCode}"
@@ -66,6 +76,16 @@
       "method": "GET",
       "operationId": "featuredShelves.list",
       "path": "/backend/v3/api/mcp/featured_shelves"
+    },
+    {
+      "method": "POST",
+      "operationId": "featuredShelves.public.import",
+      "path": "/backend/v3/api/mcp/featured_shelves/public/{shelfCode}/import"
+    },
+    {
+      "method": "GET",
+      "operationId": "featuredShelves.public.list",
+      "path": "/backend/v3/api/mcp/featured_shelves/public"
     },
     {
       "method": "PUT",
@@ -141,6 +161,16 @@
       "method": "GET",
       "operationId": "servers.prompts.retrieve",
       "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}"
+    },
+    {
+      "method": "POST",
+      "operationId": "servers.public.import",
+      "path": "/backend/v3/api/mcp/servers/public/{serverKey}/import"
+    },
+    {
+      "method": "GET",
+      "operationId": "servers.public.list",
+      "path": "/backend/v3/api/mcp/servers/public"
     },
     {
       "method": "POST",

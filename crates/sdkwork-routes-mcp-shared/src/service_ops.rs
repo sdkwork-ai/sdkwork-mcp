@@ -20,6 +20,9 @@ impl From<McpServiceError> for ApiProblem {
             McpServiceError::NotFound(message) => ApiProblem::not_found(message),
             McpServiceError::InvalidArgument(message) => ApiProblem::bad_request(message),
             McpServiceError::Conflict(message) => ApiProblem::conflict(message),
+            McpServiceError::OrganizationScopeRequired(message) => {
+                ApiProblem::organization_access_denied(message)
+            }
             McpServiceError::Repository(message) => {
                 // The problem envelope masks internal detail from clients, so
                 // the server log is the only place the cause survives. Without
@@ -329,6 +332,85 @@ pub fn catalog_visible_server(record: &McpServerRecord) -> bool {
 /// Admin inventory listing: every non-deleted server, including drafts and
 /// disabled rows, narrowed by the catalog view filters, the keyword and the
 /// optional lifecycle narrowing.
+pub async fn list_public_servers<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<McpServerRecord>> {
+    query.validate()?;
+    let filter = query.catalog_filter();
+    let (limit, offset) = page_bounds(query);
+    let (items, total) = service
+        .list_public_servers_page(tenant_id, &filter, query.search_keyword(), limit, offset)
+        .await?;
+    Ok(page_data_from_total(items, total, query))
+}
+
+pub async fn import_public_server<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    server_key: &str,
+) -> ApiResult<SdkWorkResourceData<McpServerRecord>> {
+    Ok(item_data(
+        service
+            .import_public_server(tenant_id, organization_id, operator_id, server_key)
+            .await?,
+    ))
+}
+
+pub async fn list_public_categories<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    query: &SdkWorkListQuery,
+) -> ApiResult<SdkWorkPageData<McpServerCategoryRecord>> {
+    query.validate()?;
+    let lifecycle_status = query.lifecycle_status_filter()?;
+    let filter = query.catalog_filter();
+    let (limit, offset) = page_bounds(query);
+    let (items, total) = service
+        .list_public_categories_page(
+            tenant_id,
+            &filter,
+            query.search_keyword(),
+            lifecycle_status,
+            limit,
+            offset,
+        )
+        .await?;
+    Ok(page_data_from_total(items, total, query))
+}
+
+pub async fn import_public_category<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    category_code: &str,
+) -> ApiResult<SdkWorkResourceData<McpServerCategoryRecord>> {
+    Ok(item_data(
+        service
+            .import_public_category(tenant_id, organization_id, operator_id, category_code)
+            .await?,
+    ))
+}
+
+pub async fn import_public_featured_shelf<R: McpRepository>(
+    service: &McpService<R>,
+    tenant_id: u64,
+    organization_id: u64,
+    operator_id: u64,
+    scope: &str,
+    shelf_code: &str,
+) -> ApiResult<SdkWorkResourceData<FeaturedShelfAdminRecord>> {
+    Ok(item_data(
+        service
+            .import_public_featured_shelf(tenant_id, organization_id, operator_id, scope, shelf_code)
+            .await?,
+    ))
+}
+
 pub async fn list_servers<R: McpRepository>(
     service: &McpService<R>,
     tenant_id: u64,

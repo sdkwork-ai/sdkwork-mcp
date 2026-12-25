@@ -12,15 +12,27 @@
       "operations": [
         "infrastructure.sql.mcp.list_catalog_entries",
         "infrastructure.sql.mcp.get_catalog_entry",
-        "infrastructure.sql.mcp.load_catalog_entries"
+        "infrastructure.sql.mcp.load_catalog_entries",
+        "infrastructure.sql.mcp.list_public_servers_page",
+        "infrastructure.sql.mcp.get_public_server",
+        "infrastructure.sql.mcp.import_public_server_source_read",
+        "infrastructure.sql.mcp.list_public_categories_page",
+        "infrastructure.sql.mcp.list_public_featured_shelves"
       ],
       "resources": [
-        "ai_mcp_catalog_entry"
+        "ai_mcp_catalog_entry",
+        "ai_mcp_server",
+        "ai_mcp_connector",
+        "ai_mcp_tool",
+        "ai_mcp_resource",
+        "ai_mcp_prompt",
+        "ai_mcp_server_category",
+        "mcp_featured_shelf"
       ],
       "sources": [
         "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
       ],
-      "fallbackRule": "Read-only MCP catalog-entry fallback. Catalog list and by-key reads return the caller's organization_id catalog entries together with the tenant-global organization_id = 0 published entries of the verified tenant; tenant_id remains bound to the verified tenant. The category label of an entry is joined from the same exact (tenant_id, organization_id) scope of that entry and never through a fallback catalog tier. This covers the published ai_mcp_catalog_entry catalog definitions only; entry writes, catalog servers/prompts, connectors, tools, visibility grants and invocation records bind the resolved scope exactly and never use this fallback."
+      "fallbackRule": "Read-only MCP catalog-entry fallback plus read-only public-market fallback for servers.public.list, categories.public.list, featuredShelves.public.list and the source reads of servers.public.import, categories.public.import and featuredShelves.public.import. Catalog list and by-key reads return the caller's organization_id catalog entries together with the tenant-global organization_id = 0 published entries of the verified tenant; tenant_id remains bound to the verified tenant. The category label of an entry is joined from the same exact (tenant_id, organization_id) scope of that entry and never through a fallback catalog tier. The public-market reads return only the verified tenant's tenant-global organization_id = 0 bucket (active non-private servers, categories, and active featured shelves); the caller organization's own rows are never part of these reads. Public imports bind the caller's resolved organization exactly: the clones are new organization-owned server rows with copied connectors/tools/resources/prompts/grants, categories with their public ancestor chain, and featured shelves with copied member references; no statement updates or deletes a tenant-global row. These operations reject a TENANT login with 40304; all other entry writes, catalog servers/prompts, invocation records and ordinary scope-bound reads/writes remain exact-scope."
     }
   ]
 }

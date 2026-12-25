@@ -46,12 +46,16 @@ export type { UpdateVisibilityPolicyCommand } from './update-visibility-policy-c
 export type { McpServerSummary } from './mcp-server-summary';
 export type { CategoriesListResponse } from './categories-list-response';
 export type { CategoriesCreateResponse201 } from './categories-create-response201';
+export type { CategoriesPublicListResponse } from './categories-public-list-response';
+export type { CategoriesPublicImportResponse } from './categories-public-import-response';
 export type { CategoriesRetrieveResponse } from './categories-retrieve-response';
 export type { CategoriesUpdateResponse } from './categories-update-response';
 export type { CategoriesMoveResponse } from './categories-move-response';
 export type { CategoriesBulkStatusResponse } from './categories-bulk-status-response';
 export type { ServersListResponse } from './servers-list-response';
 export type { ServersCreateResponse201 } from './servers-create-response201';
+export type { ServersPublicListResponse } from './servers-public-list-response';
+export type { ServersPublicImportResponse } from './servers-public-import-response';
 export type { ServersSummaryRetrieveResponse } from './servers-summary-retrieve-response';
 export type { ServersUpdateResponse } from './servers-update-response';
 export type { ServersBulkStatusResponse } from './servers-bulk-status-response';
@@ -72,4 +76,6 @@ export type { InvocationsCreateResponse201 } from './invocations-create-response
 export type { VisibilityPolicyRetrieveResponse } from './visibility-policy-retrieve-response';
 export type { VisibilityPolicyUpdateResponse } from './visibility-policy-update-response';
 export type { FeaturedShelvesListResponse } from './featured-shelves-list-response';
+export type { FeaturedShelvesPublicListResponse } from './featured-shelves-public-list-response';
+export type { FeaturedShelvesPublicImportResponse } from './featured-shelves-public-import-response';
 export type { FeaturedShelvesUpdateResponse } from './featured-shelves-update-response';

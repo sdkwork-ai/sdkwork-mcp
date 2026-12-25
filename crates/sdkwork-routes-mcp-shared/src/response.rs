@@ -176,6 +176,14 @@ impl ApiProblem {
 
     /// A state conflict, such as an optimistic version that moved on. Rendered
     /// as HTTP `409` (`API_SPEC.md` §15.4).
+    pub fn organization_access_denied(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            status: StatusCode::FORBIDDEN,
+            result_code: Some(SdkWorkResultCode::OrganizationAccessDenied),
+        }
+    }
+
     pub fn conflict(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),

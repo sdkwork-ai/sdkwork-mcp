@@ -179,6 +179,48 @@ impl McpRepository for InMemoryMcpRepository {
         ))
     }
 
+    async fn list_public_servers_page(
+        &self,
+        tenant_id: u64,
+        filter: &CatalogViewFilter,
+        keyword: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> McpResult<(Vec<McpServerRecord>, i64)> {
+        let state = self.state.lock().map_err(lock_error)?;
+        let mut matching = state
+            .servers
+            .values()
+            .filter(|record| {
+                record.organization_id == 0
+                    && record.lifecycle_status == McpLifecycleStatus::Active
+                    && record.visibility != sdkwork_mcp_contract::McpVisibility::Private
+                    && admin_server_matches(
+                        record,
+                        tenant_id,
+                        0,
+                        filter,
+                        keyword,
+                        Some(McpLifecycleStatus::Active),
+                    )
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        matching.sort_by(|left, right| {
+            right
+                .created_at
+                .cmp(&left.created_at)
+                .then_with(|| right.id.cmp(&left.id))
+        });
+        let total = i64::try_from(matching.len()).unwrap_or(i64::MAX);
+        let offset = usize::try_from(offset.max(0)).unwrap_or(usize::MAX);
+        let limit = usize::try_from(limit.max(0)).unwrap_or(0);
+        Ok((
+            matching.into_iter().skip(offset).take(limit).collect(),
+            total,
+        ))
+    }
+
     async fn summarize_servers(
         &self,
         tenant_id: u64,
@@ -421,6 +463,18 @@ impl McpRepository for InMemoryMcpRepository {
             })
             .cloned()
             .ok_or_else(|| McpServiceError::NotFound(format!("mcp server {server_id}")))
+    }
+
+    async fn import_public_server(
+        &self,
+        _tenant_id: u64,
+        _organization_id: u64,
+        _operator_id: u64,
+        _server_key: &str,
+    ) -> McpResult<McpServerRecord> {
+        Err(McpServiceError::Repository(
+            "the in-memory MCP repository does not implement import_public_server".to_string(),
+        ))
     }
 
     async fn upsert_server(&self, record: McpServerRecord) -> McpResult<McpServerRecord> {
