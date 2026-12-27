@@ -8,9 +8,13 @@
 //!
 //! The snapshot is tenant tagged and keeps every organization lane of that
 //! tenant; the caller's organization scope is applied when the snapshot is
-//! read, with the same predicate the page statement applies
-//! (`organization_id = 0` or the caller's organization), so a snapshot can
-//! never widen what a caller sees.
+//! read with the same predicate the page statement applies: a `TENANT` login
+//! (`0`) reads only tenant-global entries, and an `ORGANIZATION` login reads
+//! its own organization entries plus the tenant-global entries no live
+//! organization row with the same `entry_key` shadows, so a snapshot can never
+//! widen what a caller sees.
+
+use std::collections::HashSet;
 
 use sdkwork_mcp_contract::McpCatalogEntryRecord;
 
@@ -52,13 +56,25 @@ impl McpCatalogSnapshot {
 
     /// The entries one caller may see, in catalog order.
     ///
-    /// `organization_id` is the caller's organization lane; `0` is the
-    /// tenant-level sentinel, and a tenant-level entry is visible to every
-    /// caller of the tenant.
+    /// `organization_id` is the caller's resolved organization scope; `0` is
+    /// the `TENANT` login sentinel and reads only the tenant-global lane. An
+    /// `ORGANIZATION` login keeps its own rows and the tenant-global rows no
+    /// live organization row with the same `entry_key` shadows, matching the
+    /// declared organization-tier-first fallback predicate.
     pub fn entries_for_organization(&self, organization_id: u64) -> Vec<EntryWithMountsAndPrompts> {
+        let own_keys = self
+            .entries
+            .iter()
+            .filter(|entry| entry.organization_id == organization_id)
+            .map(|entry| entry.entry_key.as_str())
+            .collect::<HashSet<_>>();
         self.entries
             .iter()
-            .filter(|entry| entry.organization_id == 0 || entry.organization_id == organization_id)
+            .filter(|entry| {
+                entry.organization_id == organization_id
+                    || (entry.organization_id == 0
+                        && !own_keys.contains(entry.entry_key.as_str()))
+            })
             .cloned()
             .collect()
     }
@@ -134,9 +150,9 @@ mod tests {
         )
     }
 
-    /// A tenant-level entry is visible to every organization lane, an
-    /// organization entry only inside its own lane, and the catalog order is the
-    /// snapshot order.
+    /// A tenant-level entry is visible only to a `TENANT` login unless an
+    /// organization row shadows it; an organization entry stays inside its own
+    /// scope, and the catalog order is the snapshot order.
     #[test]
     fn organization_lane_keeps_the_page_statement_predicate() {
         let snapshot = snapshot();
@@ -155,6 +171,45 @@ mod tests {
             ["alpha", "beta", "gamma"]
         );
         assert_eq!(keys(snapshot.entries_for_organization(7)), ["alpha", "gamma"]);
+    }
+
+    /// An organization row with the same key replaces the tenant-global row
+    /// for an organization login; the tenant login still sees its own row.
+    #[test]
+    fn organization_entry_shadows_the_tenant_global_entry_with_the_same_key() {
+        let mut own_alpha = entry(4, "alpha", 42, 15);
+        own_alpha.name = "Org alpha".to_string();
+        let snapshot = McpCatalogSnapshot::new(
+            100_001,
+            vec![
+                entry(1, "alpha", 0, 10),
+                own_alpha,
+                entry(2, "beta", 42, 20),
+                entry(3, "gamma", 0, 30),
+            ],
+            4,
+        );
+        let tenant = snapshot.entries_for_organization(0);
+        assert_eq!(
+            tenant
+                .iter()
+                .map(|entry| (entry.id, entry.organization_id))
+                .collect::<Vec<_>>(),
+            [(1, 0), (3, 0)]
+        );
+        let organization = snapshot.entries_for_organization(42);
+        assert_eq!(
+            organization
+                .iter()
+                .map(|entry| (entry.id, entry.organization_id))
+                .collect::<Vec<_>>(),
+            [(4, 42), (2, 42), (3, 0)]
+        );
+        assert_eq!(organization[0].name, "Org alpha");
+        assert!(snapshot
+            .entries_for_organization(7)
+            .iter()
+            .all(|entry| entry.organization_id == 0));
     }
 
     /// The page slice reproduces the statement's `LIMIT`/`OFFSET` window and

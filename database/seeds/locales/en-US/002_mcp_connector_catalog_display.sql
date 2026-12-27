@@ -15,13 +15,13 @@ UPDATE ai_mcp_server_category SET
   name = 'Finance & Investment',
   description = 'Equities, fixed income, funds, market quotes, and financial data services.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND category_code = 'finance';
+WHERE tenant_id = 100001 AND organization_id = 0 AND category_code = 'finance';
 
 UPDATE ai_mcp_server_category SET
   name = 'Other',
   description = 'MCP connectors that do not yet fit another category.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND category_code = 'other';
+WHERE tenant_id = 100001 AND organization_id = 0 AND category_code = 'other';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Qichacha · Company Registration',
@@ -29,7 +29,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'One-stop company registration, equity, and operating data lookup',
   description = 'Full-spectrum company data covering registration, shareholders, ultimate controllers, outbound investments, operating anomalies, and administrative penalties — built for due diligence, risk control, and marketing lead generation.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-company';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-company';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Qichacha · Legal Data',
@@ -37,7 +37,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Statute text and judicial case retrieval with citation verification',
   description = 'Word-for-word statute text, guiding/public/typical case retrieval, and case-number citation verification for legal opinions and similar-case research.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-legal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-legal';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Qichacha · Tenders',
@@ -45,7 +45,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Tender notices, award results, and procurement information',
   description = 'National tender notices, award results, and procurement information for competitor analysis, market research, and sales lead mining.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-tender';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-tender';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Qichacha · Document Parsing',
@@ -53,7 +53,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Local files and online links · OCR and structured parsing',
   description = 'Connect a remote and a local agent with a single OAuth grant: the remote entry parses publicly reachable PDF/image URLs, while the local entry reads files uploaded, pasted, or referenced by path in the conversation, uploads them automatically, and returns Markdown and structured content. The local entry requires Node.js 20+.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-document';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-document';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'PKULaw · Legal Research',
@@ -61,7 +61,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Statute, article, and judicial case retrieval with citation verification',
   description = 'Integrates PKULaw''s statutes and regulations, judicial cases, article recognition, and citation verification. A PKULaw Access Token is required, and some services may need separate activation or purchase.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'pkulaw-legal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'pkulaw-legal';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Wind · Stock Data',
@@ -69,7 +69,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Global equity profiles, quotes, technical indicators, fundamentals, and corporate events',
   description = 'Integrates Wind stock data services covering company profiles, share capital and shareholders, market quotes, technical indicators, fundamental financials, corporate events, and risk/volatility data. A Wind Key is required, and entitlements follow the activation scope of the Wind account.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'wind-stock-data';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'wind-stock-data';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Internal · Unlisted Connector',
@@ -77,6 +77,6 @@ UPDATE ai_mcp_catalog_entry SET
   summary = 'Unlisted example: published=false keeps this out of the user marketplace',
   description = 'This entry demonstrates the "unlisted" semantics — installed users keep their connection, but the entry disappears from the catalog for new users after a refresh.',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'legacy-internal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'legacy-internal';
 
 COMMIT;

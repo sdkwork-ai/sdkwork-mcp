@@ -21,7 +21,7 @@
     "zh-CN": {
       "version": "1.6.0",
       "required": true,
-      "checksum": "sha256:cb54344581e9d76548ca729e117edfbddafd3b2f0cb62aa235c28db93d877396",
+      "checksum": "sha256:78a6d5bc31ce751e6fe21974cb3081d47d732641967a4342a899899a09778744",
       "files": [
         "locales/zh-CN/001_agent_catalog_display.sql",
         "locales/zh-CN/002_mcp_connector_catalog_display.sql"
@@ -30,7 +30,7 @@
     "en-US": {
       "version": "1.6.0",
       "required": true,
-      "checksum": "sha256:fa898689c24ff3871be9752606bdbcbd656f392e485ad4187cd45573f5e58cb4",
+      "checksum": "sha256:271da99bc03b6ae03bdc4248f32d32dfbc4e1198a7b4b6af7fcd0362393f0475",
       "files": [
         "locales/en-US/001_agent_catalog_display.sql",
         "locales/en-US/002_mcp_connector_catalog_display.sql"

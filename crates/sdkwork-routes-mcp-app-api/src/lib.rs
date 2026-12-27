@@ -319,8 +319,9 @@ where
 /// Marketplace connector catalog listing.
 ///
 /// Every page row already carries its server mounts and prompts, so the market
-/// renders from one request. The tenant-level `organization_id = 0` entries and
-/// the caller's own organization lane are the only rows the store returns.
+/// renders from one request. The declared read-only base-data fallback keeps a
+/// `TENANT` login on tenant-global (`organization_id = 0`) entries and an
+/// `ORGANIZATION` login on its own entries plus unshadowed tenant-global entries.
 async fn list_catalog_entries_handler<R>(
     ctx: WebRequestContext,
     State(state): State<AppState<R>>,
@@ -431,10 +432,12 @@ const CATALOG_SNAPSHOT_MAX_ENTRIES: i64 = 1_000;
 ///
 /// `entries` is the same nested shape `GET /catalog/entries` returns per item —
 /// entry fields plus its ordered `servers` mounts and `prompts` — in catalog
-/// order (`sortOrder`, `entryKey`), filtered to the caller's organization lane
-/// exactly as the list route filters it. `generation` is the snapshot revision
-/// and is also the response `ETag`: a repeat call carrying it in
-/// `If-None-Match` answers `304` with an empty body.
+/// order (`sortOrder`, `entryKey`), filtered to the caller's resolved
+/// organization scope exactly as the list route filters it. `generation` is
+/// the snapshot revision; the response `ETag` binds the verified tenant,
+/// resolved organization scope and generation together, so a scope switch
+/// never revalidates against another scope's cache entry and a repeat call
+/// carrying the tag in `If-None-Match` answers `304` with an empty body.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CatalogSnapshotBody {
@@ -446,9 +449,9 @@ struct CatalogSnapshotBody {
     entries: Vec<McpCatalogEntryRecord>,
 }
 
-/// Strong entity tag of one snapshot generation.
-fn catalog_snapshot_etag(generation: u64) -> String {
-    format!("\"{generation}\"")
+/// Strong entity tag of one snapshot generation in one resolved scope.
+fn catalog_snapshot_etag(tenant_id: u64, organization_id: u64, generation: u64) -> String {
+    format!("\"{tenant_id}:{organization_id}:{generation}\"")
 }
 
 /// Whether one `If-None-Match` header names `etag`.
@@ -471,13 +474,16 @@ fn catalog_snapshot_matches(headers: &HeaderMap, etag: &str) -> bool {
 /// Render the snapshot body, or `304` when the caller already holds it.
 fn catalog_snapshot_response(
     ctx: &WebRequestContext,
+    tenant_id: u64,
+    organization_id: u64,
     headers: &HeaderMap,
     body: CatalogSnapshotBody,
 ) -> Response {
     // A deployment without a published snapshot has no revision to revalidate:
     // it answers the body and omits the tag instead of freezing an empty market
     // behind `generation = 0`.
-    let etag = (body.generation > 0).then(|| catalog_snapshot_etag(body.generation));
+    let etag = (body.generation > 0)
+        .then(|| catalog_snapshot_etag(tenant_id, organization_id, body.generation));
     if let Some(etag) = etag.as_deref() {
         if catalog_snapshot_matches(headers, etag) {
             if let Ok(value) = HeaderValue::from_str(etag) {
@@ -544,7 +550,7 @@ where
             }
         }
     };
-    catalog_snapshot_response(&ctx, &headers, body)
+    catalog_snapshot_response(&ctx, tenant_id, organization_id, &headers, body)
 }
 
 async fn list_servers_handler<R>(
@@ -1893,6 +1899,8 @@ mod tests {
     async fn catalog_snapshot_returns_the_nested_catalog_in_one_body() {
         let response = catalog_snapshot_response(
             &request_context(),
+            TENANT_ID,
+            0,
             &HeaderMap::new(),
             CatalogSnapshotBody {
                 generation: 7,
@@ -1905,7 +1913,7 @@ mod tests {
                 .headers()
                 .get(header::ETAG)
                 .and_then(|value| value.to_str().ok()),
-            Some("\"7\"")
+            Some("\"100001:0:7\"")
         );
         let body = response_json(response).await;
         assert_eq!(body["data"]["generation"], "7");
@@ -1925,33 +1933,59 @@ mod tests {
             generation: 7,
             entries: vec![snapshot_entry("mcp.demo.alpha")],
         };
-        for candidate in ["\"7\"", "7", "W/\"7\"", "\"6\", \"7\""] {
+        for candidate in [
+            "\"100001:0:7\"",
+            "100001:0:7",
+            "W/\"100001:0:7\"",
+            "\"100001:0:6\", \"100001:0:7\"",
+        ] {
             let mut headers = HeaderMap::new();
             headers.insert(
                 header::IF_NONE_MATCH,
                 HeaderValue::from_str(candidate).expect("header value"),
             );
             let response =
-                catalog_snapshot_response(&request_context(), &headers, body());
+                catalog_snapshot_response(&request_context(), TENANT_ID, 0, &headers, body());
             assert_eq!(
                 response.status(),
                 StatusCode::NOT_MODIFIED,
-                "`{candidate}` revalidates the served generation"
+                "`{candidate}` revalidates the served tenant and organization scope"
             );
             assert_eq!(
                 response
                     .headers()
                     .get(header::ETAG)
                     .and_then(|value| value.to_str().ok()),
-                Some("\"7\"")
+                Some("\"100001:0:7\"")
             );
         }
 
         let mut stale = HeaderMap::new();
-        stale.insert(header::IF_NONE_MATCH, HeaderValue::from_static("\"6\""));
-        let response = catalog_snapshot_response(&request_context(), &stale, body());
+        stale.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_static("\"100001:0:6\""),
+        );
+        let response = catalog_snapshot_response(&request_context(), TENANT_ID, 0, &stale, body());
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response_json(response).await["data"]["generation"], "7");
+
+        // The same generation in another organization scope is a different
+        // representation: its cached tag must not revalidate the sentinel.
+        let mut cross_scope = HeaderMap::new();
+        cross_scope.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_static("\"100001:0:7\""),
+        );
+        let response =
+            catalog_snapshot_response(&request_context(), TENANT_ID, 42, &cross_scope, body());
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::ETAG)
+                .and_then(|value| value.to_str().ok()),
+            Some("\"100001:42:7\"")
+        );
     }
 
     /// A deployment without a published snapshot answers the body once and
@@ -1962,6 +1996,8 @@ mod tests {
         headers.insert(header::IF_NONE_MATCH, HeaderValue::from_static("\"0\""));
         let response = catalog_snapshot_response(
             &request_context(),
+            TENANT_ID,
+            0,
             &headers,
             CatalogSnapshotBody {
                 generation: 0,

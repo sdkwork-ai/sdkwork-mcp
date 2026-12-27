@@ -373,7 +373,7 @@ function renderCommonSeed(model) {
       `  ${sqlJson(entry.promptVariables)}, ${sqlBoolean(entry.featured)}, ${sqlBoolean(entry.published)}, ${entry.sortOrder}, 1, 0,`,
       `  ${SEED_TIMESTAMP}, ${SEED_TIMESTAMP}, ${ACTOR_ID}, ${ACTOR_ID}`,
       ')',
-      'ON CONFLICT (tenant_id, entry_key) DO UPDATE SET',
+      'ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET',
       '  name = EXCLUDED.name,',
       '  vendor = EXCLUDED.vendor,',
       '  category_code = EXCLUDED.category_code,',
@@ -489,7 +489,7 @@ function renderLocaleSeed(model, locale) {
       `  name = ${sqlText(display.name)},`,
       `  description = ${sqlText(display.description)},`,
       `  updated_at = ${SEED_TIMESTAMP}`,
-      `WHERE tenant_id = ${TENANT_ID} AND category_code = '${category.code}';`,
+      `WHERE tenant_id = ${TENANT_ID} AND organization_id = ${ORGANIZATION_ID} AND category_code = '${category.code}';`,
       '',
     );
   }
@@ -503,7 +503,7 @@ function renderLocaleSeed(model, locale) {
       `  summary = ${sqlText(display.summary)},`,
       `  description = ${sqlText(display.description)},`,
       `  updated_at = ${SEED_TIMESTAMP}`,
-      `WHERE tenant_id = ${TENANT_ID} AND entry_key = ${sqlText(entry.entryKey)};`,
+      `WHERE tenant_id = ${TENANT_ID} AND organization_id = ${ORGANIZATION_ID} AND entry_key = ${sqlText(entry.entryKey)};`,
       '',
     );
   }

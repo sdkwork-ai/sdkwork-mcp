@@ -369,7 +369,11 @@ pub trait McpRepository: Send + Sync {
     /// and prompts, ordered by `sort_order, entry_key`. `keyword` matches
     /// `entry_key`, `name`, `vendor`, `summary`, `description` and the tag
     /// list case-insensitively; `category_code` keeps one registry category;
-    /// the returned total is the filtered row count, not the page size.
+    /// the returned total is the filtered row count, not the page size. The
+    /// resolved organization scope is primary: `organization_id = 0` reads
+    /// only the tenant-global lane, while a positive id reads its own entries
+    /// plus tenant-global entries no live published same-key organization row
+    /// shadows (declared read-only base-data fallback).
     async fn list_catalog_entries(
         &self,
         tenant_id: u64,
@@ -384,8 +388,11 @@ pub trait McpRepository: Send + Sync {
     ///
     /// The read shares the list's published gate (`lifecycle_status = active`
     /// and `published`): a draft, disabled or unpublished entry is reported as
-    /// `None` instead of leaking through a guessed key. `None` also reports a
-    /// key the tenant does not hold.
+    /// `None` instead of leaking through a guessed key. A positive organization
+    /// scope selects its own row first and falls back to the tenant-global row
+    /// only when no organization row matches; a tenant login reads only the
+    /// tenant-global row. `None` reports a key the caller's resolved scope does
+    /// not hold.
     async fn get_catalog_entry(
         &self,
         tenant_id: u64,
@@ -1435,7 +1442,10 @@ impl<R: McpRepository> McpService<R> {
     }
 
     /// The whole published connector catalog, when the store keeps one in
-    /// memory; `None` keeps the caller on the paged statement read.
+    /// memory; `None` keeps the caller on the paged statement read. The
+    /// snapshot keeps every organization lane of the tenant; each read applies
+    /// the caller's resolved scope through the declared shadowed base-data
+    /// fallback.
     pub async fn catalog_snapshot(
         &self,
         tenant_id: u64,

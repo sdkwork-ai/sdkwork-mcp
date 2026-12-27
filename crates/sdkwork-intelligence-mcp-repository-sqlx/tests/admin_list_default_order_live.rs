@@ -1644,3 +1644,161 @@ async fn categories_bind_the_exact_organization_lane() {
     .expect("drop MCP category lane schema");
     admin.close().await;
 }
+
+#[tokio::test]
+async fn catalog_entries_bind_the_exact_organization_scope_with_shadowed_fallback() {
+    let Some(url) = support::live_test_postgres_url("SDKWORK_MCP_POSTGRES_URL") else {
+        return;
+    };
+    let admin = connect(&url).await;
+    let schema = format!(
+        "mcp_catalog_lane_scope_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA \"{schema}\"")))
+        .execute(&admin)
+        .await
+        .expect("create MCP catalog lane schema");
+    let pool = connect(&url).await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SET search_path TO \"{schema}\""
+    )))
+    .execute(&pool)
+    .await
+    .expect("set MCP catalog lane search path");
+    sqlx::raw_sql(BASELINE)
+        .execute(&pool)
+        .await
+        .expect("apply MCP baseline");
+
+    for (id, organization_id, entry_key, published, sort_order) in [
+        (601_i64, 0_i64, "shared", true, 1_i32),
+        (602_i64, 42_i64, "shared", true, 2_i32),
+        (603_i64, 42_i64, "org42-only", true, 3_i32),
+        (604_i64, 7_i64, "shared", true, 4_i32),
+        (605_i64, 0_i64, "hidden", false, 5_i32),
+    ] {
+        sqlx::query(
+            "INSERT INTO ai_mcp_catalog_entry \
+             (id, uuid, tenant_id, organization_id, entry_key, name, published, sort_order, created_at, updated_at) \
+             VALUES ($1, $2, $3, $4, $5, $5, $6, $7, '2026-01-01', '2026-01-01')",
+        )
+        .bind(id)
+        .bind(format!("uuid-entry-{id}"))
+        .bind(TENANT as i64)
+        .bind(organization_id)
+        .bind(entry_key)
+        .bind(published)
+        .bind(sort_order)
+        .execute(&pool)
+        .await
+        .expect("insert scoped catalog entry");
+    }
+
+    let service = McpService::new(SqlxMcpRepository::new(pool.clone()));
+    let tenant_page = service
+        .list_catalog_entries(TENANT, 0, None, None, 20, 0)
+        .await
+        .expect("tenant-level catalog page");
+    assert_eq!(tenant_page.1, 1);
+    assert_eq!(
+        tenant_page
+            .0
+            .iter()
+            .map(|entry| (entry.entry_key.as_str(), entry.organization_id))
+            .collect::<Vec<_>>(),
+        [("shared", 0)]
+    );
+
+    let organization_page = service
+        .list_catalog_entries(TENANT, 42, None, None, 20, 0)
+        .await
+        .expect("organization catalog page");
+    assert_eq!(organization_page.1, 2);
+    assert_eq!(
+        organization_page
+            .0
+            .iter()
+            .map(|entry| (entry.entry_key.as_str(), entry.organization_id))
+            .collect::<Vec<_>>(),
+        [("shared", 42), ("org42-only", 42)]
+    );
+    let foreign_organization_page = service
+        .list_catalog_entries(TENANT, 7, None, None, 20, 0)
+        .await
+        .expect("foreign organization catalog page");
+    assert_eq!(foreign_organization_page.1, 1);
+    assert_eq!(
+        foreign_organization_page
+            .0
+            .iter()
+            .map(|entry| (entry.entry_key.as_str(), entry.organization_id))
+            .collect::<Vec<_>>(),
+        [("shared", 7)]
+    );
+
+    assert_eq!(
+        service
+            .get_catalog_entry(TENANT, 42, "shared")
+            .await
+            .expect("organization override read")
+            .expect("organization entry shadows the tenant-global row")
+            .organization_id,
+        42
+    );
+    assert_eq!(
+        service
+            .get_catalog_entry(TENANT, 7, "shared")
+            .await
+            .expect("foreign organization override read")
+            .expect("each organization resolves its own override")
+            .organization_id,
+        7
+    );
+    assert_eq!(
+        service
+            .get_catalog_entry(TENANT, 0, "shared")
+            .await
+            .expect("tenant read")
+            .expect("tenant login reads the tenant-global row")
+            .organization_id,
+        0
+    );
+    assert_eq!(
+        service
+            .get_catalog_entry(TENANT, 42, "org42-only")
+            .await
+            .expect("organization own read")
+            .expect("organization entry is visible in its own lane")
+            .organization_id,
+        42
+    );
+    assert!(service
+        .get_catalog_entry(TENANT, 0, "org42-only")
+        .await
+        .expect("tenant read of organization key")
+        .is_none());
+    assert!(service
+        .get_catalog_entry(TENANT, 7, "org42-only")
+        .await
+        .expect("foreign organization read")
+        .is_none());
+    assert!(service
+        .get_catalog_entry(TENANT, 42, "hidden")
+        .await
+        .expect("unpublished read")
+        .is_none());
+
+    pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA \"{schema}\" CASCADE"
+    )))
+    .execute(&admin)
+    .await
+    .expect("drop MCP catalog lane schema");
+    admin.close().await;
+}

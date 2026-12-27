@@ -42,6 +42,24 @@ test('table registry active tables match baseline DDL', () => {
   assert.deepEqual(active, [...ACTIVE_TABLES].sort());
 });
 
+test('catalog entry natural key is organization-scoped in baseline and forward migration', () => {
+  const ddl = readText('database/ddl/baseline/postgres/0001_mcp_baseline.sql');
+  const migration = readText(
+    'database/migrations/postgres/0015_mcp_catalog_entry_organization_scope_key.up.sql',
+  );
+  const entity = ddl.slice(
+    ddl.indexOf('CREATE TABLE IF NOT EXISTS ai_mcp_catalog_entry'),
+    ddl.indexOf('CREATE TABLE IF NOT EXISTS ai_mcp_catalog_server'),
+  );
+  assert.match(
+    entity,
+    /CONSTRAINT uk_ai_mcp_catalog_entry_tenant_org_key\s+UNIQUE \(tenant_id, organization_id, entry_key\)/,
+  );
+  assert.doesNotMatch(entity, /UNIQUE \(tenant_id, entry_key\)/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS ai_mcp_catalog_entry_tenant_id_entry_key/);
+  assert.match(migration, /ADD CONSTRAINT uk_ai_mcp_catalog_entry_tenant_org_key\s+UNIQUE \(tenant_id, organization_id, entry_key\)/);
+});
+
 test('mcp-database.schema.yaml matches active tables', () => {
   const schemaYaml = readText('specs/mcp-database.schema.yaml');
   for (const table of ACTIVE_TABLES) {

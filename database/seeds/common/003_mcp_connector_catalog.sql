@@ -62,7 +62,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[{"name":"company","label":"企业名称","default":"小米科技有限责任公司","placeholder":"例如：小米科技有限责任公司","required":true},{"name":"person","label":"人员姓名","default":"雷军","placeholder":"例如：雷军","required":true}]'::jsonb, TRUE, TRUE, 1, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -95,7 +95,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[{"name":"topic","label":"法律主题","default":"劳动合同解除","placeholder":"例如：劳动合同解除","required":true}]'::jsonb, TRUE, TRUE, 2, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -128,7 +128,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[{"name":"keyword","label":"项目关键词","default":"智慧城市","placeholder":"例如：智慧城市","required":true},{"name":"company","label":"企业名称","default":"华为技术有限公司","placeholder":"例如：华为技术有限公司","required":true}]'::jsonb, TRUE, TRUE, 3, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -161,7 +161,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[]'::jsonb, TRUE, TRUE, 4, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -194,7 +194,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[{"name":"topic","label":"法律主题","default":"劳动合同解除","placeholder":"例如：劳动合同解除","required":true},{"name":"caseTopic","label":"案例主题","default":"竞业限制违约","placeholder":"例如：竞业限制违约","required":true},{"name":"citation","label":"法律引用","default":"《民法典》第五百七十七条","placeholder":"例如：《民法典》第五百七十七条","required":true}]'::jsonb, TRUE, TRUE, 5, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -227,7 +227,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[{"name":"stock","label":"股票名称或代码","default":"贵州茅台（600519.SH）","placeholder":"例如：贵州茅台（600519.SH）","required":true}]'::jsonb, TRUE, TRUE, 6, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,
@@ -260,7 +260,7 @@ INSERT INTO ai_mcp_catalog_entry (
   '[]'::jsonb, FALSE, FALSE, 7, 1, 0,
   TIMESTAMPTZ '2026-11-28T00:00:00+08:00', TIMESTAMPTZ '2026-11-28T00:00:00+08:00', 1, 1
 )
-ON CONFLICT (tenant_id, entry_key) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, entry_key) DO UPDATE SET
   name = EXCLUDED.name,
   vendor = EXCLUDED.vendor,
   category_code = EXCLUDED.category_code,

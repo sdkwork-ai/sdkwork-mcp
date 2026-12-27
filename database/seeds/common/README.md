@@ -20,6 +20,8 @@ node tools/mcp_catalog_seed.mjs          # regenerate this seed and the locale s
 node tools/mcp_catalog_seed.mjs --check  # fail when they drift from the catalog
 ```
 
-Every script is idempotent: category rows upsert on `(tenant_id, category_code)`,
-entries on `(tenant_id, entry_key)`, servers on `(tenant_id, entry_id, server_key)`,
-and prompts on `(tenant_id, entry_id, prompt_key)`.
+Every script is idempotent: category rows upsert on
+`(tenant_id, organization_id, category_code)`, entries on
+`(tenant_id, organization_id, entry_key)`, servers on
+`(tenant_id, entry_id, server_key)`, and prompts on
+`(tenant_id, entry_id, prompt_key)`.

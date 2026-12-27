@@ -43,7 +43,7 @@ reads it back from these tables instead of bundling its own roster.
 
 | Table | One row per | Natural key |
 | --- | --- | --- |
-| `ai_mcp_catalog_entry` | Connector descriptor (published or not) | `(tenant_id, entry_key)` |
+| `ai_mcp_catalog_entry` | Connector descriptor (published or not) | `(tenant_id, organization_id, entry_key)` |
 | `ai_mcp_catalog_server` | MCP server endpoint of a connector | `(tenant_id, entry_id, server_key)` |
 | `ai_mcp_catalog_prompt` | Prompt template of a connector | `(tenant_id, entry_id, prompt_key)` |
 

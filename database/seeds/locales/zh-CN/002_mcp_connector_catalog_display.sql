@@ -15,13 +15,13 @@ UPDATE ai_mcp_server_category SET
   name = '金融投资',
   description = '股票、债券、基金、行情与财务数据服务。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND category_code = 'finance';
+WHERE tenant_id = 100001 AND organization_id = 0 AND category_code = 'finance';
 
 UPDATE ai_mcp_server_category SET
   name = '其他',
   description = '尚未归入其他类目的 MCP 连接器。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND category_code = 'other';
+WHERE tenant_id = 100001 AND organization_id = 0 AND category_code = 'other';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '企查查·企业工商',
@@ -29,7 +29,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '一站式企业工商 / 股权 / 经营信息查询',
   description = '覆盖工商注册、股东、实际控制人、对外投资、经营异常、行政处罚等企业全景数据，适用于尽调、风控、营销获客场景。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-company';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-company';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '企查查·法律数据',
@@ -37,7 +37,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '法规条文 / 司法案例检索与核验',
   description = '法律法规逐字条文、指导性/公报/典型案例检索、案号引用核验，面向法律意见书与类案检索场景。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-legal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-legal';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '企查查·招投标',
@@ -45,7 +45,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '招投标公告 / 中标结果 / 采购信息',
   description = '覆盖全国招投标公告、中标结果、采购信息，适用于竞对分析、市场研究、销售线索挖掘场景。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-tender';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-tender';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '企查查·智能文档解析',
@@ -53,7 +53,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '本机文件 / 在线链接 · OCR 与结构化解析',
   description = '一次 OAuth 授权同时连接远程与本地 Agent：远程入口解析公网 PDF/图片 URL，本地入口读取对话中上传、粘贴或指定路径的本机文件，自动上传并输出 Markdown 与结构化内容。本地入口需 Node.js 20+。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'qcc-document';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'qcc-document';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '北大法宝·法律检索',
@@ -61,7 +61,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '法规 / 法条 / 司法案例检索与引用核验',
   description = '接入北大法宝法律法规、司法案例、法条识别与引用核验能力。需使用北大法宝 Access Token，相关服务可能需要单独开通或购买。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'pkulaw-legal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'pkulaw-legal';
 
 UPDATE ai_mcp_catalog_entry SET
   name = 'Wind·股票数据',
@@ -69,7 +69,7 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '全球股票档案 / 行情 / 技术指标 / 财务与公司事件',
   description = '接入万得股票数据服务，覆盖公司档案、股本与股东、行情报价、技术指标、基本面财务、公司事件及风险波动性数据。需使用 Wind Key，服务权限以万得账户实际开通范围为准。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'wind-stock-data';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'wind-stock-data';
 
 UPDATE ai_mcp_catalog_entry SET
   name = '内测·待上架连接器',
@@ -77,6 +77,6 @@ UPDATE ai_mcp_catalog_entry SET
   summary = '下架示例：published=false 不出现在用户货架',
   description = '该条目用于演示「下架」语义——已装用户保留连接，但新用户刷新目录不可见。',
   updated_at = TIMESTAMPTZ '2026-11-28T00:00:00+08:00'
-WHERE tenant_id = 100001 AND entry_key = 'legacy-internal';
+WHERE tenant_id = 100001 AND organization_id = 0 AND entry_key = 'legacy-internal';
 
 COMMIT;

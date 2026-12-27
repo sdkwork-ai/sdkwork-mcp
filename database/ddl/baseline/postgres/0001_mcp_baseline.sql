@@ -530,7 +530,8 @@ CREATE TABLE IF NOT EXISTS ai_mcp_catalog_entry (
     updated_by BIGINT NOT NULL DEFAULT 0,
     deleted_at TIMESTAMPTZ,
     UNIQUE (uuid),
-    UNIQUE (tenant_id, entry_key),
+    CONSTRAINT uk_ai_mcp_catalog_entry_tenant_org_key
+        UNIQUE (tenant_id, organization_id, entry_key),
     CONSTRAINT ck_ai_mcp_catalog_entry_tags CHECK (jsonb_typeof(tags_json) = 'array'),
     CONSTRAINT ck_ai_mcp_catalog_entry_auth CHECK (jsonb_typeof(auth_json) = 'object'),
     CONSTRAINT ck_ai_mcp_catalog_entry_variables CHECK (jsonb_typeof(prompt_variables_json) = 'array')

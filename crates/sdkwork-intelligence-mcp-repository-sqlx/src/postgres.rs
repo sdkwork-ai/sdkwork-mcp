@@ -451,9 +451,13 @@ const CATALOG_ENTRY_PROMPTS_SQL: &str = r#"
 /// the filtered count while `LIMIT`/`OFFSET` return one page.
 ///
 /// The list serves what the market publishes: catalog-visible
-/// (`lifecycle_status = 1`), not soft-deleted and `published`. The organization
-/// predicate keeps tenant-level entries (`organization_id = 0`) plus the
-/// caller's own organization.
+/// (`lifecycle_status = 1`), not soft-deleted and `published`. The declared
+/// base-data fallback keeps the caller's exact scope primary: a `TENANT` login
+/// (`$2 = 0`) reads only tenant-global (`organization_id = 0`) entries, and an
+/// `ORGANIZATION` login reads its own organization entries plus the
+/// tenant-global entries no live published organization row with the same
+/// `entry_key` shadows. Every row keeps `organization_id`, so the tiers stay
+/// distinguishable and no other organization or tenant is ever included.
 ///
 /// The category label is resolved once per page through a `ROW_NUMBER()` join
 /// over the registry instead of a correlated lookup for every entry row; the
@@ -487,7 +491,22 @@ const CATALOG_ENTRY_PAGE_SQL: &str = r#"
       AND entry.deleted_at IS NULL
       AND entry.lifecycle_status = 1
       AND entry.published = TRUE
-      AND (entry.organization_id = 0 OR entry.organization_id = $2)
+      AND (
+          entry.organization_id = $2::bigint
+          OR (
+              entry.organization_id = 0
+              AND $2::bigint <> 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM ai_mcp_catalog_entry AS own_entry
+                  WHERE own_entry.tenant_id = entry.tenant_id
+                    AND own_entry.organization_id = $2::bigint
+                    AND own_entry.entry_key = entry.entry_key
+                    AND own_entry.deleted_at IS NULL
+                    AND own_entry.lifecycle_status = 1
+                    AND own_entry.published = TRUE
+              )
+          )
+      )
       AND ($3::text IS NULL OR LOWER(entry.category_code) = $3)
       AND ($4::text IS NULL
            OR (coalesce(entry.entry_key, '') || ' ' || coalesce(entry.name, '') || ' '
@@ -536,18 +555,25 @@ const CATALOG_ENTRY_FILL_SQL: &str = r#"
 /// `$1` is the tenant, `$2` the caller's organization id and `$3` the entry
 /// key. The by-key read shares the list's published gate (`lifecycle_status
 /// = 1` and `published`): a draft, disabled or unpublished entry stays
-/// hidden instead of leaking through a guessed key.
+/// hidden instead of leaking through a guessed key. The declared base-data
+/// fallback resolves deterministically: the caller's organization row wins
+/// and the tenant-global row is consulted only when no organization row
+/// matches. A `TENANT` login reads only the tenant-global row.
 fn catalog_entry_get_sql() -> String {
     format!(
         r#"
         SELECT {CATALOG_ENTRY_SELECT}
         FROM ai_mcp_catalog_entry AS entry
         WHERE entry.tenant_id = $1
-          AND (entry.organization_id = 0 OR entry.organization_id = $2)
+          AND (
+              entry.organization_id = $2::bigint
+              OR (entry.organization_id = 0 AND $2::bigint <> 0)
+          )
           AND entry.entry_key = $3
           AND entry.deleted_at IS NULL
           AND entry.lifecycle_status = 1
           AND entry.published = TRUE
+        ORDER BY (entry.organization_id = $2::bigint) DESC, entry.updated_at DESC, entry.id DESC
         LIMIT 1
         "#
     )
@@ -1556,6 +1582,10 @@ pub async fn apply_category_order(
 /// returns the filtered total with the page rows; the server mounts and prompts
 /// of the whole page are then read with one statement each and nested in
 /// memory, so a page of `n` entries costs three queries instead of `2n + 1`.
+/// The list serves what the market publishes through the declared read-only
+/// base-data fallback: own organization entries plus unshadowed tenant-global
+/// entries for an organization login, or only tenant-global entries for a
+/// `TENANT` login.
 pub async fn list_catalog_entries(
     pool: &PgPool,
     tenant_id: u64,
@@ -1600,9 +1630,9 @@ pub async fn list_catalog_entries(
 
 /// One catalog entry by key, nested with its server mounts and prompts.
 ///
-/// Unlike [`list_catalog_entries`] this read keeps unpublished drafts so an
-/// operator can open what the market does not list yet; `None` reports a key
-/// the tenant (or the caller's organization lane) does not hold.
+/// Shares the published gate with [`list_catalog_entries`] and resolves the
+/// declared organization-tier-first base-data fallback; `None` reports a key
+/// the caller's resolved scope does not hold.
 pub async fn get_catalog_entry(
     pool: &PgPool,
     tenant_id: u64,
@@ -4992,7 +5022,23 @@ mod tests {
         assert!(page.contains("entry.deleted_at IS NULL"));
         assert!(page.contains("entry.lifecycle_status = 1"));
         assert!(page.contains("entry.published = TRUE"));
-        assert!(page.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"));
+        assert!(
+            page.contains("entry.organization_id = $2::bigint"),
+            "the page binds the caller's exact organization tier"
+        );
+        assert!(
+            page.contains("entry.organization_id = 0 AND $2::bigint <> 0 AND NOT EXISTS"),
+            "an organization login keeps the tenant-global catalog through the declared shadowed fallback"
+        );
+        assert!(
+            page.contains("own_entry.organization_id = $2::bigint")
+                && page.contains("own_entry.entry_key = entry.entry_key"),
+            "a live published organization row shadows the tenant-global entry with the same key"
+        );
+        assert!(
+            !page.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"),
+            "the page must not widen to an unshadowed union of both tiers"
+        );
         assert!(page.contains("LOWER(entry.category_code) = $3"));
         assert!(page.contains("$4::text IS NULL"));
         assert!(page.contains(&normalized(
@@ -5035,6 +5081,14 @@ mod tests {
         assert!(get.contains("entry.entry_key = $3"));
         assert!(get.contains("entry.deleted_at IS NULL"));
         assert!(get.contains("entry.lifecycle_status = 1"));
+        assert!(
+            get.contains("ORDER BY (entry.organization_id = $2::bigint) DESC"),
+            "the organization tier is selected before the tenant-global fallback"
+        );
+        assert!(
+            !get.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"),
+            "the by-key read resolves one tier deterministically"
+        );
         assert!(
             get.contains("entry.published = TRUE"),
             "the by-key read must share the published gate with the list"
@@ -5202,17 +5256,22 @@ mod tests {
             .expect("lazy postgres pool builds")
     }
 
-    /// One published catalog with an entry in the tenant lane and one in another
-    /// organization lane.
+    /// One published catalog with a tenant-global entry, an organization entry
+    /// with another key and an organization override that shadows the
+    /// tenant-global entry.
     fn published_snapshot() -> McpCatalogSnapshot {
         let mut alpha = catalog_entry(1, "alpha");
         alpha.sort_order = 10;
         alpha.servers = vec![catalog_server("mount-a")];
         alpha.prompts = vec![catalog_prompt("prompt-a")];
+        let mut own_alpha = catalog_entry(3, "alpha");
+        own_alpha.sort_order = 15;
+        own_alpha.organization_id = 42;
+        own_alpha.servers = vec![catalog_server("mount-own")];
         let mut beta = catalog_entry(2, "beta");
         beta.sort_order = 20;
         beta.organization_id = 42;
-        McpCatalogSnapshot::new(SNAPSHOT_TENANT, vec![alpha, beta], 5)
+        McpCatalogSnapshot::new(SNAPSHOT_TENANT, vec![alpha, own_alpha, beta], 5)
     }
 
     fn snapshot_repository(cache: Option<McpCatalogCache>) -> crate::SqlxMcpRepository {
@@ -5231,8 +5290,8 @@ mod tests {
 
     /// An unfiltered page is one slice of the published snapshot: the statement
     /// would fail against this pool, so the rows prove it never ran. The caller's
-    /// organization lane is applied in memory, exactly like the statement's
-    /// `organization_id = 0 OR organization_id = $2` predicate.
+    /// resolved organization scope is applied in memory with the same shadowed
+    /// base-data fallback predicate the page statement applies.
     #[tokio::test]
     async fn an_unfiltered_page_is_served_from_the_published_snapshot() {
         use sdkwork_intelligence_mcp_service::McpRepository as _;
@@ -5245,6 +5304,7 @@ mod tests {
         assert_eq!(total, 1);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].entry_key, "alpha");
+        assert_eq!(items[0].organization_id, 0);
         assert_eq!(
             items[0]
                 .servers
@@ -5270,10 +5330,12 @@ mod tests {
         assert_eq!(
             own_lane
                 .iter()
-                .map(|entry| entry.entry_key.as_str())
+                .map(|entry| (entry.entry_key.as_str(), entry.organization_id))
                 .collect::<Vec<_>>(),
-            ["alpha", "beta"]
+            [("alpha", 42), ("beta", 42)]
         );
+        assert_eq!(own_lane[0].servers[0].server_key, "mount-own");
+        assert!(own_lane[0].prompts.is_empty());
 
         let past_end = repository
             .list_catalog_entries(SNAPSHOT_TENANT, 0, None, None, 20, 20)
@@ -5339,7 +5401,7 @@ mod tests {
             .expect("snapshot read")
             .expect("the tenant snapshot is published");
         assert_eq!(snapshot.generation, 5);
-        assert_eq!(snapshot.entries.len(), 2);
+        assert_eq!(snapshot.entries.len(), 3);
     }
 
     /// The remaining read-only published-catalog-entry fallback is a machine
@@ -5356,8 +5418,16 @@ mod tests {
         assert!(declaration.contains("list_public_servers_page"));
         assert!(declaration.contains("list_public_categories_page"));
         assert!(declaration.contains("list_public_featured_shelves"));
+        assert!(declaration.contains("catalog.entries.list"));
+        assert!(declaration.contains("catalog.entries.retrieve"));
+        assert!(declaration.contains("mcp.getCatalogSnapshot"));
         assert!(declaration.contains("mcp_featured_shelf"));
         assert!(declaration.contains("ai_mcp_server_category"));
+        assert!(declaration.contains("shadows"));
+        assert!(declaration.contains("tenant-global organization_id = 0 published entries"));
+        assert!(declaration.contains("selected first by the single-key lookup"));
+        assert!(declaration.contains("snapshot ETag binds the verified tenant"));
+        assert!(!declaration.contains("return the caller's organization_id catalog entries together with"));
         assert!(!declaration.contains("categories.create"));
         assert!(!declaration.contains("servers.update"));
         for sql in [CATEGORY_PAGE_SQL, CATALOG_CATEGORY_PAGE_SQL] {
@@ -5368,8 +5438,12 @@ mod tests {
         assert!(CATALOG_ENTRY_SELECT.contains("category.organization_id = entry.organization_id"));
         assert!(CATALOG_ENTRY_PAGE_SQL.contains("category.organization_id = entry.organization_id"));
         assert!(CATALOG_ENTRY_FILL_SQL.contains("category.organization_id = entry.organization_id"));
+        assert!(CATALOG_ENTRY_PAGE_SQL.contains("NOT EXISTS"));
+        assert!(CATALOG_ENTRY_PAGE_SQL.contains("$2::bigint <> 0"));
         assert!(!CATALOG_ENTRY_PAGE_SQL.contains("c.tenant_id IN (0"));
         assert!(!CATALOG_ENTRY_FILL_SQL.contains("c.tenant_id IN (0"));
+        assert!(!CATALOG_ENTRY_PAGE_SQL.contains("(entry.organization_id = 0 OR entry.organization_id = $2)"));
+        assert!(!catalog_entry_get_sql().contains("(entry.organization_id = 0 OR entry.organization_id = $2)"));
         assert!(declaration.contains(
             "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"
         ));

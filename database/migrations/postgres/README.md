@@ -33,3 +33,8 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 - `0014_mcp_public_market_publication` adds the source/public provenance columns
   and index on `ai_mcp_server` for organization-published public-market MCP
   server clones and their unpublish lifecycle.
+- `0015_mcp_catalog_entry_organization_scope_key` replaces the tenant-wide
+  catalog entry natural unique key with
+  `(tenant_id, organization_id, entry_key)`, so an organization can own or
+  shadow a tenant-global connector entry with the same `entry_key` without
+  upserting the tenant-global row.
