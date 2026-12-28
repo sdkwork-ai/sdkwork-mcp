@@ -110,7 +110,10 @@ pub fn finish_api_json<T: Serialize>(ctx: &WebRequestContext, result: ApiResult<
 
 /// Finishes a create operation: HTTP `201` with the standard envelope and
 /// `data.item` payload (`API_SPEC.md` §15.4).
-pub fn finish_created_json<T: Serialize>(ctx: &WebRequestContext, result: ApiResult<T>) -> Response {
+pub fn finish_created_json<T: Serialize>(
+    ctx: &WebRequestContext,
+    result: ApiResult<T>,
+) -> Response {
     match result {
         Ok(data) => success_response(ctx, StatusCode::CREATED, data)
             .unwrap_or_else(|problem| problem.into_response_for(ctx)),
@@ -216,6 +219,7 @@ impl ApiProblem {
             auth_profile: None,
             failed_stage: None,
             reason: None,
+            result_code_override: None,
         }
     }
 
