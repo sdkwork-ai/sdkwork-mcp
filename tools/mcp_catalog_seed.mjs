@@ -515,7 +515,7 @@ function renderLocaleSeed(model, locale) {
 function sha256OfBuffers(contents) {
   const hash = crypto.createHash('sha256');
   for (const content of contents) {
-    hash.update(Buffer.from(content, 'utf8'));
+    hash.update(Buffer.from(String(content).replaceAll('\r\n', '\n'), 'utf8'));
   }
   return `sha256:${hash.digest('hex')}`;
 }
