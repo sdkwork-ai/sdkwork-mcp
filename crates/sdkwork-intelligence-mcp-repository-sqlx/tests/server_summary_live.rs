@@ -68,7 +68,7 @@ async fn insert_server(
 
 async fn grant_role(pool: &PgPool, tenant_id: u64, server_id: i64, role_code: &str) {
     sqlx::query(
-        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code) VALUES ($1, $2, $3)",
+        "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code) VALUES ($1, $2, $3)",
     )
     .bind(tenant_id as i64)
     .bind(server_id)

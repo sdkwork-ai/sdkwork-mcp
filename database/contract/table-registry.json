@@ -71,6 +71,30 @@
       "compliance_level": "L2",
       "lifecycle_status": "active",
       "module": "catalog"
+    },
+    {
+      "table_name": "ai_mcp_visibility_policy",
+      "owner": "mcp-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "ai_mcp_visibility_grant",
+      "owner": "mcp-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "ai_mcp_featured_shelf",
+      "owner": "mcp-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "ai_mcp_featured_shelf_item",
+      "owner": "mcp-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
     }
   ]
 }

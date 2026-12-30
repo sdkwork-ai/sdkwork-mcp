@@ -7,7 +7,7 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 - `0002_mcp_server_allowed_role_codes` adds `ai_mcp_server.allowed_role_codes`, the
   IAM role-code assignment list (`[]` = every role, the default).
 - `0006_mcp_featured_shelves` adds the MCP featured-curation store
-  (`mcp_featured_shelf` + `mcp_featured_shelf_item`) used by the unified
+  (`ai_mcp_featured_shelf` + `ai_mcp_featured_shelf_item`) used by the unified
   featured-shelf backend and app routes. The scope is fixed to `mcp`.
 - `0007_mcp_server_media_refs` adds `ai_mcp_server.cover_ref` (single cover
   image, empty when unset) and `ai_mcp_server.screenshot_refs` (JSONB array of
@@ -25,7 +25,7 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
   idempotency unique index and lookup by `organization_id`, preventing one
   organization's retry from reading another organization's recorded payload.
 - `0011_mcp_visibility_policy_organization_scope` adds `organization_id` to
-  `mcp_visibility_policy` and changes its primary key to
+  `ai_mcp_visibility_policy` and changes its primary key to
   `(tenant_id, organization_id)` so each organization can own its role
   restriction switch.
 - `0012_mcp_featured_shelf_organization_scope` scopes the featured shelf natural
@@ -38,3 +38,6 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
   `(tenant_id, organization_id, entry_key)`, so an organization can own or
   shadow a tenant-global connector entry with the same `entry_key` without
   upserting the tenant-global row.
+- `0018_mcp_prefix_alignment_table_renames` renames the legacy unprefixed
+  visibility and featured-shelf tables to the declared `ai_mcp_` prefix while
+  preserving existing rows; it is a no-op on a fresh baseline.

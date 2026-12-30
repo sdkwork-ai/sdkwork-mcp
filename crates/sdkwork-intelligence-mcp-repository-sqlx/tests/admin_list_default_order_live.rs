@@ -335,7 +335,7 @@ async fn insert_invocation(
 
 async fn insert_shelf(pool: &PgPool, id: i64, shelf_code: &str, sort_order: i32, created_at: &str) {
     sqlx::query(
-        "INSERT INTO mcp_featured_shelf \
+        "INSERT INTO ai_mcp_featured_shelf \
          (id, uuid, tenant_id, organization_id, shelf_code, scope, kind, title, sort_order, \
           lifecycle_status, created_at, updated_at) \
          VALUES ($1, $2, $3, 0, $4, 'mcp', 'collection', $4, $5, 1, \
@@ -361,7 +361,7 @@ async fn insert_shelf_member(
     created_at: &str,
 ) {
     sqlx::query(
-        "INSERT INTO mcp_featured_shelf_item \
+        "INSERT INTO ai_mcp_featured_shelf_item \
          (id, uuid, tenant_id, featured_id, item_key, sort_order, lifecycle_status, \
           created_at, updated_at) \
          VALUES ($1, $2, $3, $4, $5, $6, 1, $7::timestamptz, $7::timestamptz)",
@@ -1105,7 +1105,7 @@ async fn server_visibility_grants_are_replaced_with_the_same_organization_transa
         .expect("apply MCP baseline");
     insert_server(&pool, 104, "grant-scope-server", "2026-01-01", "2026-01-01").await;
     sqlx::query(
-        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code) VALUES ($1, 104, 'stale_role')",
+        "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code) VALUES ($1, 104, 'stale_role')",
     )
     .bind(TENANT as i64)
     .execute(&pool)
@@ -1130,7 +1130,7 @@ async fn server_visibility_grants_are_replaced_with_the_same_organization_transa
             .expect("read server role_restricted");
     assert!(role_restricted);
     let roles: Vec<String> = sqlx::query_scalar(
-        "SELECT role_code FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104 ORDER BY role_code",
+        "SELECT role_code FROM ai_mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104 ORDER BY role_code",
     )
     .bind(TENANT as i64)
     .fetch_all(&pool)
@@ -1155,7 +1155,7 @@ async fn server_visibility_grants_are_replaced_with_the_same_organization_transa
             .expect("read cleared role_restricted");
     assert!(!role_restricted);
     let remaining: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104",
+        "SELECT COUNT(*) FROM ai_mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = 104",
     )
     .bind(TENANT as i64)
     .fetch_one(&pool)

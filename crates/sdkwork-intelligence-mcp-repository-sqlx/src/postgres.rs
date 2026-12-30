@@ -45,7 +45,7 @@ const SERVER_SELECT: &str = r#"
     lifecycle_status, tags_json,
     COALESCE((
         SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
-        FROM mcp_visibility_grant vg
+        FROM ai_mcp_visibility_grant vg
         WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
     ), '[]') AS allowed_role_codes_json,
     icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
@@ -132,7 +132,7 @@ const SERVER_PAGE_SQL: &str = r#"
         lifecycle_status, tags_json,
         COALESCE((
             SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
-            FROM mcp_visibility_grant vg
+            FROM ai_mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
         icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
@@ -145,7 +145,7 @@ const SERVER_PAGE_SQL: &str = r#"
       AND (cardinality($3::text[]) = 0
            OR role_restricted = FALSE
            OR EXISTS (
-               SELECT 1 FROM mcp_visibility_grant preview_grant
+               SELECT 1 FROM ai_mcp_visibility_grant preview_grant
                WHERE preview_grant.tenant_id = ai_mcp_server.tenant_id
                  AND preview_grant.resource_id = ai_mcp_server.id
                  AND preview_grant.role_code = ANY($3::text[])
@@ -171,7 +171,7 @@ const PUBLIC_SERVER_PAGE_SQL: &str = r#"
         lifecycle_status, tags_json,
         COALESCE((
             SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
-            FROM mcp_visibility_grant vg
+            FROM ai_mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
         icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
@@ -185,7 +185,7 @@ const PUBLIC_SERVER_PAGE_SQL: &str = r#"
       AND (cardinality($3::text[]) = 0
            OR role_restricted = FALSE
            OR EXISTS (
-               SELECT 1 FROM mcp_visibility_grant preview_grant
+               SELECT 1 FROM ai_mcp_visibility_grant preview_grant
                WHERE preview_grant.tenant_id = ai_mcp_server.tenant_id
                  AND preview_grant.resource_id = ai_mcp_server.id
                  AND preview_grant.role_code = ANY($3::text[])
@@ -224,7 +224,7 @@ const SERVER_SUMMARY_SQL: &str = r#"
       AND (cardinality($3::text[]) = 0
            OR role_restricted = FALSE
            OR EXISTS (
-               SELECT 1 FROM mcp_visibility_grant preview_grant
+               SELECT 1 FROM ai_mcp_visibility_grant preview_grant
                WHERE preview_grant.tenant_id = ai_mcp_server.tenant_id
                  AND preview_grant.resource_id = ai_mcp_server.id
                  AND preview_grant.role_code = ANY($3::text[])
@@ -284,7 +284,7 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
         lifecycle_status, tags_json,
         COALESCE((
             SELECT jsonb_agg(vg.role_code ORDER BY vg.role_code)
-            FROM mcp_visibility_grant vg
+            FROM ai_mcp_visibility_grant vg
             WHERE vg.tenant_id = ai_mcp_server.tenant_id AND vg.resource_id = ai_mcp_server.id
         ), '[]') AS allowed_role_codes_json,
         icon_ref, cover_ref, screenshot_refs, published_at, deprecated_at,
@@ -299,7 +299,7 @@ const CATALOG_SERVER_PAGE_SQL: &str = r#"
       AND ($5::boolean = FALSE
            OR role_restricted = FALSE
            OR EXISTS (
-               SELECT 1 FROM mcp_visibility_grant visibility_grant
+               SELECT 1 FROM ai_mcp_visibility_grant visibility_grant
                WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
                  AND visibility_grant.resource_id = ai_mcp_server.id
                  AND visibility_grant.role_code = ANY($6::text[])
@@ -613,7 +613,7 @@ fn catalog_server_get_sql() -> String {
           AND ($5::boolean = FALSE
                OR role_restricted = FALSE
                OR EXISTS (
-                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   SELECT 1 FROM ai_mcp_visibility_grant visibility_grant
                    WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
                      AND visibility_grant.resource_id = ai_mcp_server.id
                      AND visibility_grant.role_code = ANY($6::text[])
@@ -643,7 +643,7 @@ fn catalog_server_get_by_id_sql() -> String {
           AND ($5::boolean = FALSE
                OR role_restricted = FALSE
                OR EXISTS (
-                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   SELECT 1 FROM ai_mcp_visibility_grant visibility_grant
                    WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
                      AND visibility_grant.resource_id = ai_mcp_server.id
                      AND visibility_grant.role_code = ANY($6::text[])
@@ -1816,7 +1816,7 @@ pub async fn list_catalog_servers(
           AND ($4::boolean = FALSE
                OR role_restricted = FALSE
                OR EXISTS (
-                   SELECT 1 FROM mcp_visibility_grant visibility_grant
+                   SELECT 1 FROM ai_mcp_visibility_grant visibility_grant
                    WHERE visibility_grant.tenant_id = ai_mcp_server.tenant_id
                      AND visibility_grant.resource_id = ai_mcp_server.id
                      AND visibility_grant.role_code = ANY($5::text[])
@@ -2197,7 +2197,7 @@ pub async fn get_visibility_policy(
 ) -> McpResult<VisibilityPolicyRecord> {
     let row = sqlx::query(
         "SELECT role_restriction_enabled, version, updated_at, updated_by
-         FROM mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
+         FROM ai_mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
     )
     .bind(tenant_id as i64)
     .bind(organization_id as i64)
@@ -2233,7 +2233,7 @@ pub async fn update_visibility_policy(
     let tenant = tenant_id as i64;
     let organization = organization_id as i64;
     let existing = sqlx::query_scalar::<_, i64>(
-        "SELECT version FROM mcp_visibility_policy
+        "SELECT version FROM ai_mcp_visibility_policy
          WHERE tenant_id = $1 AND organization_id = $2 FOR UPDATE",
     )
     .bind(tenant)
@@ -2250,7 +2250,7 @@ pub async fn update_visibility_policy(
         }
         None => {
             sqlx::query(
-                "INSERT INTO mcp_visibility_policy
+                "INSERT INTO ai_mcp_visibility_policy
                      (tenant_id, organization_id, role_restriction_enabled, version, updated_at, updated_by)
                  VALUES ($1, $2, $3, 1, CURRENT_TIMESTAMP, $4)",
             )
@@ -2269,7 +2269,7 @@ pub async fn update_visibility_policy(
         }
         Some(_) => {
             sqlx::query(
-                "UPDATE mcp_visibility_policy
+                "UPDATE ai_mcp_visibility_policy
                  SET role_restriction_enabled = $3,
                      version = version + 1,
                      updated_at = CURRENT_TIMESTAMP,
@@ -2288,7 +2288,7 @@ pub async fn update_visibility_policy(
 
     let row = sqlx::query(
         "SELECT role_restriction_enabled, version, updated_at, updated_by
-         FROM mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
+         FROM ai_mcp_visibility_policy WHERE tenant_id = $1 AND organization_id = $2",
     )
     .bind(tenant)
     .bind(organization)
@@ -2319,7 +2319,7 @@ async fn replace_visibility_grants(
     let resource = server_id as i64;
     let grants = normalize_allowed_role_codes(role_codes);
     sqlx::query(
-        "DELETE FROM mcp_visibility_grant
+        "DELETE FROM ai_mcp_visibility_grant
          WHERE tenant_id = $1 AND resource_id = $2
            AND EXISTS (SELECT 1 FROM ai_mcp_server
                        WHERE tenant_id = $1 AND organization_id = $3 AND id = $2)",
@@ -2332,7 +2332,7 @@ async fn replace_visibility_grants(
         .map_err(map_sqlx)?;
     if !grants.is_empty() {
         sqlx::query(
-            "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
+            "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code)
              SELECT $1, $2, UNNEST($3::text[])
              WHERE EXISTS (SELECT 1 FROM ai_mcp_server
                            WHERE tenant_id = $1 AND organization_id = $4 AND id = $2)",
@@ -2642,8 +2642,8 @@ pub async fn import_public_server(
         .map_err(map_sqlx)?;
     }
     sqlx::query(
-        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
-         SELECT tenant_id, $1, role_code FROM mcp_visibility_grant
+        "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code)
+         SELECT tenant_id, $1, role_code FROM ai_mcp_visibility_grant
          WHERE tenant_id = $2 AND resource_id = $3
          ON CONFLICT (tenant_id, resource_id, role_code) DO NOTHING",
     )
@@ -2962,8 +2962,8 @@ pub async fn publish_public_server(
         .map_err(map_sqlx)?;
     }
     sqlx::query(
-        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
-         SELECT tenant_id, $1, role_code FROM mcp_visibility_grant
+        "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code)
+         SELECT tenant_id, $1, role_code FROM ai_mcp_visibility_grant
          WHERE tenant_id = $2 AND resource_id = $3
          ON CONFLICT (tenant_id, resource_id, role_code) DO NOTHING",
     )
@@ -3031,7 +3031,7 @@ pub async fn unpublish_public_server(
         )));
     }
     for sql in [
-        "DELETE FROM mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = $2",
+        "DELETE FROM ai_mcp_visibility_grant WHERE tenant_id = $1 AND resource_id = $2",
         "DELETE FROM ai_mcp_prompt WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
         "DELETE FROM ai_mcp_resource WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
         "DELETE FROM ai_mcp_tool WHERE tenant_id = $1 AND organization_id = 0 AND server_id = $2",
@@ -4126,7 +4126,7 @@ const FEATURED_SHELF_ADMIN_SQL: &str = r#"
            description_locales_json::text AS description_locales_json,
            artwork_url, sort_order, visibility,
            allowed_role_codes_json::text AS allowed_role_codes_json
-    FROM mcp_featured_shelf
+    FROM ai_mcp_featured_shelf
     WHERE tenant_id = $1 AND scope = $2
       AND organization_id = $3 AND lifecycle_status = 1
     ORDER BY sort_order ASC, created_at DESC, id DESC
@@ -4136,8 +4136,8 @@ const FEATURED_SHELF_ADMIN_SQL: &str = r#"
 const FEATURED_SHELF_MEMBER_SQL: &str = r#"
     SELECT item.featured_id, item.item_key, item.sort_order,
            item.install_with_collection, item.display_name, item.display_description
-    FROM mcp_featured_shelf_item AS item
-    JOIN mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
+    FROM ai_mcp_featured_shelf_item AS item
+    JOIN ai_mcp_featured_shelf AS shelf ON shelf.id = item.featured_id
     WHERE shelf.tenant_id = $1 AND shelf.scope = $2
       AND shelf.organization_id = $3
       AND shelf.lifecycle_status = 1 AND item.lifecycle_status = 1
@@ -4264,7 +4264,7 @@ pub async fn upsert_featured_shelf(
 
     let row = sqlx::query(
         r#"
-        INSERT INTO mcp_featured_shelf (
+        INSERT INTO ai_mcp_featured_shelf (
             id, uuid, tenant_id, organization_id, shelf_code, scope, kind, title, description,
             title_locales_json, description_locales_json, artwork_url, sort_order, visibility,
             allowed_role_codes_json, version, created_by, updated_by
@@ -4283,7 +4283,7 @@ pub async fn upsert_featured_shelf(
             allowed_role_codes_json = EXCLUDED.allowed_role_codes_json,
             lifecycle_status = 1,
             deleted_at = NULL,
-            version = mcp_featured_shelf.version + 1,
+            version = ai_mcp_featured_shelf.version + 1,
             updated_at = CURRENT_TIMESTAMP,
             updated_by = EXCLUDED.updated_by
         RETURNING id, uuid, shelf_code, scope, kind, title, description, organization_id, created_by,
@@ -4324,7 +4324,7 @@ pub async fn upsert_featured_shelf(
         .collect();
     sqlx::query(
         r#"
-        DELETE FROM mcp_featured_shelf_item
+        DELETE FROM ai_mcp_featured_shelf_item
         WHERE featured_id = $1 AND item_key <> ALL($2::text[])
         "#,
     )
@@ -4337,7 +4337,7 @@ pub async fn upsert_featured_shelf(
     for member in &command.members {
         sqlx::query(
             r#"
-            INSERT INTO mcp_featured_shelf_item (
+            INSERT INTO ai_mcp_featured_shelf_item (
                 id, uuid, tenant_id, featured_id, item_key, display_name,
                 display_description, sort_order, install_with_collection, version,
                 created_by, updated_by
@@ -4350,7 +4350,7 @@ pub async fn upsert_featured_shelf(
                 install_with_collection = EXCLUDED.install_with_collection,
                 lifecycle_status = 1,
                 deleted_at = NULL,
-                version = mcp_featured_shelf_item.version + 1,
+                version = ai_mcp_featured_shelf_item.version + 1,
                 updated_at = CURRENT_TIMESTAMP,
                 updated_by = EXCLUDED.updated_by
             "#,
@@ -4433,9 +4433,9 @@ pub async fn delete_featured_shelf(
     let mut tx = pool.begin().await.map_err(map_sqlx)?;
     sqlx::query(
         r#"
-        DELETE FROM mcp_featured_shelf_item
+        DELETE FROM ai_mcp_featured_shelf_item
         WHERE featured_id IN (
-            SELECT id FROM mcp_featured_shelf
+            SELECT id FROM ai_mcp_featured_shelf
             WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3
               AND organization_id = $4
         )
@@ -4449,7 +4449,7 @@ pub async fn delete_featured_shelf(
     .await
     .map_err(map_sqlx)?;
     sqlx::query(
-        "DELETE FROM mcp_featured_shelf WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3 AND organization_id = $4",
+        "DELETE FROM ai_mcp_featured_shelf WHERE tenant_id = $1 AND scope = $2 AND shelf_code = $3 AND organization_id = $4",
     )
     .bind(tenant_id as i64)
     .bind(scope)
@@ -4612,7 +4612,7 @@ mod tests {
             assert!(sql.contains(&format!("LOWER(category_code) = {category}")));
             assert!(sql.contains(policy_predicate));
             assert!(sql.contains("role_restricted = FALSE"));
-            assert!(sql.contains("mcp_visibility_grant"));
+            assert!(sql.contains("ai_mcp_visibility_grant"));
             assert!(sql.contains(&format!("LOWER(server_key) LIKE {keyword}")));
             assert!(sql.contains(&format!("LOWER(name) LIKE {keyword}")));
             assert!(sql.contains(&format!("LOWER(COALESCE(description, '')) LIKE {keyword}")));
@@ -4643,7 +4643,7 @@ mod tests {
                 sql.contains("tenant_id = $1 AND deleted_at IS NULL AND lifecycle_status <> 4")
             );
             assert!(sql.contains("role_restricted = FALSE"));
-            assert!(sql.contains("mcp_visibility_grant preview_grant"));
+            assert!(sql.contains("ai_mcp_visibility_grant preview_grant"));
             assert!(sql.contains("LOWER(server_key) LIKE $4"));
             assert!(sql.contains("LOWER(tags_json::text) LIKE $4"));
             assert!(sql.contains("($5::smallint IS NULL OR lifecycle_status = $5)"));
@@ -5421,7 +5421,7 @@ mod tests {
         assert!(declaration.contains("catalog.entries.list"));
         assert!(declaration.contains("catalog.entries.retrieve"));
         assert!(declaration.contains("mcp.getCatalogSnapshot"));
-        assert!(declaration.contains("mcp_featured_shelf"));
+        assert!(declaration.contains("ai_mcp_featured_shelf"));
         assert!(declaration.contains("ai_mcp_server_category"));
         assert!(declaration.contains("shadows"));
         assert!(declaration.contains("tenant-global organization_id = 0 published entries"));

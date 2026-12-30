@@ -12,3 +12,7 @@ tables:
   - ai_mcp_catalog_entry
   - ai_mcp_catalog_server
   - ai_mcp_catalog_prompt
+  - ai_mcp_visibility_policy
+  - ai_mcp_visibility_grant
+  - ai_mcp_featured_shelf
+  - ai_mcp_featured_shelf_item

@@ -110,7 +110,7 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
     .await
     .expect("seed MCP catalog servers");
     sqlx::query(
-        "INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code) \
+        "INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code) \
          VALUES (100001, 2, 'org_finance')",
     )
     .execute(&pool)
@@ -150,7 +150,7 @@ async fn visibility_policy_round_trips_and_rejects_stale_versions() {
     let tables: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM information_schema.tables \
          WHERE table_schema = current_schema() \
-           AND table_name IN ('mcp_visibility_policy', 'mcp_visibility_grant')",
+           AND table_name IN ('ai_mcp_visibility_policy', 'ai_mcp_visibility_grant')",
     )
     .fetch_one(&pool)
     .await
@@ -263,7 +263,7 @@ async fn featured_shelves_migration_creates_the_curation_tables() {
     let tables: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM information_schema.tables \
          WHERE table_schema = current_schema() \
-           AND table_name IN ('mcp_featured_shelf', 'mcp_featured_shelf_item')",
+           AND table_name IN ('ai_mcp_featured_shelf', 'ai_mcp_featured_shelf_item')",
     )
     .fetch_one(&pool)
     .await
@@ -273,7 +273,7 @@ async fn featured_shelves_migration_creates_the_curation_tables() {
     let kind_constraint: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM information_schema.table_constraints \
          WHERE constraint_schema = current_schema() \
-           AND table_name = 'mcp_featured_shelf' AND constraint_type = 'CHECK'",
+           AND table_name = 'ai_mcp_featured_shelf' AND constraint_type = 'CHECK'",
     )
     .fetch_one(&pool)
     .await

@@ -49,3 +49,15 @@ tables:
     lifecycle_status: active
     owner: mcp-platform
     module: catalog
+  - name: ai_mcp_visibility_policy
+    lifecycle_status: active
+    owner: mcp-platform
+  - name: ai_mcp_visibility_grant
+    lifecycle_status: active
+    owner: mcp-platform
+  - name: ai_mcp_featured_shelf
+    lifecycle_status: active
+    owner: mcp-platform
+  - name: ai_mcp_featured_shelf_item
+    lifecycle_status: active
+    owner: mcp-platform

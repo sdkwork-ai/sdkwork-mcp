@@ -21,7 +21,7 @@
 BEGIN;
 
 -- One curated MCP placement: a single item or a collection of items.
-CREATE TABLE IF NOT EXISTS mcp_featured_shelf (
+CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
     tenant_id BIGINT NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS mcp_featured_shelf (
 -- The members of a shelf. A single-item shelf holds exactly one row; a
 -- collection holds one row per member. item_key is an MCP `serverKey`, a
 -- logical reference the catalog resolves, never a cross-surface foreign key.
-CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item (
+CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf_item (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
     tenant_id BIGINT NOT NULL,
@@ -91,13 +91,13 @@ CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item (
 );
 
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_tenant_scope
-    ON mcp_featured_shelf (tenant_id, scope, lifecycle_status, sort_order);
+    ON ai_mcp_featured_shelf (tenant_id, scope, lifecycle_status, sort_order);
 
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_item_featured
-    ON mcp_featured_shelf_item (featured_id, sort_order);
+    ON ai_mcp_featured_shelf_item (featured_id, sort_order);
 
 -- Reverse lookup: every shelf an MCP server is curated into.
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_item_key
-    ON mcp_featured_shelf_item (tenant_id, item_key);
+    ON ai_mcp_featured_shelf_item (tenant_id, item_key);
 
 COMMIT;

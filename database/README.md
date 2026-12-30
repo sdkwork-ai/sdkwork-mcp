@@ -28,10 +28,12 @@ SQLite baseline is intentionally omitted; MCP persistence is PostgreSQL-only.
 | Capability | `ai_mcp_tool`, `ai_mcp_resource`, `ai_mcp_prompt` |
 | Observability | `ai_mcp_invocation_log` |
 | Catalog | `ai_mcp_catalog_entry`, `ai_mcp_catalog_server`, `ai_mcp_catalog_prompt` |
+| Visibility | `ai_mcp_visibility_policy`, `ai_mcp_visibility_grant` |
+| Featured curation | `ai_mcp_featured_shelf`, `ai_mcp_featured_shelf_item` |
 
 Planned, not yet in the baseline DDL or the contract registry:
 `ai_mcp_server_binding`, `ai_mcp_tool_approval`, `ai_mcp_capability_sync_job`.
-The registry tracks exactly the tables the baseline creates, so
+The registry tracks exactly the 14 tables the baseline creates, so
 `pnpm db:materialize:contract` does not emit planned tables.
 
 ## Connector marketplace catalog

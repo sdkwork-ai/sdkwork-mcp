@@ -30,7 +30,7 @@
         "ai_mcp_resource",
         "ai_mcp_prompt",
         "ai_mcp_server_category",
-        "mcp_featured_shelf"
+        "ai_mcp_featured_shelf"
       ],
       "sources": [
         "crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs"

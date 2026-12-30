@@ -631,7 +631,7 @@ COMMIT;
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS mcp_visibility_policy (
+CREATE TABLE IF NOT EXISTS ai_mcp_visibility_policy (
     tenant_id                BIGINT NOT NULL,
     organization_id          BIGINT NOT NULL DEFAULT 0,
     role_restriction_enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -642,7 +642,7 @@ CREATE TABLE IF NOT EXISTS mcp_visibility_policy (
     CONSTRAINT ck_mcp_visibility_policy_version CHECK (version > 0)
 );
 
-CREATE TABLE IF NOT EXISTS mcp_visibility_grant (
+CREATE TABLE IF NOT EXISTS ai_mcp_visibility_grant (
     tenant_id   BIGINT NOT NULL,
     resource_id BIGINT NOT NULL,
     role_code   VARCHAR(128) NOT NULL,
@@ -653,12 +653,12 @@ CREATE TABLE IF NOT EXISTS mcp_visibility_grant (
 );
 
 CREATE INDEX IF NOT EXISTS idx_mcp_visibility_grant_role
-    ON mcp_visibility_grant (tenant_id, role_code, resource_id);
+    ON ai_mcp_visibility_grant (tenant_id, role_code, resource_id);
 
 ALTER TABLE ai_mcp_server
     ADD COLUMN IF NOT EXISTS role_restricted BOOLEAN NOT NULL DEFAULT FALSE;
 
-INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
+INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code)
 SELECT s.tenant_id, s.id, lower(btrim(role.code))
 FROM ai_mcp_server s
 CROSS JOIN LATERAL jsonb_array_elements_text(s.allowed_role_codes) AS role(code)
@@ -668,7 +668,7 @@ ON CONFLICT (tenant_id, resource_id, role_code) DO NOTHING;
 UPDATE ai_mcp_server s
 SET role_restricted = EXISTS (
     SELECT 1
-    FROM mcp_visibility_grant g
+    FROM ai_mcp_visibility_grant g
     WHERE g.tenant_id = s.tenant_id AND g.resource_id = s.id
 );
 
@@ -700,7 +700,7 @@ COMMIT;
 BEGIN;
 
 -- One curated MCP placement: a single item or a collection of items.
-CREATE TABLE IF NOT EXISTS mcp_featured_shelf (
+CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
     tenant_id BIGINT NOT NULL,
@@ -745,7 +745,7 @@ CREATE TABLE IF NOT EXISTS mcp_featured_shelf (
 -- The members of a shelf. A single-item shelf holds exactly one row; a
 -- collection holds one row per member. item_key is an MCP `serverKey`, a
 -- logical reference the catalog resolves, never a cross-surface foreign key.
-CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item (
+CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf_item (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
     tenant_id BIGINT NOT NULL,
@@ -771,14 +771,14 @@ CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item (
 );
 
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_tenant_scope
-    ON mcp_featured_shelf (tenant_id, scope, lifecycle_status, sort_order);
+    ON ai_mcp_featured_shelf (tenant_id, scope, lifecycle_status, sort_order);
 
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_item_featured
-    ON mcp_featured_shelf_item (featured_id, sort_order);
+    ON ai_mcp_featured_shelf_item (featured_id, sort_order);
 
 -- Reverse lookup: every shelf an MCP server is curated into.
 CREATE INDEX IF NOT EXISTS idx_mcp_featured_shelf_item_key
-    ON mcp_featured_shelf_item (tenant_id, item_key);
+    ON ai_mcp_featured_shelf_item (tenant_id, item_key);
 
 COMMIT;
 
