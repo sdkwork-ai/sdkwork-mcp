@@ -882,3 +882,20 @@ CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_server_entry_live
 CREATE INDEX IF NOT EXISTS idx_ai_mcp_catalog_prompt_entry_live
     ON ai_mcp_catalog_prompt (tenant_id, entry_id, sort_order, prompt_key)
     WHERE deleted_at IS NULL AND lifecycle_status <> 4;
+
+-- folded migration: migrations/postgres/0017_mcp_server_tool_scope_indexes.up.sql
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_server_uuid
+    ON ai_mcp_server (uuid);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_server_scope_key
+    ON ai_mcp_server (tenant_id, organization_id, server_key);
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_scope_updated
+    ON ai_mcp_server (tenant_id, organization_id, updated_at, id);
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_server_scope_category
+    ON ai_mcp_server (tenant_id, organization_id, category_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_tool_uuid
+    ON ai_mcp_tool (uuid);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_mcp_tool_scope_key
+    ON ai_mcp_tool (tenant_id, organization_id, server_id, tool_key);
+CREATE INDEX IF NOT EXISTS idx_ai_mcp_tool_scope_sort
+    ON ai_mcp_tool (tenant_id, organization_id, server_id, sort_weight, id);
