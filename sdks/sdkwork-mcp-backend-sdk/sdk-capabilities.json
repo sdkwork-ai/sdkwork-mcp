@@ -1,0 +1,600 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:2a6db3b28a8e9bcbddd33501620ea06e62d281214093766894870dbc2080c149",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-mcp-backend-sdk",
+  "sdkName": "sdkwork-mcp-backend-sdk",
+  "title": "Mcp Backend Sdk",
+  "sdkOwner": "sdkwork-mcp",
+  "apiAuthority": "sdkwork-mcp.backend",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/mcp-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/mcp-backend-sdk",
+      "transportPackageName": "sdkwork-mcp-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-mcp-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-mcp-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-mcp-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/mcp-backend-sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "mcp.categories",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "categories.list",
+          "callPath": "mcp.categories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/categories",
+          "auth": "dual-token",
+          "summary": "MCP categories.list"
+        },
+        {
+          "operationId": "categories.create",
+          "callPath": "mcp.categories.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/categories",
+          "auth": "dual-token",
+          "summary": "MCP categories.create"
+        },
+        {
+          "operationId": "categories.retrieve",
+          "callPath": "mcp.categories.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/categories/{categoryCode}",
+          "auth": "dual-token",
+          "summary": "MCP categories.retrieve"
+        },
+        {
+          "operationId": "categories.update",
+          "callPath": "mcp.categories.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/mcp/categories/{categoryCode}",
+          "auth": "dual-token",
+          "summary": "MCP categories.update"
+        },
+        {
+          "operationId": "categories.delete",
+          "callPath": "mcp.categories.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/categories/{categoryCode}",
+          "auth": "dual-token",
+          "summary": "MCP categories.delete"
+        },
+        {
+          "operationId": "categories.move",
+          "callPath": "mcp.categories.move",
+          "action": "move",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/categories/{categoryCode}/move",
+          "auth": "dual-token",
+          "summary": "MCP categories.move"
+        },
+        {
+          "operationId": "categories.bulkStatus",
+          "callPath": "mcp.categories.bulkStatus",
+          "action": "bulkStatus",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/categories/bulk_status",
+          "auth": "dual-token",
+          "summary": "MCP categories.bulkStatus"
+        }
+      ]
+    },
+    {
+      "name": "mcp.categories.public",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "categories.public.list",
+          "callPath": "mcp.categories.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/categories/public",
+          "auth": "dual-token",
+          "summary": "MCP categories.public.list"
+        },
+        {
+          "operationId": "categories.public.import",
+          "callPath": "mcp.categories.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/categories/public/{categoryCode}/import",
+          "auth": "dual-token",
+          "summary": "MCP categories.public.import"
+        }
+      ]
+    },
+    {
+      "name": "mcp.categories.templates",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "categories.templates.retrieve",
+          "callPath": "mcp.categories.templates.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/categories/templates",
+          "auth": "dual-token",
+          "summary": "MCP categories.templates.retrieve"
+        },
+        {
+          "operationId": "categories.templates.apply",
+          "callPath": "mcp.categories.templates.apply",
+          "action": "apply",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/categories/templates/{templateCode}/apply",
+          "auth": "dual-token",
+          "summary": "MCP categories.templates.apply"
+        }
+      ]
+    },
+    {
+      "name": "mcp.featuredShelves",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "featuredShelves.list",
+          "callPath": "mcp.featuredShelves.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/featured_shelves",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.list"
+        },
+        {
+          "operationId": "featuredShelves.update",
+          "callPath": "mcp.featuredShelves.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.update"
+        },
+        {
+          "operationId": "featuredShelves.delete",
+          "callPath": "mcp.featuredShelves.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/featured_shelves/{scope}/{shelfCode}",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.featuredShelves.public",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "featuredShelves.public.list",
+          "callPath": "mcp.featuredShelves.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/featured_shelves/public",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.public.list"
+        },
+        {
+          "operationId": "featuredShelves.public.import",
+          "callPath": "mcp.featuredShelves.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/featured_shelves/public/{shelfCode}/import",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.public.import"
+        }
+      ]
+    },
+    {
+      "name": "mcp.invocations",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "invocations.list",
+          "callPath": "mcp.invocations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/invocations",
+          "auth": "dual-token",
+          "summary": "MCP invocations.list"
+        },
+        {
+          "operationId": "invocations.create",
+          "callPath": "mcp.invocations.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/invocations",
+          "auth": "dual-token",
+          "summary": "MCP invocations.create"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.list",
+          "callPath": "mcp.servers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers",
+          "auth": "dual-token",
+          "summary": "MCP servers.list"
+        },
+        {
+          "operationId": "servers.create",
+          "callPath": "mcp.servers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers",
+          "auth": "dual-token",
+          "summary": "MCP servers.create"
+        },
+        {
+          "operationId": "servers.update",
+          "callPath": "mcp.servers.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/mcp/servers/{serverKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.update"
+        },
+        {
+          "operationId": "servers.delete",
+          "callPath": "mcp.servers.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/servers/{serverKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.delete"
+        },
+        {
+          "operationId": "servers.bulkStatus",
+          "callPath": "mcp.servers.bulkStatus",
+          "action": "bulkStatus",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/bulk_status",
+          "auth": "dual-token",
+          "summary": "MCP servers.bulkStatus"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.connectors",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.connectors.list",
+          "callPath": "mcp.servers.connectors.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/connectors",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.list"
+        },
+        {
+          "operationId": "servers.connectors.create",
+          "callPath": "mcp.servers.connectors.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/connectors",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.create"
+        },
+        {
+          "operationId": "servers.connectors.retrieve",
+          "callPath": "mcp.servers.connectors.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.retrieve"
+        },
+        {
+          "operationId": "servers.connectors.delete",
+          "callPath": "mcp.servers.connectors.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.prompts",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.prompts.list",
+          "callPath": "mcp.servers.prompts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/prompts",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.list"
+        },
+        {
+          "operationId": "servers.prompts.create",
+          "callPath": "mcp.servers.prompts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/prompts",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.create"
+        },
+        {
+          "operationId": "servers.prompts.retrieve",
+          "callPath": "mcp.servers.prompts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.retrieve"
+        },
+        {
+          "operationId": "servers.prompts.delete",
+          "callPath": "mcp.servers.prompts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/prompts/{promptKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.public",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.public.list",
+          "callPath": "mcp.servers.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/public",
+          "auth": "dual-token",
+          "summary": "MCP servers.public.list"
+        },
+        {
+          "operationId": "servers.public.import",
+          "callPath": "mcp.servers.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/public/{serverKey}/import",
+          "auth": "dual-token",
+          "summary": "MCP servers.public.import"
+        },
+        {
+          "operationId": "servers.public.publish",
+          "callPath": "mcp.servers.public.publish",
+          "action": "publish",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/public/{serverKey}/publish",
+          "auth": "dual-token",
+          "summary": "MCP servers.public.publish"
+        },
+        {
+          "operationId": "servers.public.unpublish",
+          "callPath": "mcp.servers.public.unpublish",
+          "action": "unpublish",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/public/{serverKey}/unpublish",
+          "auth": "dual-token",
+          "summary": "MCP servers.public.unpublish"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.public.publications",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.public.publications.list",
+          "callPath": "mcp.servers.public.publications.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/public/publications",
+          "auth": "dual-token",
+          "summary": "MCP servers.public.publications.list"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.resources",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.resources.list",
+          "callPath": "mcp.servers.resources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/resources",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.list"
+        },
+        {
+          "operationId": "servers.resources.create",
+          "callPath": "mcp.servers.resources.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/resources",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.create"
+        },
+        {
+          "operationId": "servers.resources.retrieve",
+          "callPath": "mcp.servers.resources.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.retrieve"
+        },
+        {
+          "operationId": "servers.resources.delete",
+          "callPath": "mcp.servers.resources.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/resources/{resourceKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.summary",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.summary.retrieve",
+          "callPath": "mcp.servers.summary.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/summary",
+          "auth": "dual-token",
+          "summary": "MCP servers.summary.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.templates",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.templates.retrieve",
+          "callPath": "mcp.servers.templates.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/server_templates",
+          "auth": "dual-token",
+          "summary": "MCP servers.templates.retrieve"
+        },
+        {
+          "operationId": "servers.templates.apply",
+          "callPath": "mcp.servers.templates.apply",
+          "action": "apply",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/server_templates/{templateCode}/apply",
+          "auth": "dual-token",
+          "summary": "MCP servers.templates.apply"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.tools",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.tools.list",
+          "callPath": "mcp.servers.tools.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/tools",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.list"
+        },
+        {
+          "operationId": "servers.tools.create",
+          "callPath": "mcp.servers.tools.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/tools",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.create"
+        },
+        {
+          "operationId": "servers.tools.retrieve",
+          "callPath": "mcp.servers.tools.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.retrieve"
+        },
+        {
+          "operationId": "servers.tools.delete",
+          "callPath": "mcp.servers.tools.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/mcp/servers/{serverId}/tools/{toolKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.visibilityPolicy",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "visibilityPolicy.retrieve",
+          "callPath": "mcp.visibilityPolicy.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/mcp/visibility_policy",
+          "auth": "dual-token",
+          "summary": "MCP visibilityPolicy.retrieve"
+        },
+        {
+          "operationId": "visibilityPolicy.update",
+          "callPath": "mcp.visibilityPolicy.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/mcp/visibility_policy",
+          "auth": "dual-token",
+          "summary": "MCP visibilityPolicy.update"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/mcp-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-mcp-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/sdkwork-mcp-backend-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

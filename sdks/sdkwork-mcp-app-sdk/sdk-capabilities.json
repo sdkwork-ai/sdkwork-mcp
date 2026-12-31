@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:8c0ca84fa58d86e72f1d29cd311201ce1cb9aac5373220d20caa69474169b269",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-mcp-app-sdk",
+  "sdkName": "sdkwork-mcp-app-sdk",
+  "title": "Mcp App Sdk",
+  "sdkOwner": "sdkwork-mcp",
+  "apiAuthority": "sdkwork-mcp.app",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/mcp-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/mcp-app-sdk",
+      "transportPackageName": "sdkwork-mcp-app-sdk-generated-typescript",
+      "workspace": "sdkwork-mcp-app-sdk-typescript",
+      "generatedOutput": "sdkwork-mcp-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-mcp-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/mcp-app-sdk",
+      "status": "materialized",
+      "version": null
+    },
+    {
+      "language": "flutter",
+      "packageName": "sdkwork_mcp_app_sdk",
+      "transportPackageName": "sdkwork-mcp-app-sdk-generated-typescript",
+      "workspace": "sdkwork-mcp-app-sdk-flutter",
+      "generatedOutput": "sdkwork-mcp-app-sdk-flutter/generated/server-openapi",
+      "generatedReadme": "sdkwork-mcp-app-sdk-flutter/generated/server-openapi/README.md",
+      "install": "flutter pub add sdkwork_mcp_app_sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "mcp.catalog.entries",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "catalog.entries.list",
+          "callPath": "mcp.catalog.entries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/catalog/entries",
+          "auth": "dual-token",
+          "summary": "MCP catalog.entries.list"
+        },
+        {
+          "operationId": "catalog.entries.retrieve",
+          "callPath": "mcp.catalog.entries.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/catalog/entries/{entryKey}",
+          "auth": "dual-token",
+          "summary": "MCP catalog.entries.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "mcp.categories",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "categories.list",
+          "callPath": "mcp.categories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/categories",
+          "auth": "dual-token",
+          "summary": "MCP categories.list"
+        }
+      ]
+    },
+    {
+      "name": "mcp.featuredShelves",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "featuredShelves.list",
+          "callPath": "mcp.featuredShelves.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/featured_shelves",
+          "auth": "dual-token",
+          "summary": "MCP featuredShelves.list"
+        }
+      ]
+    },
+    {
+      "name": "mcp.invocations",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "invocations.list",
+          "callPath": "mcp.invocations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/invocations",
+          "auth": "dual-token",
+          "summary": "MCP invocations.list"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.list",
+          "callPath": "mcp.servers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers",
+          "auth": "dual-token",
+          "summary": "MCP servers.list"
+        },
+        {
+          "operationId": "servers.create",
+          "callPath": "mcp.servers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/mcp/servers",
+          "auth": "dual-token",
+          "summary": "MCP servers.create"
+        },
+        {
+          "operationId": "servers.retrieve",
+          "callPath": "mcp.servers.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.retrieve"
+        },
+        {
+          "operationId": "servers.update",
+          "callPath": "mcp.servers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/mcp/servers/{serverKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.update"
+        },
+        {
+          "operationId": "servers.delete",
+          "callPath": "mcp.servers.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/mcp/servers/{serverKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.connectors",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.connectors.create",
+          "callPath": "mcp.servers.connectors.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/mcp/servers/{serverId}/connectors",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.create"
+        },
+        {
+          "operationId": "servers.connectors.delete",
+          "callPath": "mcp.servers.connectors.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.connectors.delete"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.owned",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.owned.list",
+          "callPath": "mcp.servers.owned.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/owned",
+          "auth": "dual-token",
+          "summary": "MCP servers.owned.list"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.prompts",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.prompts.list",
+          "callPath": "mcp.servers.prompts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/prompts",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.list"
+        },
+        {
+          "operationId": "servers.prompts.retrieve",
+          "callPath": "mcp.servers.prompts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/prompts/{promptKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.prompts.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.resources",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.resources.list",
+          "callPath": "mcp.servers.resources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/resources",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.list"
+        },
+        {
+          "operationId": "servers.resources.retrieve",
+          "callPath": "mcp.servers.resources.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/resources/{resourceKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.resources.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "mcp.servers.tools",
+      "tag": "mcp",
+      "operations": [
+        {
+          "operationId": "servers.tools.list",
+          "callPath": "mcp.servers.tools.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/tools",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.list"
+        },
+        {
+          "operationId": "servers.tools.retrieve",
+          "callPath": "mcp.servers.tools.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/mcp/servers/{serverId}/tools/{toolKey}",
+          "auth": "dual-token",
+          "summary": "MCP servers.tools.retrieve"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/mcp-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-mcp-app-sdk-typescript/generated/server-openapi/README.md",
+      "sdkwork-mcp-app-sdk-flutter/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/sdkwork-mcp-app-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
