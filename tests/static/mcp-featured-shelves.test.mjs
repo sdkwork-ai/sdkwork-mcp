@@ -12,17 +12,23 @@ function readText(relativePath) {
 
 const UP = 'database/migrations/postgres/0006_mcp_featured_shelves.up.sql';
 const DOWN = 'database/migrations/postgres/0006_mcp_featured_shelves.down.sql';
+const PREFIX_RENAMES = 'database/migrations/postgres/0018_mcp_prefix_alignment_table_renames.up.sql';
 const BACKEND_MANIFEST = 'crates/sdkwork-routes-mcp-backend-api/src/http_route_manifest.rs';
 const APP_MANIFEST = 'crates/sdkwork-routes-mcp-app-api/src/http_route_manifest.rs';
 const BACKEND_OPENAPI = 'apis/backend-api/mcp/mcp-backend-api.openapi.json';
 const APP_OPENAPI = 'apis/app-api/mcp/mcp-app-api.openapi.json';
 const POSTGRES = 'crates/sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs';
 
-test('featured shelf migration creates both tables with the curated shape', () => {
+test('historical featured shelf migration stays immutable and a forward migration renames it', () => {
   const up = readText(UP);
+  const rename = readText(PREFIX_RENAMES);
 
-  assert.match(up, /CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf \(/);
-  assert.match(up, /CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf_item \(/);
+  // 0006 was already applied under its historical checksum. Its bytes must
+  // stay immutable even after the tables moved to the ai_mcp_ prefix.
+  assert.match(up, /CREATE TABLE IF NOT EXISTS mcp_featured_shelf \(/);
+  assert.match(up, /CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item \(/);
+  assert.match(rename, /ALTER TABLE IF EXISTS mcp_featured_shelf RENAME TO ai_mcp_featured_shelf;/);
+  assert.match(rename, /ALTER TABLE IF EXISTS mcp_featured_shelf_item RENAME TO ai_mcp_featured_shelf_item;/);
 
   // One shelf per (tenant, scope, shelf_code); members unique inside a shelf.
   assert.match(up, /UNIQUE \(tenant_id, scope, shelf_code\)/);
@@ -45,7 +51,7 @@ test('featured shelf migration creates both tables with the curated shape', () =
   assert.match(up, /idx_mcp_featured_shelf_item_key/);
 
   // The members live in a child table, keyed by the owning shelf id.
-  const itemTable = up.slice(up.indexOf('CREATE TABLE IF NOT EXISTS ai_mcp_featured_shelf_item'));
+  const itemTable = up.slice(up.indexOf('CREATE TABLE IF NOT EXISTS mcp_featured_shelf_item'));
   assert.match(itemTable, /featured_id BIGINT NOT NULL/);
   assert.match(itemTable, /item_key VARCHAR\(128\) NOT NULL/);
   assert.match(itemTable, /install_with_collection BOOLEAN NOT NULL DEFAULT TRUE/);
@@ -53,8 +59,8 @@ test('featured shelf migration creates both tables with the curated shape', () =
 
 test('featured shelf down migration drops members before the shelf', () => {
   const down = readText(DOWN);
-  const itemDrop = down.indexOf('DROP TABLE IF EXISTS ai_mcp_featured_shelf_item;');
-  const shelfDrop = down.indexOf('DROP TABLE IF EXISTS ai_mcp_featured_shelf;');
+  const itemDrop = down.indexOf('DROP TABLE IF EXISTS mcp_featured_shelf_item;');
+  const shelfDrop = down.indexOf('DROP TABLE IF EXISTS mcp_featured_shelf;');
   assert.ok(itemDrop >= 0, 'the down migration drops the item table');
   assert.ok(shelfDrop >= 0, 'the down migration drops the shelf table');
   assert.ok(itemDrop < shelfDrop, 'members are dropped before their shelves');

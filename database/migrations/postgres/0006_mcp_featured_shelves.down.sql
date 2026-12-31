@@ -15,7 +15,7 @@
 
 BEGIN;
 
-DROP TABLE IF EXISTS ai_mcp_featured_shelf_item;
-DROP TABLE IF EXISTS ai_mcp_featured_shelf;
+DROP TABLE IF EXISTS mcp_featured_shelf_item;
+DROP TABLE IF EXISTS mcp_featured_shelf;
 
 COMMIT;

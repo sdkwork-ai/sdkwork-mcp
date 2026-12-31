@@ -12,11 +12,11 @@
 
 BEGIN;
 
-ALTER TABLE ai_mcp_visibility_policy
+ALTER TABLE mcp_visibility_policy
     DROP CONSTRAINT IF EXISTS mcp_visibility_policy_pkey;
-ALTER TABLE ai_mcp_visibility_policy
+ALTER TABLE mcp_visibility_policy
     ADD PRIMARY KEY (tenant_id);
-ALTER TABLE ai_mcp_visibility_policy
+ALTER TABLE mcp_visibility_policy
     DROP COLUMN IF EXISTS organization_id;
 
 COMMIT;

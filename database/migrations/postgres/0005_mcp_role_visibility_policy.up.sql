@@ -15,7 +15,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS ai_mcp_visibility_policy (
+CREATE TABLE IF NOT EXISTS mcp_visibility_policy (
     tenant_id                BIGINT NOT NULL PRIMARY KEY,
     role_restriction_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     version                  BIGINT NOT NULL DEFAULT 1,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS ai_mcp_visibility_policy (
     CONSTRAINT ck_mcp_visibility_policy_version CHECK (version > 0)
 );
 
-CREATE TABLE IF NOT EXISTS ai_mcp_visibility_grant (
+CREATE TABLE IF NOT EXISTS mcp_visibility_grant (
     tenant_id   BIGINT NOT NULL,
     resource_id BIGINT NOT NULL,
     role_code   VARCHAR(128) NOT NULL,
@@ -35,12 +35,12 @@ CREATE TABLE IF NOT EXISTS ai_mcp_visibility_grant (
 );
 
 CREATE INDEX IF NOT EXISTS idx_mcp_visibility_grant_role
-    ON ai_mcp_visibility_grant (tenant_id, role_code, resource_id);
+    ON mcp_visibility_grant (tenant_id, role_code, resource_id);
 
 ALTER TABLE ai_mcp_server
     ADD COLUMN IF NOT EXISTS role_restricted BOOLEAN NOT NULL DEFAULT FALSE;
 
-INSERT INTO ai_mcp_visibility_grant (tenant_id, resource_id, role_code)
+INSERT INTO mcp_visibility_grant (tenant_id, resource_id, role_code)
 SELECT s.tenant_id, s.id, lower(btrim(role.code))
 FROM ai_mcp_server s
 CROSS JOIN LATERAL jsonb_array_elements_text(s.allowed_role_codes) AS role(code)
@@ -50,7 +50,7 @@ ON CONFLICT (tenant_id, resource_id, role_code) DO NOTHING;
 UPDATE ai_mcp_server s
 SET role_restricted = EXISTS (
     SELECT 1
-    FROM ai_mcp_visibility_grant g
+    FROM mcp_visibility_grant g
     WHERE g.tenant_id = s.tenant_id AND g.resource_id = s.id
 );
 

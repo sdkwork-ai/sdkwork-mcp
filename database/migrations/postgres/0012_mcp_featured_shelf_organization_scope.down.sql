@@ -12,11 +12,11 @@
 
 BEGIN;
 
-ALTER TABLE ai_mcp_featured_shelf
+ALTER TABLE mcp_featured_shelf
     DROP CONSTRAINT IF EXISTS uk_mcp_featured_shelf_tenant_org_scope_code;
-ALTER TABLE ai_mcp_featured_shelf
+ALTER TABLE mcp_featured_shelf
     DROP CONSTRAINT IF EXISTS mcp_featured_shelf_tenant_id_scope_shelf_code_key;
-ALTER TABLE ai_mcp_featured_shelf
+ALTER TABLE mcp_featured_shelf
     ADD CONSTRAINT mcp_featured_shelf_tenant_id_scope_shelf_code_key
     UNIQUE (tenant_id, scope, shelf_code);
 

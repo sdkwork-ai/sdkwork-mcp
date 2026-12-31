@@ -6,9 +6,9 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 
 - `0002_mcp_server_allowed_role_codes` adds `ai_mcp_server.allowed_role_codes`, the
   IAM role-code assignment list (`[]` = every role, the default).
-- `0006_mcp_featured_shelves` adds the MCP featured-curation store
-  (`ai_mcp_featured_shelf` + `ai_mcp_featured_shelf_item`) used by the unified
-  featured-shelf backend and app routes. The scope is fixed to `mcp`.
+- `0006_mcp_featured_shelves` added the MCP featured-curation store under its
+  historical `mcp_featured_shelf` + `mcp_featured_shelf_item` names. The scope
+  is fixed to `mcp`; `0018` aligns the applied tables to the `ai_mcp_` prefix.
 - `0007_mcp_server_media_refs` adds `ai_mcp_server.cover_ref` (single cover
   image, empty when unset) and `ai_mcp_server.screenshot_refs` (JSONB array of
   at most eight screenshot references), the marketplace presentation media.
@@ -24,12 +24,13 @@ The MCP module currently ships baseline DDL at `ddl/baseline/postgres/0001_mcp_b
 - `0010_mcp_invocation_idempotency_organization_scope` scopes the invocation
   idempotency unique index and lookup by `organization_id`, preventing one
   organization's retry from reading another organization's recorded payload.
-- `0011_mcp_visibility_policy_organization_scope` adds `organization_id` to
-  `ai_mcp_visibility_policy` and changes its primary key to
+- `0011_mcp_visibility_policy_organization_scope` added `organization_id` to
+  the historical `mcp_visibility_policy` and changed its primary key to
   `(tenant_id, organization_id)` so each organization can own its role
-  restriction switch.
-- `0012_mcp_featured_shelf_organization_scope` scopes the featured shelf natural
-  key by organization; platform shelves stay at `organization_id = 0`.
+  restriction switch; `0018` aligns the applied table to `ai_mcp_`.
+- `0012_mcp_featured_shelf_organization_scope` scoped the historical featured
+  shelf natural key by organization; platform shelves stay at
+  `organization_id = 0`; `0018` aligns the applied tables to `ai_mcp_`.
 - `0014_mcp_public_market_publication` adds the source/public provenance columns
   and index on `ai_mcp_server` for organization-published public-market MCP
   server clones and their unpublish lifecycle.
