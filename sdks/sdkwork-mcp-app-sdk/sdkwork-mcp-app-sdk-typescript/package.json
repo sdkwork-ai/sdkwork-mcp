@@ -12,11 +12,6 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
-    },
-    "./generated": {
-      "types": "./generated/server-openapi/src/index.ts",
-      "import": "./generated/server-openapi/dist/index.js",
-      "default": "./generated/server-openapi/dist/index.js"
     }
   },
   "dependencies": {
