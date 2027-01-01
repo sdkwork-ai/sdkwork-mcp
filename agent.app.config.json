@@ -10,7 +10,7 @@
     "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-mcp",
     "appType": "APP_HTML",
     "identifiers": {
-      "desktopAppId": "com.sdkwork.mcp.desktop",
+      "desktopAppId": "com.sdkwork.mcp",
       "containerImage": "registry.sdkwork.com/apps/sdkwork-mcp"
     }
   },
